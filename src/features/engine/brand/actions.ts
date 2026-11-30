@@ -21,7 +21,8 @@ export async function saveBrandAction(_prev: ActionResult, fd: FormData): Promis
   const urls: Record<string, string | null> = {};
   for (const k of URL_FIELDS) {
     let v = field(fd, k);
-    if (v && !/^https?:\/\//i.test(v)) v = `https://${v.replace(/^@/, "instagram.com/")}`;
+    if (k === "instagram_url" && v.startsWith("@")) v = `instagram.com/${v.slice(1)}`;
+    if (v && !/^https?:\/\//i.test(v)) v = `https://${v}`;
     urls[k] = v || null;
   }
 

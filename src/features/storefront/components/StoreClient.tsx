@@ -171,22 +171,20 @@ export function OwnerTools({ slug, current, templates }: { slug: string; current
   useEffect(() => {
     if (welcomed.current || params.get("welcome") !== "1") return;
     welcomed.current = true;
-    router.replace(pathname, { scroll: false });
-    const t = setTimeout(
-      () =>
-        toast({
-          kind: "success",
-          title: "Your storefront is live — do you like this design?",
-          body: "You can switch to another look in one tap, any time.",
-          sticky: true,
-          actions: [
-            { label: "Love it", onClick: () => router.push("/engine") },
-            { label: "Change design", onClick: () => setOpen(true) },
-          ],
-        }),
-      600,
-    );
-    return () => clearTimeout(t);
+    // No cleanup on purpose: stripping ?welcome from the URL re-runs this effect and must not cancel the toast.
+    setTimeout(() => {
+      toast({
+        kind: "success",
+        title: "Your storefront is live — do you like this design?",
+        body: "You can switch to another look in one tap, any time.",
+        sticky: true,
+        actions: [
+          { label: "Love it", onClick: () => router.push("/engine") },
+          { label: "Change design", onClick: () => setOpen(true) },
+        ],
+      });
+      router.replace(pathname, { scroll: false });
+    }, 700);
   }, [params, pathname, router, toast]);
 
   const choose = (t: TemplateLite) => {
@@ -214,7 +212,7 @@ export function OwnerTools({ slug, current, templates }: { slug: string; current
 
   return (
     <>
-      <div className="relative z-30 bg-ink text-white">
+      <div className="relative z-30 bg-ink font-sans text-white">
         <div className="mx-auto flex max-w-[1560px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-[12px] sm:px-6 lg:px-8">
           <span className="flex items-center gap-2">
             <span className="size-2 animate-pulse rounded-full bg-ok" /> You&apos;re viewing your live store
@@ -234,6 +232,8 @@ export function OwnerTools({ slug, current, templates }: { slug: string; current
         </div>
       </div>
 
+      {/* font/colour reset: the sheet lives inside the themed store tree */}
+      <div className="font-sans text-ink">
       <Sheet open={open} onClose={() => setOpen(false)} title="Choose your storefront design">
         <div className="space-y-3 p-4">
           <p className="flex items-center gap-2 text-[13px] text-muted">
@@ -279,6 +279,7 @@ export function OwnerTools({ slug, current, templates }: { slug: string; current
           })}
         </div>
       </Sheet>
+      </div>
     </>
   );
 }

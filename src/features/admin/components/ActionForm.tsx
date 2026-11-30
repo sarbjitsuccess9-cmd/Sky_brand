@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
@@ -9,7 +9,14 @@ import type { ActionResult } from "../types";
 
 type Action = (prev: ActionResult, fd: FormData) => Promise<ActionResult>;
 
-/** <form> bound to an admin server action; shows a toast with the result. */
+const PendingCtx = createContext(false);
+
+/**
+ * <form> bound to an admin server action; shows a toast with the result.
+ * The toast fires from the action itself (not an effect) so it still shows when the row disappears after
+ * revalidation (e.g. approving a document on the "pending" tab). Submitting through a transition instead of
+ * the `action` prop keeps typed values when the server rejects the input (React resets `action` forms).
+ */
 export function ActionForm({
   action,
   children,
@@ -23,21 +30,30 @@ export function ActionForm({
   resetOnSuccess?: boolean;
   onSuccess?: () => void;
 }) {
-  const [state, formAction] = useActionState(action, undefined);
   const { toast } = useToast();
   const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (!state) return;
-    toast({ kind: state.ok ? "success" : "error", title: state.message });
-    if (state.ok) {
-      if (resetOnSuccess) ref.current?.reset();
-      onSuccess?.();
+  const [, formAction, pending] = useActionState(async (prev: ActionResult, fd: FormData) => {
+    const r = await action(prev, fd);
+    if (r) {
+      toast({ kind: r.ok ? "success" : "error", title: r.message });
+      if (r.ok) {
+        if (resetOnSuccess) ref.current?.reset();
+        onSuccess?.();
+      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state?.ts]);
+    return r;
+  }, undefined);
   return (
-    <form ref={ref} action={formAction} className={className}>
-      {children}
+    <form
+      ref={ref}
+      className={className}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+        startTransition(() => formAction(fd));
+      }}
+    >
+      <PendingCtx.Provider value={pending}>{children}</PendingCtx.Provider>
     </form>
   );
 }
@@ -60,7 +76,8 @@ export function SubmitButton({
   value?: string;
   title?: string;
 }) {
-  const { pending } = useFormStatus();
+  const { pending: formPending } = useFormStatus();
+  const pending = useContext(PendingCtx) || formPending;
   return (
     <button
       type="submit"
@@ -89,7 +106,8 @@ export function SubmitButton({
 /** Two-step destructive button: first click arms it, second click submits. */
 export function ConfirmButton({ children, confirmLabel = "Click again to confirm", className }: { children: React.ReactNode; confirmLabel?: string; className?: string }) {
   const [armed, setArmed] = useState(false);
-  const { pending } = useFormStatus();
+  const { pending: formPending } = useFormStatus();
+  const pending = useContext(PendingCtx) || formPending;
   useEffect(() => {
     if (!armed) return;
     const t = setTimeout(() => setArmed(false), 3500);

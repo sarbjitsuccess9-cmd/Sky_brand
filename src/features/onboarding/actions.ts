@@ -89,9 +89,10 @@ function money(v: string): number {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
 }
 
+/** First sentence of the description when it's short enough to be a headline; otherwise "". */
 function firstSentence(s: string): string {
-  const m = s.trim().match(/^[^.!?\n]{12,90}[.!?]?/);
-  return m ? m[0].replace(/[.!?]?$/, ".") : "";
+  const first = s.trim().split(/[.!?\n]/)[0]?.trim() ?? "";
+  return first.length >= 12 && first.length <= 72 ? `${first}.` : "";
 }
 
 async function uniqueSlug(base: string, conn: PoolConnection): Promise<string> {
@@ -299,8 +300,8 @@ export async function submitWizardAction(input: WizardDraft, password: string): 
       const b2b = platforms.every((p) => ["b2b", "manufacturing", "import_export"].includes(p));
       const settings: StorefrontSettings = {
         template: templateSlug,
-        tagline: (d.ideaName ? d.ideaName : `made with care in ${d.city || d.state}`).toLowerCase().replace(/\.?$/, "."),
-        headline: firstSentence(d.description) || (d.ideaName ? d.ideaName : `${mod?.name ?? "Something new"}, by ${brand}.`),
+        tagline: `made with care in ${d.city || d.state}.`.toLowerCase(),
+        headline: firstSentence(d.description) || (d.ideaName ? d.ideaName.replace(/\.?$/, ".") : `${mod?.name ?? "Something new"}, by ${brand}.`),
         intro:
           d.description ||
           `${brand} is a new ${mod?.name?.toLowerCase() ?? "business"} on Sky Brand${d.city ? ` from ${d.city}` : ""}. Every order is tracked, packed with care and backed by easy returns.`,

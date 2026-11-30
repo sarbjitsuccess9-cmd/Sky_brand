@@ -235,7 +235,8 @@ export async function updateOrderStatus(_p: ActionResult, fd: FormData): Promise
       [status, tracking, status, status, id],
       conn,
     );
-    await exec("INSERT INTO order_status_log (order_id, status, notes, created_by) VALUES (?, ?, ?, ?)", [id, statusLabel(status), notes || null, s.uid], conn);
+    // order_status_log.status holds the numeric code as a string ("3") — the shared StatusTimeline reads it that way.
+    await exec("INSERT INTO order_status_log (order_id, status, notes, created_by) VALUES (?, ?, ?, ?)", [id, String(status), notes || null, s.uid], conn);
     if (tracking && tracking !== order.tracking_id) {
       await exec("INSERT INTO order_tracking (order_id, tracking_id, status, notes) VALUES (?, ?, ?, ?)", [id, tracking, statusLabel(status).toLowerCase(), notes || null], conn);
     }

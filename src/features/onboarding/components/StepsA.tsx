@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, FileText, Globe2, Lightbulb, LayoutGrid, Search, ShoppingCart, Sparkles, Store, Upload, Wand2 } from "lucide-react";
+import { ArrowRight, FileText, Globe2, Lightbulb, LayoutGrid, Play, Search, ShoppingCart, Sparkles, Store, Upload, Wand2, X } from "lucide-react";
 import { media } from "@/lib/media";
 import { Img } from "@/components/ui/Bits";
 import { cn } from "@/lib/utils";
@@ -32,6 +32,7 @@ const FIVE = [
 export function StepIntro({ signedInName }: { signedInName?: string | null }) {
   const { draft, update, go } = useWizard();
   const [line, setLine] = useState(0);
+  const [watch, setWatch] = useState(false);
   useEffect(() => {
     const t = setInterval(() => setLine((l) => (l + 1) % SCRIPT.length), 4200);
     return () => clearInterval(t);
@@ -40,7 +41,7 @@ export function StepIntro({ signedInName }: { signedInName?: string | null }) {
 
   return (
     <section className="relative isolate flex min-h-[calc(100dvh-64px)] items-end overflow-hidden bg-night text-white sm:items-center">
-      <video className="absolute inset-0 -z-10 size-full object-cover opacity-60" src={media.video.presenter.src} poster={media.video.presenter.poster} autoPlay muted loop playsInline />
+      <video className="absolute inset-0 -z-10 size-full object-cover opacity-55" src={media.video.workspace.src} poster={media.video.workspace.poster} autoPlay muted loop playsInline />
       <Img src={media.hero.entrepreneur} alt="" className="absolute inset-0 -z-20 size-full animate-pan" loading="eager" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/70 to-night/20 sm:bg-gradient-to-r sm:from-night sm:via-night/75 sm:to-night/10" />
       <div className="grid-lines absolute inset-0 -z-10 opacity-40" />
@@ -94,6 +95,15 @@ export function StepIntro({ signedInName }: { signedInName?: string | null }) {
               <Sparkles className="size-5 text-glow" /> Help me find one
             </button>
           </div>
+          <button onClick={() => setWatch(true)} className="group mt-5 flex items-center gap-3 text-left text-sm text-white/80 transition hover:text-white">
+            <span className="grid size-10 place-items-center rounded-full bg-white/10 ring-1 ring-white/25 backdrop-blur transition group-hover:scale-110 group-hover:bg-white group-hover:text-ink">
+              <Play className="size-4 fill-current" />
+            </span>
+            <span>
+              <span className="block font-semibold">Watch the intro</span>
+              <span className="text-[12px] text-white/55">35 seconds · the five steps, explained</span>
+            </span>
+          </button>
           {hasDraft && (
             <button onClick={() => go(Math.max(1, draft.step))} className="mt-4 text-sm font-semibold text-glow underline-offset-4 hover:underline">
               Continue where you left off{draft.brandName ? ` — ${draft.brandName}` : ""} →
@@ -128,6 +138,19 @@ export function StepIntro({ signedInName }: { signedInName?: string | null }) {
           <p className="mt-1 text-center text-[13px] text-white/55">No card. No paperwork today. A human advisor on call.</p>
         </div>
       </div>
+
+      <AnimatePresence>
+        {watch && (
+          <motion.div className="fixed inset-0 z-[90] grid place-items-center bg-night/85 p-4 backdrop-blur-md" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setWatch(false)} role="dialog" aria-modal="true" aria-label="Intro video">
+            <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }} className="relative w-full max-w-4xl overflow-hidden rounded-3xl bg-black shadow-lift ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
+              <video src={media.video.presenter.src} poster={media.video.presenter.poster} controls autoPlay playsInline className="aspect-video w-full" />
+              <button onClick={() => setWatch(false)} className="absolute right-3 top-3 grid size-10 place-items-center rounded-full bg-black/60 text-white backdrop-blur hover:bg-black/80" aria-label="Close video">
+                <X className="size-5" />
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
