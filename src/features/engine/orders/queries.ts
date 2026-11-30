@@ -126,14 +126,14 @@ export async function topProducts(uid: number, days = 30, limit = 3) {
 }
 
 export async function repeatCustomers(uid: number) {
-  const r = await one<{ customers: number; repeat: number }>(
-    `SELECT COUNT(*) AS customers, SUM(n > 1) AS repeat FROM (
+  const r = await one<{ customers: number; repeat_n: number }>(
+    `SELECT COUNT(*) AS customers, SUM(n > 1) AS repeat_n FROM (
        SELECT o.customer_email, COUNT(DISTINCT o.id) AS n FROM order_list o
        JOIN order_items oi ON oi.order_id = o.id JOIN product_list p ON p.id = oi.product_id
        WHERE p.eb_vendor_id = ? AND o.customer_email IS NOT NULL GROUP BY o.customer_email) t`,
     [uid],
   );
-  return { customers: Number(r?.customers ?? 0), repeat: Number(r?.repeat ?? 0) };
+  return { customers: Number(r?.customers ?? 0), repeat: Number(r?.repeat_n ?? 0) };
 }
 
 /** Revenue + orders for the last N days and the N days before that. */

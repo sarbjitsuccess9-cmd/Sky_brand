@@ -40,6 +40,8 @@ The app adds to it with `db/migrations/*.sql` and fills data with `db/seeds/*.sq
 - `order_list.user_type` / `order_type` / `source` default to MLM values from the old system; the app writes `customer` / `retail` / `storefront|marketplace`.
 - `order_items`, `order_tracking`, `highl_produ` had no AUTO_INCREMENT in the dump — fixed by migration 002.
 - `settings.key` is a reserved word — always quote it: `` `key` ``.
+- `eb_messages.staff_id` = `operations_advisors.id` of the advisor speaking (NULL = "Sky team"). Admin replies are signed by the entrepreneur's primary advisor (`user_advisors`).
+- `order_status_log.status` stores the numeric status code as a string (`"3"`), not the label.
 - The dump had two orphan `cart_list` rows; migration 001 removes them. The new app keeps the shopper cart in the browser (localStorage) and validates prices at checkout.
 
 ## Adding a schema change

@@ -30,8 +30,9 @@ export async function listMeetings(uid: number): Promise<Meeting[]> {
 export async function readThread(uid: number): Promise<Message[]> {
   await exec("UPDATE eb_messages SET read_at = NOW() WHERE user_id = ? AND sender = 'team' AND read_at IS NULL", [uid]);
   return query<Message>(
-    `SELECT m.id, m.sender, m.body, m.created_at, NULLIF(TRIM(CONCAT(COALESCE(u.firstname, ''), ' ', COALESCE(u.lastname, ''))), '') AS staff
-     FROM eb_messages m LEFT JOIN users u ON u.id = m.staff_id WHERE m.user_id = ? ORDER BY m.created_at, m.id`,
+    // eb_messages.staff_id = operations_advisors.id of the advisor who wrote it (NULL = "Sky team").
+    `SELECT m.id, m.sender, m.body, m.created_at, a.name AS staff
+     FROM eb_messages m LEFT JOIN operations_advisors a ON a.id = m.staff_id WHERE m.user_id = ? ORDER BY m.created_at, m.id`,
     [uid],
   );
 }
