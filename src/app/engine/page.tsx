@@ -72,7 +72,7 @@ export default async function EngineDashboard() {
   return (
     <div className="space-y-5">
       {/* Hero */}
-      <section className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+      <section className="grid gap-5 xl:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
         <div className="relative overflow-hidden rounded-3xl bg-night p-6 text-white sm:p-8">
           <Img src="/media/banners/banner-workspace-glow.jpg" alt="" className="absolute inset-0 size-full opacity-35" loading="eager" />
           <div className="absolute inset-0 bg-gradient-to-r from-night via-night/85 to-night/30" />
@@ -147,7 +147,7 @@ export default async function EngineDashboard() {
       </section>
 
       {/* Chart + pipeline */}
-      <section className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+      <section className="grid gap-5 xl:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
         <Panel title="Revenue — last 30 days" description="Your products only. Cancelled and returned orders are excluded." action={<Link href="/engine/orders" className="text-[13px] font-semibold text-brand">Orders →</Link>}>
           {totals.rev + totals.prevRev > 0 ? <AreaChart data={series} /> : <EmptyState title="No sales yet" body="Share your storefront link and your first order will show up here." />}
           <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
@@ -203,7 +203,7 @@ export default async function EngineDashboard() {
       </section>
 
       {/* Orders + side */}
-      <section className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+      <section className="grid gap-5 xl:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
         <Panel title="Recent orders" action={<Link href="/engine/orders" className="text-[13px] font-semibold text-brand">View all →</Link>} bodyClass="p-0">
           {orders.length ? (
             <ul className="divide-y divide-line">

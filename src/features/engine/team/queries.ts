@@ -6,8 +6,10 @@ export type Advisor = { id: number; name: string; email: string; phone: string |
 export type Meeting = { id: number; mode: "call" | "video" | "chat"; topic: string; notes: string | null; scheduled_at: string; status: "requested" | "confirmed" | "done" | "cancelled"; advisor: string | null };
 export type Message = { id: number; sender: "user" | "team"; body: string; created_at: string; staff: string | null };
 
-const PHOTOS = [media.people.advisor1, media.people.advisor2, media.people.advisor3];
-export const advisorPhoto = (id: number) => PHOTOS[(id - 1) % PHOTOS.length] ?? PHOTOS[0]!;
+// Seeded advisors: 1 Ritika, 2 Aditya, 3 Farhan — matched to the portrait files.
+const PHOTOS: Record<number, string> = { 1: media.people.advisor3, 2: media.people.advisor2, 3: media.people.advisor1 };
+const FALLBACK = [media.people.advisor3, media.people.advisor2, media.people.advisor1];
+export const advisorPhoto = (id: number) => PHOTOS[id] ?? FALLBACK[(id - 1) % FALLBACK.length]!;
 
 export async function myAdvisor(uid: number): Promise<Advisor | null> {
   const a = await one<Omit<Advisor, "photo">>(

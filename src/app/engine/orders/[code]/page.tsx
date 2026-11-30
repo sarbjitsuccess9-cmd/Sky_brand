@@ -54,7 +54,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ co
         )}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-5 xl:grid-cols-[1fr_360px] [&>*]:min-w-0">
         <div className="space-y-5">
           <Panel title={`Items (${mine.length})`} description={mixed ? "This order also contains items from other sellers; only yours are shown." : undefined} bodyClass="p-0">
             <ul className="divide-y divide-line">

@@ -131,7 +131,7 @@ export function StageEnginePreview({ products, stats, slug, hero }: { products: 
                       {stats.recent.map((o) => (
                         <p key={o.code} className="flex items-center justify-between text-[12.5px]">
                           <span><span className="font-mono text-muted">{o.code}</span> · {o.customer_name}</span>
-                          <span className="flex items-center gap-3"><span className="text-muted">{timeAgo(o.date_created)}</span><span className="font-semibold">{formatINR(o.total)}</span><span className="hidden w-16 text-right text-brand sm:inline">{statusLabel(o.status)}</span></span>
+                          <span className="flex items-center gap-3"><span className="text-muted" suppressHydrationWarning>{timeAgo(o.date_created)}</span><span className="font-semibold">{formatINR(o.total)}</span><span className="hidden w-16 text-right text-brand sm:inline">{statusLabel(o.status)}</span></span>
                         </p>
                       ))}
                     </div>

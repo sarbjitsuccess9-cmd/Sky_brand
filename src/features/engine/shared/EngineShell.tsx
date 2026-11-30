@@ -152,7 +152,9 @@ export function EngineShell({
       <header className="sticky top-0 z-30 border-b border-line bg-white/85 pt-safe backdrop-blur-xl lg:pl-[260px]">
         <div className="flex h-14 items-center gap-3 px-4 sm:px-6 lg:h-16">
           <Link href="/engine" className="lg:hidden" aria-label="Dashboard">
-            <Mark className="size-8" />
+            {/* Standalone file: the inline <Mark> gradient id is shared with the (hidden) sidebar copy. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/media/brand/mark.svg" alt="" className="size-8" />
           </Link>
           <div className="min-w-0 flex-1">
             <p className="hidden text-[11px] text-faint sm:block">Business Engine</p>

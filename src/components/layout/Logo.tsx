@@ -1,3 +1,4 @@
+import { useId } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -21,10 +22,12 @@ export function Logo({ dark, compact, className, href = "/" }: { dark?: boolean;
 }
 
 export function Mark({ className }: { className?: string }) {
+  // Unique gradient id per instance: a shared id breaks every other copy when the first one is hidden.
+  const gid = `sky-mark-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden>
       <defs>
-        <linearGradient id="sky-mark-g" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
+        <linearGradient id={gid} x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
           <stop stopColor="#85ADFF" />
           <stop offset=".45" stopColor="#1463FF" />
           <stop offset="1" stopColor="#22D3EE" />
@@ -33,7 +36,7 @@ export function Mark({ className }: { className?: string }) {
       <rect width="48" height="48" rx="14" fill="#05070D" />
       <path
         d="M33.5 15.2c-2.3-2.1-5.6-3.4-9.3-3.4-5.7 0-9.9 3-9.9 7.6 0 4.5 3.7 6.3 9.5 7.5 4.5.9 6.1 1.9 6.1 3.8 0 2.1-2.3 3.5-5.8 3.5-3.5 0-6.6-1.4-8.8-3.7"
-        stroke="url(#sky-mark-g)"
+        stroke={`url(#${gid})`}
         strokeWidth="4.6"
         strokeLinecap="round"
       />

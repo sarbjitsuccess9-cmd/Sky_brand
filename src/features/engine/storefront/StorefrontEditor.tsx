@@ -222,7 +222,7 @@ export function StorefrontEditor({
           <section className="rounded-2xl border border-line bg-white p-5">
             <h2 className="font-display text-[16px] font-bold">Sections</h2>
             <p className="text-[13px] text-muted">Drag to reorder. Switch off what you don&apos;t need. Rename headings to sound like you.</p>
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <DndContext id="storefront-sections" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
               <SortableContext items={s.sections.map((x) => x.id)} strategy={verticalListSortingStrategy}>
                 <ul className="mt-4 space-y-2" aria-label="Storefront sections">
                   {s.sections.map((sec) => (

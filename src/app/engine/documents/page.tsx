@@ -29,7 +29,7 @@ export default async function DocumentsPage() {
         actions={<Badge tone={done ? "ok" : "warn"}><FileCheck2 className="size-3.5" /> {done} approved · {filings.filter((f) => f.status === "pending").length} in review</Badge>}
       />
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_1.1fr]">
+      <div className="grid gap-5 xl:grid-cols-[1fr_1.1fr] [&>*]:min-w-0">
         <Panel title="Your filings" description="Most filings complete in 3–10 working days." bodyClass="p-0">
           {filings.length === 0 ? (
             <div className="p-5">

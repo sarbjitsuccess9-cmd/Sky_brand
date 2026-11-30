@@ -23,7 +23,7 @@ export default async function TeamPage() {
   return (
     <>
       <PageHeader eyebrow="Grow · Team" title="Your Sky team" description="A real person who knows your business. Book a call, a video meeting, or just text." />
-      <div className="grid gap-5 xl:grid-cols-[360px_1fr]">
+      <div className="grid gap-5 xl:grid-cols-[360px_1fr] [&>*]:min-w-0">
         <div className="space-y-5">
           <section className="overflow-hidden rounded-3xl bg-night text-white">
             {advisor ? (

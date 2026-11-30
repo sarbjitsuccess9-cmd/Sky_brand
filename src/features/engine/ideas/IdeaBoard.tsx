@@ -50,7 +50,7 @@ export function IdeaBoard({ initial, stages }: { initial: Idea[]; stages: { valu
 
   return (
     <>
-      <DndContext sensors={sensors} onDragStart={onStart} onDragEnd={onEnd} onDragCancel={() => setDragging(null)}>
+      <DndContext id="idea-board" sensors={sensors} onDragStart={onStart} onDragEnd={onEnd} onDragCancel={() => setDragging(null)}>
         <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
           {stages.map((st) => {
             const col = ideas.filter((i) => i.stage === st.value).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
@@ -121,7 +121,7 @@ function CardBody({ idea, onOpen, handle, lifted }: { idea: Idea; onOpen?: () =>
         </div>
         <span className="text-[11px] font-semibold tabular-nums text-muted">{idea.score}</span>
       </div>
-      <p className="mt-1.5 text-[10.5px] text-faint">Updated {timeAgo(idea.updated_at)}</p>
+      <p className="mt-1.5 text-[10.5px] text-faint" suppressHydrationWarning>Updated {timeAgo(idea.updated_at)}</p>
     </article>
   );
 }

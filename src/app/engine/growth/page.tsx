@@ -132,7 +132,7 @@ export default async function GrowthPage() {
         )}
       </Panel>
 
-      <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
         <Panel title="Funding desk" description="Government schemes and bank loans for small businesses." bodyClass="p-0">
           <ul className="divide-y divide-line">
             {options.map((f) => (

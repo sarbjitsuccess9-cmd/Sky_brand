@@ -15,7 +15,7 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader eyebrow="Account" title="Settings" description={`Business ID ${me.user_id} · on Sky since ${formatDate((me as unknown as { registration_date?: string }).registration_date ?? me.subscription_start_date)}`} />
-      <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-5 xl:grid-cols-[1fr_360px] [&>*]:min-w-0">
         <div className="space-y-5">
           <Panel title="Your details">
             <AccountForm name={me.name} mobile={me.mobile} email={me.email} />
