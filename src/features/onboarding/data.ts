@@ -1,0 +1,178 @@
+// Static wizard data (safe on server and client): countries, platforms, legal entities, copy helpers.
+import { media } from "@/lib/media";
+
+export type Country = { code: string; name: string; currency: string; stripes: string[]; flag: string; states: string[] };
+
+export const COUNTRIES: Country[] = [
+  {
+    code: "IN",
+    name: "India",
+    currency: "INR ₹",
+    flag: "🇮🇳",
+    stripes: ["#ff9933", "#ffffff", "#138808"],
+    states: [
+      "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
+      "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha",
+      "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+      "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir",
+      "Ladakh", "Lakshadweep", "Puducherry",
+    ],
+  },
+  {
+    code: "AE",
+    name: "United Arab Emirates",
+    currency: "AED",
+    flag: "🇦🇪",
+    stripes: ["#ce1126", "#00732f", "#ffffff", "#000000"],
+    states: ["Abu Dhabi", "Dubai", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"],
+  },
+  {
+    code: "GB",
+    name: "United Kingdom",
+    currency: "GBP £",
+    flag: "🇬🇧",
+    stripes: ["#012169", "#ffffff", "#c8102e"],
+    states: ["England", "Scotland", "Wales", "Northern Ireland"],
+  },
+  {
+    code: "US",
+    name: "United States",
+    currency: "USD $",
+    flag: "🇺🇸",
+    stripes: ["#3c3b6e", "#ffffff", "#b22234"],
+    states: [
+      "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "Florida", "Georgia", "Hawaii",
+      "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan",
+      "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York",
+      "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota",
+      "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming", "District of Columbia",
+    ],
+  },
+  {
+    code: "SG",
+    name: "Singapore",
+    currency: "SGD $",
+    flag: "🇸🇬",
+    stripes: ["#ef3340", "#ffffff"],
+    states: ["Central Region", "East Region", "North Region", "North-East Region", "West Region"],
+  },
+  {
+    code: "CA",
+    name: "Canada",
+    currency: "CAD $",
+    flag: "🇨🇦",
+    stripes: ["#d80621", "#ffffff", "#d80621"],
+    states: [
+      "Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Nova Scotia", "Ontario",
+      "Prince Edward Island", "Quebec", "Saskatchewan", "Northwest Territories", "Nunavut", "Yukon",
+    ],
+  },
+  {
+    code: "AU",
+    name: "Australia",
+    currency: "AUD $",
+    flag: "🇦🇺",
+    stripes: ["#00008b", "#ffffff", "#ff0000"],
+    states: ["New South Wales", "Victoria", "Queensland", "Western Australia", "South Australia", "Tasmania", "Australian Capital Territory", "Northern Territory"],
+  },
+  {
+    code: "SA",
+    name: "Saudi Arabia",
+    currency: "SAR",
+    flag: "🇸🇦",
+    stripes: ["#006c35", "#ffffff"],
+    states: ["Riyadh", "Makkah", "Madinah", "Eastern Province", "Asir", "Tabuk", "Qassim", "Ha'il", "Jazan", "Najran", "Al Bahah", "Al Jawf", "Northern Borders"],
+  },
+  {
+    code: "NP",
+    name: "Nepal",
+    currency: "NPR",
+    flag: "🇳🇵",
+    stripes: ["#dc143c", "#003893"],
+    states: ["Koshi", "Madhesh", "Bagmati", "Gandaki", "Lumbini", "Karnali", "Sudurpashchim"],
+  },
+];
+
+export type Platform = { key: string; label: string; blurb: string; image: string; moduleIds: number[] };
+
+// business_modules ids: b2b 1, b2c 2, manufacturing 3, import_export 6, consulting 8, ecommerce 10, saas 54
+export const PLATFORMS: Platform[] = [
+  { key: "ecommerce", label: "E-commerce", blurb: "Sell online across India with a storefront, payments and delivery.", image: media.wizard.platEcommerce, moduleIds: [10] },
+  { key: "b2b", label: "B2B wholesale", blurb: "Bulk orders, tiered prices and GST invoices for retailers.", image: media.wizard.platB2b, moduleIds: [1] },
+  { key: "retail", label: "Retail store", blurb: "A shop, showroom or outlet — with billing and stock online.", image: media.wizard.platRetail, moduleIds: [2] },
+  { key: "services", label: "Services", blurb: "Consulting, salons, clinics, repairs — bookings and invoices.", image: media.wizard.platServices, moduleIds: [8] },
+  { key: "subscription", label: "Subscription", blurb: "Boxes, memberships, courses or software billed monthly.", image: media.wizard.platSubscription, moduleIds: [54] },
+  { key: "manufacturing", label: "Manufacturing", blurb: "Make products, manage suppliers, sell to brands and stores.", image: media.wizard.platManufacturing, moduleIds: [3] },
+  { key: "import_export", label: "Import / export", blurb: "Trade across borders with IEC, HSN codes and freight.", image: media.business.importExport, moduleIds: [6] },
+];
+
+export type Legal = { value: string; label: string; blurb: string };
+export const LEGAL_ENTITIES: Legal[] = [
+  { value: "", label: "Not registered yet", blurb: "No problem — your advisor helps you choose and file." },
+  { value: "sole_proprietorship", label: "Sole proprietorship", blurb: "Just you. Fastest to start, PAN-based." },
+  { value: "partnership", label: "Partnership", blurb: "Two or more partners with a deed." },
+  { value: "llp", label: "LLP", blurb: "Partners with limited liability." },
+  { value: "opc", label: "One Person Company", blurb: "A company with a single owner." },
+  { value: "pvt_ltd", label: "Private Limited", blurb: "Best for raising investment and scaling." },
+  { value: "public_ltd", label: "Public Limited", blurb: "Listed or large shareholder base." },
+  { value: "other", label: "Other", blurb: "Trust, society, HUF or something else." },
+];
+
+export const CATEGORY_LABELS: Record<string, string> = {
+  retail: "Retail",
+  services: "Services",
+  technology: "Technology",
+  production: "Manufacturing",
+  hospitality: "Food & hospitality",
+  health: "Health",
+  education: "Education",
+  creative: "Creative",
+  logistics: "Logistics",
+  agriculture: "Agriculture & green",
+  trading: "Trading",
+  property: "Property",
+  marketing: "Marketing",
+};
+
+export const DOCS = [
+  { key: "gst", label: "GST", code: "GST", placeholder: "27AABCH1234M1Z5", blurb: "Needed for inter-state online selling." },
+  { key: "pan", label: "PAN", code: null, placeholder: "AABCH1234M", blurb: "Your business or personal PAN." },
+  { key: "udyam", label: "Udyam (MSME)", code: "UDYAM", placeholder: "UDYAM-MH-26-0000000", blurb: "Unlocks loans and subsidies." },
+] as const;
+export type DocKey = (typeof DOCS)[number]["key"];
+
+/** Phrases the founder can tap to build their description. */
+export function suggestionChips(typeCategory: string | null, platforms: string[]): string[] {
+  const base = ["Made in India", "Delivered across India", "Custom orders welcome", "Eco-friendly packaging", "Same-day delivery in my city"];
+  const byCat: Record<string, string[]> = {
+    retail: ["Handpicked products at honest prices", "Gift-ready packaging", "Easy 7-day returns"],
+    services: ["Book online in two taps", "Certified professionals", "Doorstep service"],
+    technology: ["Built for small businesses", "Setup in a day", "Support on WhatsApp"],
+    production: ["Factory-direct pricing", "OEM and private label", "MOQ from 50 units"],
+    hospitality: ["Fresh, made-to-order", "Catering for events", "Home delivery in 30 minutes"],
+    health: ["Third-party tested", "Doctor-recommended", "Clean ingredients only"],
+    education: ["Live and recorded classes", "Certificate on completion", "Small batches"],
+    creative: ["Portfolio-grade work", "Fast turnaround", "Unlimited revisions"],
+    logistics: ["Pan-India coverage", "Live tracking", "Cold-chain ready"],
+    agriculture: ["Farm to doorstep", "Chemical-free", "Seasonal harvests"],
+    trading: ["Bulk pricing", "GST invoices", "Export-ready documentation"],
+    property: ["RERA approved", "Verified listings", "Site visits every weekend"],
+    marketing: ["Commission on every sale", "Performance-based", "Creator friendly"],
+  };
+  const extra = platforms.includes("b2b") || platforms.includes("manufacturing") ? ["Wholesale to retailers", "Tiered bulk pricing"] : [];
+  return Array.from(new Set([...(typeCategory ? byCat[typeCategory] ?? [] : []), ...extra, ...base])).slice(0, 8);
+}
+
+/** Picks the storefront design that best fits the business. Matches website_templates.slug. */
+export function pickTemplate(typeKey: string | null, typeCategory: string | null, platforms: string[], productCategory?: string | null): string {
+  const k = `${typeKey ?? ""} ${typeCategory ?? ""} ${productCategory ?? ""}`.toLowerCase();
+  if (/fashion|jewel|beauty|furniture|interior|art_craft|optical|home|decor/.test(k)) return "atelier";
+  if (/health|yoga|nutrition|organic|dairy|agri|nursery|bakery|grocery|food|wellness|dental|physio|pharma|beauty_salon/.test(k)) return "verde";
+  if (/automobile|ev_|electronic|mobile|technology|it_|cloud|ai_|saas|app_|web_|cyber|blockchain|solar|mobility|sports/.test(k)) return "volt";
+  if (/hotel|bar_pub|wedding|perfume|luxury|photography|video|animation|music/.test(k)) return "midnight";
+  const b2bOnly = platforms.length > 0 && platforms.every((p) => ["b2b", "manufacturing", "import_export"].includes(p));
+  if (b2bOnly || /b2b|import|export|manufactur|trading|production|logistics|freight|warehous|textile/.test(k)) return "bazaar";
+  return "aurora";
+}
+
+export const STEP_NAMES = ["Start", "Idea", "Brand", "Where", "Platform", "Product", "About", "You", "Launch"] as const;
