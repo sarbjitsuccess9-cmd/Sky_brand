@@ -581,10 +581,10 @@ export async function listConversations(): Promise<Conversation[]> {
   );
 }
 export async function getThread(userId: number) {
-  return query<{ id: number; sender: "user" | "team"; body: string; created_at: string; read_at: string | null; staff: string | null }>(
-    `SELECT m.id, m.sender, m.body, m.created_at, m.read_at,
-            CASE WHEN m.sender = 'team' THEN COALESCE(CONCAT(u.firstname, ' ', u.lastname), 'Sky team') END AS staff
-     FROM eb_messages m LEFT JOIN users u ON u.id = m.staff_id
+  // staff_id is not shown: seeds/wizard store an operations_advisors.id there, admin replies store users.id.
+  return query<{ id: number; sender: "user" | "team"; body: string; created_at: string; read_at: string | null }>(
+    `SELECT m.id, m.sender, m.body, m.created_at, m.read_at
+     FROM eb_messages m
      WHERE m.user_id = ? ORDER BY m.created_at ASC, m.id ASC`,
     [userId],
   );

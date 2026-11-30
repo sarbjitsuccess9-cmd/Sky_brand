@@ -5,6 +5,7 @@ import type { PoolConnection } from "mysql2/promise";
 import { exec, one, query, transaction } from "@/lib/db";
 import { getSession, createSession } from "@/lib/session";
 import { saveUpload, UploadError } from "@/lib/storage";
+import { allow, clientIp } from "@/lib/rateLimit";
 import { slugify } from "@/lib/format";
 import { field } from "@/lib/utils";
 import { createEntrepreneur, findEntrepreneurByEmail } from "@/features/accounts/entrepreneurs";
@@ -16,8 +17,15 @@ import type { LogoStyle, SubmitResult, WizardDraft } from "./types";
 
 type UploadResult = { ok: true; url: string } | { ok: false; error: string };
 
+/** Visitors who aren't signed in yet get 30 wizard uploads per hour per IP. */
+async function uploadAllowed(): Promise<boolean> {
+  if (await getSession()) return true;
+  return allow(`wizard-upload:${await clientIp()}`, 30, 60 * 60 * 1000);
+}
+
 /** Uploads a logo / product photo / document picked in the wizard. Images only, except documents (PDF allowed). */
 export async function uploadAssetAction(fd: FormData): Promise<UploadResult> {
+  if (!(await uploadAllowed())) return { ok: false, error: "Too many uploads from this connection. Please wait a while and try again." };
   const kind = field(fd, "kind");
   if (!["logo", "product", "doc"].includes(kind)) return { ok: false, error: "Unknown upload type." };
   const file = fd.get("file");
@@ -33,6 +41,7 @@ export async function uploadAssetAction(fd: FormData): Promise<UploadResult> {
 
 /** Saves the generated monogram logo as an SVG file (built from our own template, never from raw input). */
 export async function saveGeneratedLogoAction(brand: string, style: LogoStyle): Promise<UploadResult> {
+  if (!(await uploadAllowed())) return { ok: false, error: "Too many uploads from this connection. Please wait a while and try again." };
   const svg = buildLogoSvg(String(brand ?? "").slice(0, 80), normaliseStyle(style));
   try {
     const url = await saveUpload(new File([svg], "logo.svg", { type: "image/svg+xml" }), "onboarding/logo");

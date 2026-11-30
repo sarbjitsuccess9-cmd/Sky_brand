@@ -75,7 +75,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                   Profile
                 </Link>
               </div>
-              <div className="flex-1 space-y-3 overflow-y-auto bg-mist/40 px-4 py-4">
+              {/* column-reverse scroller opens at the newest message */}
+              <div className="flex flex-1 flex-col-reverse overflow-y-auto bg-mist/40">
+              <div className="space-y-3 px-4 py-4">
                 {thread.length === 0 && <p className="py-10 text-center text-[13px] text-muted">No messages yet — start the conversation below.</p>}
                 {thread.map((m) => (
                   <div key={m.id} className={cn("flex", m.sender === "team" ? "justify-end" : "justify-start")}>
@@ -87,12 +89,13 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                     >
                       <p className="whitespace-pre-wrap">{m.body}</p>
                       <p className={cn("mt-1 text-[10px]", m.sender === "team" ? "text-white/70" : "text-faint")}>
-                        {m.sender === "team" ? `${m.staff ?? "Sky team"} · ` : ""}
+                        {m.sender === "team" ? "Sky team · " : ""}
                         {formatDate(m.created_at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                       </p>
                     </div>
                   </div>
                 ))}
+              </div>
               </div>
               <div className="border-t border-line p-3">
                 <ReplyForm userId={person.id} name={person.name} />

@@ -40,8 +40,18 @@ async function upload(fd: FormData, name: string, folder: string): Promise<{ pat
   }
 }
 
-async function notifyEntrepreneur(userId: number, staffId: number, body: string) {
-  await exec("INSERT INTO eb_messages (user_id, sender, staff_id, body) VALUES (?, 'team', ?, ?)", [userId, staffId, body]);
+// eb_messages.staff_id = operations_advisors.id of the advisor speaking (NULL = "Sky team"),
+// so team messages are signed by the entrepreneur's own advisor.
+async function primaryAdvisorId(userId: number): Promise<number | null> {
+  const r = await one<{ advisor_id: number }>(
+    "SELECT advisor_id FROM user_advisors WHERE user_id = ? ORDER BY is_primary DESC, id LIMIT 1",
+    [userId],
+  );
+  return r?.advisor_id ?? null;
+}
+
+async function notifyEntrepreneur(userId: number, _staffUserId: number, body: string) {
+  await exec("INSERT INTO eb_messages (user_id, sender, staff_id, body) VALUES (?, 'team', ?, ?)", [userId, await primaryAdvisorId(userId), body]);
 }
 
 /* ── Entrepreneurs ────────────────────────────────────────────────────────────────── */
@@ -405,7 +415,7 @@ export async function replyMessage(_p: ActionResult, fd: FormData): Promise<Acti
   if (body.length > 4000) return fail("Keep replies under 4,000 characters.");
   const e = await one<{ id: number }>("SELECT id FROM eb_vendor_list WHERE id = ?", [userId]);
   if (!e) return fail("Entrepreneur not found.");
-  await exec("INSERT INTO eb_messages (user_id, sender, staff_id, body) VALUES (?, 'team', ?, ?)", [userId, s.uid, body]);
+  await notifyEntrepreneur(userId, s.uid, body);
   await exec("UPDATE eb_messages SET read_at = NOW() WHERE user_id = ? AND sender = 'user' AND read_at IS NULL", [userId]);
   return ok("Reply sent.");
 }
