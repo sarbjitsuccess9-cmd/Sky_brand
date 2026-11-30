@@ -1,0 +1,130 @@
+import Link from "next/link";
+import { ArrowRight, Star } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { discountPercent, formatINR, initials } from "@/lib/format";
+
+/* Small display pieces shared across the site, Engine and Admin. */
+
+type Tone = "brand" | "dark" | "light" | "ok" | "warn" | "sale" | "gold" | "muted" | "glass";
+const tones: Record<Tone, string> = {
+  brand: "bg-brand-50 text-brand-700 ring-brand/15",
+  dark: "bg-ink text-white ring-ink",
+  light: "bg-white text-ink ring-line",
+  ok: "bg-ok/10 text-ok ring-ok/20",
+  warn: "bg-warn/10 text-warn ring-warn/25",
+  sale: "bg-sale text-white ring-sale",
+  gold: "bg-gold text-ink ring-gold",
+  muted: "bg-mist text-muted ring-line",
+  glass: "bg-white/10 text-white ring-white/20 backdrop-blur",
+};
+
+export function Badge({ tone = "brand", className, children }: { tone?: Tone; className?: string; children: React.ReactNode }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset", tones[tone], className)}>
+      {children}
+    </span>
+  );
+}
+
+export function SectionHeading({
+  eyebrow,
+  title,
+  accent,
+  description,
+  href,
+  hrefLabel = "View all",
+  dark,
+  className,
+}: {
+  eyebrow?: string;
+  title: string;
+  accent?: string; // italic serif word(s) appended to the title
+  description?: string;
+  href?: string;
+  hrefLabel?: string;
+  dark?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={cn("mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 md:mb-8", className)}>
+      <div className="max-w-3xl">
+        {eyebrow && <p className={cn("eyebrow mb-2", dark ? "text-glow" : "text-brand")}>{eyebrow}</p>}
+        <h2 className={cn("font-display text-[28px] font-bold leading-[1.05] tracking-[-0.03em] sm:text-4xl", dark ? "text-white" : "text-ink")}>
+          {title} {accent && <span className="font-serif font-normal italic tracking-normal text-brand">{accent}</span>}
+        </h2>
+        {description && <p className={cn("mt-2 max-w-2xl text-[15px] leading-relaxed", dark ? "text-white/65" : "text-muted")}>{description}</p>}
+      </div>
+      {href && (
+        <Link href={href} className={cn("group inline-flex items-center gap-1.5 text-sm font-semibold", dark ? "text-white" : "text-brand")}>
+          {hrefLabel}
+          <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export function Price({ price, regular, size = "md", className }: { price: unknown; regular?: unknown; size?: "sm" | "md" | "lg"; className?: string }) {
+  const off = discountPercent(price, regular);
+  return (
+    <div className={cn("flex flex-wrap items-baseline gap-x-2", className)}>
+      <span className={cn("font-display font-bold tracking-tight tabular-nums text-ink", size === "lg" ? "text-3xl" : size === "sm" ? "text-[15px]" : "text-lg")}>
+        {formatINR(price)}
+      </span>
+      {off > 0 && (
+        <>
+          <span className="text-[13px] text-faint line-through tabular-nums">{formatINR(regular)}</span>
+          <span className="text-[12px] font-semibold text-ok">{off}% off</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Rating({ value, count, className }: { value: unknown; count?: number; className?: string }) {
+  const v = Number(value) || 0;
+  return (
+    <span className={cn("inline-flex items-center gap-1 text-[12px] text-muted", className)}>
+      <Star className="size-3.5 fill-gold text-gold" aria-hidden />
+      <span className="font-semibold text-ink">{v.toFixed(1)}</span>
+      {count !== undefined && <span>({count.toLocaleString("en-IN")})</span>}
+    </span>
+  );
+}
+
+export function Avatar({ name, src, size = 36, className }: { name: string; src?: string | null; size?: number; className?: string }) {
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt={name} width={size} height={size} className={cn("shrink-0 rounded-full object-cover", className)} style={{ width: size, height: size }} />;
+  }
+  return (
+    <span
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-night-3 font-semibold text-white", className)}
+      style={{ width: size, height: size, fontSize: size * 0.38 }}
+      aria-label={name}
+    >
+      {initials(name) || "S"}
+    </span>
+  );
+}
+
+export function EmptyState({ icon, title, body, action }: { icon?: React.ReactNode; title: string; body?: string; action?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-mist/50 px-6 py-14 text-center">
+      {icon && <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-white text-brand shadow-card">{icon}</div>}
+      <h3 className="font-display text-lg font-bold">{title}</h3>
+      {body && <p className="mt-1 max-w-sm text-sm text-muted">{body}</p>}
+      {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}
+
+export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={cn("rounded-2xl border border-line bg-white", className)}>{children}</div>;
+}
+
+/** Plain <img> with sensible defaults (lazy, async decode, cover). */
+export function Img({ className, alt = "", ...p }: React.ImgHTMLAttributes<HTMLImageElement>) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img alt={alt} loading="lazy" decoding="async" className={cn("object-cover", className)} {...p} />;
+}

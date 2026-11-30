@@ -1,0 +1,21 @@
+{
+  "name": "Sky Brand — Shop. Learn. Build. Grow.",
+  "short_name": "Sky Brand",
+  "description": "Shop 100+ categories and turn your idea into a business with the Business Engine.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070b16",
+  "theme_color": "#070b16",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Business Engine", "url": "/engine" },
+    { "name": "Today's deals", "url": "/shop/deals" },
+    { "name": "Start a business", "url": "/start" }
+  ]
+}
