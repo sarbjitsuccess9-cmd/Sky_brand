@@ -215,18 +215,18 @@ export function OwnerTools({ slug, current, templates }: { slug: string; current
       <div className="relative z-30 bg-ink font-sans text-white">
         <div className="mx-auto flex max-w-[1560px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-[12px] sm:px-6 lg:px-8">
           <span className="flex items-center gap-2">
-            <span className="size-2 animate-pulse rounded-full bg-ok" /> You&apos;re viewing your live store
+            <span className="size-2 animate-pulse rounded-full bg-ok" /> <span className="hidden sm:inline">You&apos;re viewing your</span> Live store
           </span>
           <span className="hidden font-mono text-white/50 md:inline">/store/{slug}</span>
           <span className="ml-auto flex flex-wrap items-center gap-1.5">
             <Link href="/engine/storefront" className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 font-semibold transition hover:bg-white/20">
-              <SquarePen className="size-3.5" /> Edit in Engine
+              <SquarePen className="size-3.5" /> <span className="hidden sm:inline">Edit in Engine</span>
             </Link>
             <button onClick={() => setOpen(true)} className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-brand to-glow px-3 py-1.5 font-semibold transition hover:brightness-110">
               <Paintbrush className="size-3.5" /> Change design
             </button>
             <button onClick={copy} className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 font-semibold transition hover:bg-white/20">
-              <Link2 className="size-3.5" /> Share link
+              <Link2 className="size-3.5" /> <span className="hidden sm:inline">Share link</span>
             </button>
           </span>
         </div>

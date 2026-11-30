@@ -253,7 +253,7 @@ export function StepIdea({ modules }: { modules: ModuleLite[] }) {
             </button>
           ))}
         </div>
-        <motion.div layout className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
           {visible.map((m) => (
             <ChoiceCard
               key={m.key}
@@ -266,7 +266,7 @@ export function StepIdea({ modules }: { modules: ModuleLite[] }) {
               badge={m.featured ? "Popular" : (CATEGORY_LABELS[m.category ?? ""] ?? undefined)}
             />
           ))}
-        </motion.div>
+        </div>
         {visible.length === 0 && (
           <div className="mt-4 rounded-2xl border border-dashed border-line bg-white p-6 text-center">
             <p className="font-semibold">Nothing matches “{q}” — that might be a brand-new idea.</p>
