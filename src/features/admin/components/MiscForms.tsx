@@ -252,7 +252,7 @@ export function SettingRow({ k, value }: { k: string; value: string }) {
 
 export function NewSettingForm() {
   return (
-    <ActionForm action={saveSetting} resetOnSuccess className="grid gap-2 sm:grid-cols-[220px_1fr_auto]">
+    <ActionForm action={saveSetting} resetOnSuccess className="grid gap-2">
       <input name="key" required placeholder="new_setting_key" className={`${input} font-mono`} />
       <input name="value" placeholder="Value" className={input} />
       <SubmitButton size="md">Add setting</SubmitButton>
