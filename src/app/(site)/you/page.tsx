@@ -143,9 +143,11 @@ export default async function YouPage() {
         {/* Tutorials */}
         <Reveal as="section" className="wrap">
           <SectionHeading eyebrow="Founder school" title="Learn what they're doing —" accent="and what you can do too." href="/learn" hrefLabel="All lessons" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
             {tutorials.map((t) => (
-              <TutorialCard key={t.id} t={t} />
+              <div key={t.id} className="w-[80%] shrink-0 snap-start sm:w-auto">
+                <TutorialCard t={t} />
+              </div>
             ))}
           </div>
         </Reveal>

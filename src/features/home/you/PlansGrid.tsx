@@ -14,7 +14,7 @@ const BLURB: Record<string, string> = {
 /** Pricing cards from subscription_plans. The trial plan gets the "free for N months" treatment. */
 export function PlansGrid({ plans, trialPlan, trialMonths }: { plans: Plan[]; trialPlan: string; trialMonths: number }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pt-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 xl:grid-cols-4">
       {plans.map((p) => {
         const hot = p.plan_id === trialPlan;
         const yearly = p.plan_duration_months >= 12;
@@ -22,7 +22,7 @@ export function PlansGrid({ plans, trialPlan, trialMonths }: { plans: Plan[]; tr
           <div
             key={p.id}
             className={cn(
-              "group relative flex flex-col rounded-3xl p-6 transition-all duration-500 hover:-translate-y-1",
+              "group relative flex w-[84%] shrink-0 snap-center flex-col rounded-3xl p-6 transition-all duration-500 hover:-translate-y-1 sm:w-auto",
               hot ? "bg-night text-white shadow-[0_30px_80px_-30px_rgb(20_99_255/0.8)] ring-2 ring-brand" : "border border-line bg-white hover:shadow-lift",
             )}
           >

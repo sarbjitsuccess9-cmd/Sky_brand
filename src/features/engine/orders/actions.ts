@@ -35,7 +35,8 @@ export async function advanceOrderAction(_prev: ActionResult, fd: FormData): Pro
       [to, tracking, to, o.id],
       conn,
     );
-    await exec("INSERT INTO order_status_log (order_id, status, notes, created_by) VALUES (?, ?, ?, ?)", [o.id, statusLabel(to), note || null, uid], conn);
+    // status is stored as the numeric code string ("3"), matching the shop's StatusTimeline.
+    await exec("INSERT INTO order_status_log (order_id, status, notes, created_by) VALUES (?, ?, ?, ?)", [o.id, String(to), note || null, uid], conn);
     if (to === 3) await exec("INSERT INTO order_tracking (order_id, tracking_id, status, notes) VALUES (?, ?, 'shipped', ?)", [o.id, tracking, note || null], conn);
   });
   revalidatePath("/engine", "layout");

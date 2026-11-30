@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Instagram, Mail, MapPin, Phone } from "lucide-react";
+import { AtSign, Mail, MapPin, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Mark } from "@/components/layout/Logo";
 import { initials } from "@/lib/format";
@@ -77,7 +77,7 @@ export function StoreFrame({ store, isOwner, templates, children }: { store: Sto
             {s.contact.phone && <p className="flex items-center gap-2"><Phone className="size-4 text-[var(--s-muted)]" /> {s.contact.phone}</p>}
             {s.contact.email && <p className="flex items-center gap-2"><Mail className="size-4 text-[var(--s-muted)]" /> {s.contact.email}</p>}
             {s.contact.address && <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-[var(--s-muted)]" /> {s.contact.address}</p>}
-            {s.contact.instagram && <p className="flex items-center gap-2"><Instagram className="size-4 text-[var(--s-muted)]" /> {s.contact.instagram}</p>}
+            {s.contact.instagram && <p className="flex items-center gap-2"><AtSign className="size-4 text-[var(--s-muted)]" /> {s.contact.instagram}</p>}
           </div>
         </div>
         <div className="border-t border-[var(--s-line)]">

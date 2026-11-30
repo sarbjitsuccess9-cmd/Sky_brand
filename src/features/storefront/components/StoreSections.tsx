@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Boxes, ChevronDown, FileText, Instagram, Leaf, Mail, MapPin, MessageCircle, Package, Phone, RotateCcw, ShieldCheck, Star, Truck } from "lucide-react";
+import { ArrowRight, BadgeCheck, Boxes, ChevronDown, FileText, AtSign, Leaf, Mail, MapPin, MessageCircle, Package, Phone, RotateCcw, ShieldCheck, Star, Truck } from "lucide-react";
 import { media } from "@/lib/media";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format";
@@ -21,7 +21,7 @@ export type StoreData = {
 const FALLBACK_GALLERY: Record<string, string[]> = {
   aurora: [media.hero.shopping, media.business.ecommerce, media.category.homeLiving, media.banner.privateLabel],
   midnight: [media.banner.workspaceGlow, media.product.perfume, media.banner.studio, media.hero.city],
-  atelier: [media.banner.pedestal, media.category.homeLiving, media.product.armchair, media.product.candle],
+  atelier: [media.category.homeLiving, media.product.armchair, media.product.candle, media.product.plant],
   verde: [media.banner.wellness, media.product.tea, media.product.honey, media.product.plant],
   volt: [media.business.ev, media.hero.city, media.product.eBike, media.product.electricScooter],
   bazaar: [media.business.importExport, media.banner.b2bWarehouse, media.business.manufacturing, media.business.logistics],
@@ -89,11 +89,11 @@ function Hero({ d }: { d: StoreData }) {
             <span>{s.tagline || "made to endure."}</span>
             <span>Est. {b.since ? new Date(b.since.replace(" ", "T")).getFullYear() : new Date().getFullYear()}</span>
           </div>
-          <h1 className="pointer-events-none select-none text-center font-serif text-[22vw] uppercase leading-[0.82] tracking-[-0.04em] sm:text-[17vw] xl:text-[15rem]">
+          <h1 className="pointer-events-none relative z-10 select-none text-center font-serif text-[22vw] uppercase leading-[0.82] tracking-[-0.04em] mix-blend-multiply sm:text-[17vw] xl:text-[15rem]">
             {b.name.split(" ")[0]}
           </h1>
         </div>
-        <div className={cn(wrap, "relative -mt-[9vw] grid items-end gap-8 pb-16 md:grid-cols-[1fr_1.1fr_1fr] xl:-mt-36")}>
+        <div className={cn(wrap, "relative mt-4 grid items-end gap-8 pb-16 md:-mt-[3.5vw] md:grid-cols-[1fr_1.1fr_1fr] xl:-mt-14")}>
           <div className="order-2 md:order-1">
             <p className="max-w-xs font-serif text-2xl leading-tight">{s.headline}</p>
             <a href="#shop" className="mt-6 inline-flex items-center gap-3 border-b border-[var(--s-ink)] pb-1 text-[13px] font-semibold uppercase tracking-[0.2em]">
@@ -122,6 +122,7 @@ function Hero({ d }: { d: StoreData }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={s.heroImage} alt="" className="absolute inset-0 -z-20 size-full animate-pan object-cover" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[var(--s-bg)] via-[color-mix(in_srgb,var(--s-bg)_55%,transparent)] to-transparent" />
+        {volt && <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[color-mix(in_srgb,var(--s-bg)_85%,transparent)] via-[color-mix(in_srgb,var(--s-bg)_40%,transparent)] to-transparent" />}
         {volt && (
           <>
             <div className="grid-lines absolute inset-0 -z-10 opacity-50" />
@@ -356,7 +357,8 @@ function Story({ d, section }: { d: StoreData; section: StorefrontSection }) {
 function Gallery({ d, section }: { d: StoreData; section: StorefrontSection }) {
   const t = d.store.theme;
   const pics = Array.from(new Set([...d.gallery, d.store.settings.heroImage, ...(FALLBACK_GALLERY[t.slug] ?? [])])).slice(0, 6);
-  const spans = ["md:col-span-2 md:row-span-2", "", "", "md:col-span-2", "", ""];
+  // 4 columns × 3 rows, every cell filled: big · wide / big · small · small / wide · wide
+  const spans = ["md:col-span-2 md:row-span-2", "md:col-span-2", "", "", "md:col-span-2", "md:col-span-2"];
   return (
     <section id="gallery" className={cn(wrap, "py-16")}>
       <Heading d={d} eyebrow="Gallery" title={section.title || "In the wild"} />
@@ -444,7 +446,7 @@ function Contact({ d, section }: { d: StoreData; section: StorefrontSection }) {
     c.phone && { icon: Phone, label: "Call us", value: c.phone, href: `tel:${c.phone.replace(/\s/g, "")}` },
     wa && { icon: MessageCircle, label: "WhatsApp", value: "Chat now — replies in minutes", href: wa },
     c.email && { icon: Mail, label: "Email", value: c.email, href: `mailto:${c.email}` },
-    c.instagram && { icon: Instagram, label: "Instagram", value: c.instagram, href: null },
+    c.instagram && { icon: AtSign, label: "Instagram", value: c.instagram, href: null },
   ].filter(Boolean) as { icon: typeof Phone; label: string; value: string; href: string | null }[];
   return (
     <section id="contact" className={cn(wrap, "scroll-mt-24 py-16")}>

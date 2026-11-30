@@ -83,7 +83,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ co
                 {o.log.map((l, i) => (
                   <li key={i} className="relative">
                     <span className="absolute -left-[27px] top-0.5 grid size-3.5 place-items-center rounded-full bg-brand ring-4 ring-white" />
-                    <p className="text-[14px] font-semibold">{l.status}</p>
+                    <p className="text-[14px] font-semibold">{/^\d+$/.test(l.status) ? statusLabel(Number(l.status)) : l.status}</p>
                     <p className="text-[12px] text-muted">{formatDate(l.date_created, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p>
                     {l.notes && <p className="mt-1 text-[13px] text-ink/80">{l.notes}</p>}
                   </li>
