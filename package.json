@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.mjs",
     "db:status": "node --env-file-if-exists=.env.local scripts/db-migrate.mjs --status",
+    "db:remove-demo": "node --env-file-if-exists=.env.local scripts/db-remove-demo.mjs",
     "media:generate": "node --env-file-if-exists=.env.local scripts/generate-media.mjs",
     "cap:sync": "cap sync"
   },

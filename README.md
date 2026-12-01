@@ -27,7 +27,7 @@ Edit `.env.local`: set `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` and a long
 ```bash
 mysql -u root -p -e "CREATE DATABASE skybrand CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 mysql -u root -p skybrand < db/original/mvogms_db.sql      # if it stops on a cart_list foreign key, run: SET FOREIGN_KEY_CHECKS=0; before the import
-npm run db:migrate                                          # adds the app's tables/columns + reference & demo data
+npm run db:migrate                                          # adds the app's tables/columns + reference data (demo data only with SEED_DEMO=1)
 ```
 
 Then:

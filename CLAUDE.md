@@ -21,7 +21,7 @@ existing **mvogms MySQL schema**. Don't read the whole repo — use the map belo
 ```bash
 cp .env.example .env.local        # set DB_* and SESSION_SECRET
 npm install
-npm run db:migrate                # applies db/migrations + db/seeds once each (tracked in sky_migrations)
+npm run db:migrate                # applies db/migrations + db/seeds once each (tracked in sky_migrations); demo seeds only with SEED_DEMO=1
 npm run dev                       # http://localhost:3000
 npm run typecheck                 # must pass before you finish
 ```

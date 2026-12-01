@@ -9,8 +9,9 @@ import mysql from "mysql2/promise";
 const root = path.resolve(import.meta.dirname, "..");
 const dirs = ["db/migrations", "db/seeds"];
 const statusOnly = process.argv.includes("--status");
-// Demo accounts/products/orders use fixed ids. On a live database (e.g. your PHP mvogms_db) set SEED_DEMO=0 to skip them.
-const skipDemo = process.env.SEED_DEMO === "0";
+// Demo accounts/products/orders use fixed ids, so they only load when SEED_DEMO=1 (fresh dev database).
+// Leave it unset or 0 on a live database such as the PHP mvogms_db.
+const skipDemo = process.env.SEED_DEMO !== "1";
 const DEMO_SEEDS = new Set([
   "002_demo_entrepreneurs.sql",
   "003_catalog.sql",
@@ -48,7 +49,7 @@ for (const dir of dirs) {
     }
     if (applied.has(key)) continue;
     if (skipDemo && dir === "db/seeds" && DEMO_SEEDS.has(file)) {
-      console.log(`skip ${key} (SEED_DEMO=0)`);
+      console.log(`skip ${key} (demo data: set SEED_DEMO=1 to load)`);
       continue;
     }
     const sql = await readFile(path.join(root, dir, file), "utf8");

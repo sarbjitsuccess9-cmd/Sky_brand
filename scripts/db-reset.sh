@@ -10,4 +10,4 @@ MYSQL=(mariadb -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USER")
 echo "Resetting $DB_NAME from $DUMP"
 "${MYSQL[@]}" -e "DROP DATABASE IF EXISTS \`$DB_NAME\`; CREATE DATABASE \`$DB_NAME\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 { echo "SET FOREIGN_KEY_CHECKS=0;"; cat "$DUMP"; echo "SET FOREIGN_KEY_CHECKS=1;"; } | "${MYSQL[@]}" "$DB_NAME"
-node --env-file-if-exists=.env.local scripts/db-migrate.mjs
+SEED_DEMO=1 node --env-file-if-exists=.env.local scripts/db-migrate.mjs   # fresh dev DB: include demo data
