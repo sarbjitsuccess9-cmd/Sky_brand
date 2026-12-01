@@ -15,6 +15,8 @@ export const env = {
   appUrl: read("APP_URL", "http://localhost:3000").replace(/\/$/, ""),
   sessionSecret: read("SESSION_SECRET"),
   uploadDir: read("UPLOAD_DIR", "./storage/uploads"),
+  // Folder of the old PHP project (the one containing index.php, uploads/, images/). Lets the app show legacy images.
+  legacyPublicDir: read("LEGACY_PUBLIC_DIR"),
   google: {
     clientId: read("GOOGLE_CLIENT_ID"),
     clientSecret: read("GOOGLE_CLIENT_SECRET"),

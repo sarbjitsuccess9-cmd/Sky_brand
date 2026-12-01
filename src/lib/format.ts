@@ -67,6 +67,28 @@ export function timeAgo(v: string | Date | null | undefined): string {
   return formatDate(d);
 }
 
+/**
+ * subscription_plans.plan_features as a list of strings, whatever the PHP app stored:
+ * a JSON array, a JSON object ({features:[...]} or {key: label}), or comma / new-line separated text.
+ */
+export function parseFeatures(raw: unknown): string[] {
+  const clean = (xs: unknown[]) => xs.map((x) => String(x ?? "").trim()).filter(Boolean);
+  if (Array.isArray(raw)) return clean(raw);
+  if (raw && typeof raw === "object") {
+    const o = raw as Record<string, unknown>;
+    if (Array.isArray(o.features)) return clean(o.features);
+    return clean(Object.entries(o).map(([k, v]) => (typeof v === "string" ? v : v === true || v === 1 ? k : `${k}: ${String(v)}`)));
+  }
+  if (typeof raw !== "string" || !raw.trim()) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "string") return parseFeatures(parsed);
+    return parseFeatures(parsed.includes("\n") || parsed.includes(",") ? parsed : [parsed]);
+  } catch {
+    return clean(raw.split(/\r?\n|,|\|/));
+  }
+}
+
 export function initials(name: string): string {
   return name
     .split(/\s+/)

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { discountPercent, formatINR, initials } from "@/lib/format";
+import { resolveImage } from "@/lib/media";
 
 /* Small display pieces shared across the site, Engine and Admin. */
 
@@ -124,7 +125,7 @@ export function Card({ className, children }: { className?: string; children: Re
 }
 
 /** Plain <img> with sensible defaults (lazy, async decode, cover). */
-export function Img({ className, alt = "", ...p }: React.ImgHTMLAttributes<HTMLImageElement>) {
+export function Img({ className, alt = "", src, ...p }: React.ImgHTMLAttributes<HTMLImageElement>) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img alt={alt} loading="lazy" decoding="async" className={cn("object-cover", className)} {...p} />;
+  return <img alt={alt} loading="lazy" decoding="async" className={cn("object-cover", className)} src={typeof src === "string" || src == null ? resolveImage(src) : src} {...p} />;
 }

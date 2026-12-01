@@ -25,6 +25,7 @@ import { logoutAction } from "@/features/auth/actions";
 import { Mark } from "./Logo";
 import { cn } from "@/lib/utils";
 import { idSlug } from "@/lib/format";
+import { resolveImage } from "@/lib/media";
 import type { Category } from "@/features/catalog/queries";
 import type { Session } from "@/lib/session";
 
@@ -164,7 +165,7 @@ export function MegaMenu({ categories }: { categories: Category[] }) {
                 {categories.map((c) => (
                   <Link key={c.id} href={`/shop/category/${idSlug(c.id, c.name)}`} className="group flex items-center gap-3 rounded-2xl p-2 transition hover:bg-mist">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={c.image ?? ""} alt="" className="size-12 rounded-xl object-cover transition group-hover:scale-105" loading="lazy" />
+                    <img src={resolveImage(c.image)} alt="" className="size-12 rounded-xl object-cover transition group-hover:scale-105" loading="lazy" />
                     <span className="min-w-0">
                       <span className="block truncate text-[13px] font-semibold text-ink">{c.name}</span>
                       <span className="text-[11px] text-faint">{c.product_count} products</span>
@@ -355,7 +356,7 @@ export function MobileMenu({ categories, session }: { categories: Category[]; se
                 {categories.map((c) => (
                   <Link key={c.id} href={`/shop/category/${idSlug(c.id, c.name)}`} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-mist">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={c.image ?? ""} alt="" className="size-9 rounded-lg object-cover" loading="lazy" />
+                    <img src={resolveImage(c.image)} alt="" className="size-9 rounded-lg object-cover" loading="lazy" />
                     <span className="text-sm font-medium">{c.name}</span>
                   </Link>
                 ))}

@@ -57,3 +57,16 @@ public/media              images & videos (slots in src/lib/media.ts)
 
 ## Mobile app
 The site is mobile-first with a bottom tab bar, safe-area padding, and a PWA manifest. Capacitor loads the deployed URL (`CAP_SERVER_URL`), so the app always matches the site. `capacitor/www/index.html` is the offline screen.
+
+## Working with the live PHP database (mvogms_db)
+- Set `DB_NAME=mvogms_db`, `SEED_DEMO=0` (skips demo shops/products/orders with fixed ids) and `LEGACY_PUBLIC_DIR=<PHP project folder>`.
+- Legacy image values (`uploads/products/6.png?v=…`, several joined with ` | `, empty) go through `resolveImage()` in `src/lib/media.ts` → `/legacy/...` (served from `LEGACY_PUBLIC_DIR`) or a placeholder. Display only — never write resolved paths back.
+- `subscription_plans.plan_features` may be a JSON array, a JSON object or plain text → `parseFeatures()` in `src/lib/format.ts`.
+
+| Old PHP area | New app |
+|---|---|
+| `index.php`, `shop.php`, `product.php`, `cart.php`, `orders/*` | `/`, `/shop`, `/shop/p/[slug]`, `/cart`, `/checkout`, `/account` |
+| `login.php`, `register.php` (clients) | `/login`, `/signup` (client_list) |
+| `business_services/*` (eb_vendor_list, business_modules) | `/start` wizard, `/engine/*` |
+| `vendor/*`, `vendor_b2b/*`, `vendor_retail/*`, `franchise/*` | still served by PHP (legacy vendor tables untouched) |
+| `admin/*` | `/admin/*` (new staff panel; PHP admin keeps working) |

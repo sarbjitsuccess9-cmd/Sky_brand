@@ -1,6 +1,9 @@
 import "server-only";
 import { cache } from "react";
 import { one, query } from "@/lib/db";
+import { resolveImage } from "@/lib/media";
+
+const fixImage = <T extends { image_path: string }>(r: T): T => ({ ...r, image_path: resolveImage(r.image_path) });
 
 // Read-side SQL for products, categories and banners. Used by Home, Shop, Storefronts and Engine.
 // Tables: product_list, category_list, product_image, product_reviews, banners, homepage_features, eb_vendor_list, user_websites.
@@ -90,11 +93,12 @@ const ORDER: Record<NonNullable<ProductFilters["sort"]>, string> = {
 export async function listProducts(f: ProductFilters = {}): Promise<ProductCardData[]> {
   const { sql, params } = where(f);
   const order = ORDER[f.sort ?? (f.flag === "deals" ? "discount" : "popular")];
-  return query<ProductCardData>(`${SELECT_CARD} ${sql} ORDER BY ${order}, p.id DESC LIMIT ? OFFSET ?`, [
+  const rows = await query<ProductCardData>(`${SELECT_CARD} ${sql} ORDER BY ${order}, p.id DESC LIMIT ? OFFSET ?`, [
     ...params,
     f.limit ?? 24,
     f.offset ?? 0,
   ]);
+  return rows.map(fixImage);
 }
 
 export async function countProducts(f: ProductFilters = {}): Promise<number> {
@@ -128,8 +132,9 @@ export async function getProduct(id: number): Promise<ProductDetail | null> {
   );
   if (!p) return null;
   const imgs = await query<{ image_url: string }>("SELECT image_url FROM product_image WHERE product_id = ? ORDER BY image_order, id", [String(id)]);
-  const images = Array.from(new Set([p.image_path, ...imgs.map((i) => i.image_url)].filter(Boolean)));
-  return { ...p, images };
+  const raw = [...String(p.image_path ?? "").split("|"), ...imgs.map((i) => i.image_url)].map((x) => x.trim()).filter((x) => x && x !== "0");
+  const images = Array.from(new Set(raw.map((x) => resolveImage(x))));
+  return { ...p, image_path: resolveImage(p.image_path), images: images.length ? images : [resolveImage(null)] };
 }
 
 export type Review = { id: number; name: string; rating: number; title: string | null; review: string; verified_purchase: number; created_at: string };
@@ -144,13 +149,14 @@ export type Category = { id: number; name: string; description: string; image: s
 
 /** Marketplace categories (not an entrepreneur's private ones). */
 export const listCategories = cache(async (): Promise<Category[]> => {
-  return query<Category>(
+  const rows = await query<Category>(
     `SELECT c.id, c.name, c.description, c.image,
             (SELECT COUNT(*) FROM product_list p WHERE p.category_id = c.id AND p.status = 1 AND p.delete_flag = 0) AS product_count
      FROM category_list c
      WHERE c.status = 1 AND c.delete_flag = 0 AND c.eb_vendor_id IS NULL
      ORDER BY c.sort_order, c.name`,
   );
+  return rows.map((c) => ({ ...c, image: resolveImage(c.image) }));
 });
 
 export async function getCategory(id: number): Promise<Category | null> {
@@ -170,10 +176,11 @@ export type Banner = {
   link: string;
 };
 export async function getBanners(zone: Banner["zone"]): Promise<Banner[]> {
-  return query<Banner>(
+  const rows = await query<Banner>(
     "SELECT id, zone, image_path, eyebrow, title, subtitle, price, old_price, link FROM banners WHERE zone = ? AND status = 1 ORDER BY sort_order, id",
     [zone],
   );
+  return rows.map(fixImage);
 }
 
 export type Feature = { id: number; icon: string; title: string; subtitle: string | null };

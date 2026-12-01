@@ -1,6 +1,7 @@
 import "server-only";
 import { one, query } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
+import { parseFeatures } from "@/lib/format";
 import { listProducts, type ProductCardData } from "@/features/catalog/queries";
 
 // Read-side SQL for the marketing pages (/, /you, /partner). Tables: subscription_plans, settings, eb_vendor_list,
@@ -21,15 +22,10 @@ export async function getPlans(): Promise<Plan[]> {
      FROM subscription_plans WHERE plan_type = 'eb_vendor' AND is_active = 1
      ORDER BY FIELD(plan_id, 'starter', 'growth', 'accelerator', 'enterprise'), plan_price`,
   );
-  return rows.map(({ plan_features, ...r }) => {
-    let features: string[] = [];
-    try {
-      features = plan_features ? (JSON.parse(plan_features) as string[]) : [];
-    } catch {
-      features = [];
-    }
-    return { ...r, features };
-  });
+  const seen = new Set<string>();
+  return rows
+    .filter((r) => (seen.has(r.plan_id) ? false : (seen.add(r.plan_id), true)))
+    .map(({ plan_features, ...r }) => ({ ...r, features: parseFeatures(plan_features) }));
 }
 
 /** Headline numbers for the stats band. Marketing figures come from `settings` (editable in Admin → Settings). */

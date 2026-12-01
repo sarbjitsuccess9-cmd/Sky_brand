@@ -1,3 +1,4 @@
+-- Re-runnable on a live database: INSERT IGNORE skips rows whose unique key (e.g. registration_types.code) already exists.
 -- Reference data the app needs to run (safe for production). Edit later in the admin panel.
 
 INSERT INTO settings (`key`, `value`) VALUES
@@ -14,7 +15,7 @@ INSERT INTO settings (`key`, `value`) VALUES
 ON DUPLICATE KEY UPDATE `value` = VALUES(`value`);
 
 -- Plans for entrepreneurs. plan_id matches eb_vendor_list.subscription_plan.
-INSERT INTO subscription_plans (plan_id, plan_name, plan_type, plan_duration_months, plan_price, plan_features, is_active) VALUES
+INSERT IGNORE INTO subscription_plans (plan_id, plan_name, plan_type, plan_duration_months, plan_price, plan_features, is_active) VALUES
   ('starter', 'Starter', 'eb_vendor', 1, 0.00,
    '["1 storefront on sky.brand","Up to 25 products","Business Engine wizard","Standard templates","Community support"]', 1),
   ('growth', 'Growth', 'eb_vendor', 1, 999.00,
@@ -25,7 +26,7 @@ INSERT INTO subscription_plans (plan_id, plan_name, plan_type, plan_duration_mon
    '["Everything in Accelerator","Multi-warehouse & multi-brand","B2B price lists & bulk orders","Import/export documentation (IEC, HSN)","SSO & staff roles","Priority SLA"]', 1);
 
 -- Registrations / documents an entrepreneur can file through Sky (Engine → Documents)
-INSERT INTO registration_types (name, code, description, is_mandatory, threshold_amount, price, is_active) VALUES
+INSERT IGNORE INTO registration_types (name, code, description, is_mandatory, threshold_amount, price, is_active) VALUES
   ('GST Registration', 'GST', 'Goods & Services Tax registration. Mandatory above ₹40 lakh turnover (₹20 lakh for services) or for inter-state online sales.', 1, 4000000.00, 999.00, 1),
   ('Udyam (MSME) Registration', 'UDYAM', 'Government MSME certificate — unlocks priority lending, subsidies and tender benefits.', 0, NULL, 0.00, 1),
   ('Trademark Filing', 'TM', 'Protect your brand name and logo across India (one class).', 0, NULL, 4499.00, 1),
@@ -38,7 +39,7 @@ INSERT INTO registration_types (name, code, description, is_mandatory, threshold
   ('Startup India (DPIIT)', 'DPIIT', 'DPIIT recognition — tax holiday eligibility and faster IP filing.', 0, NULL, 2999.00, 1);
 
 -- Storefront designs (config = palette + typography + layout the storefront renderer uses)
-INSERT INTO website_templates (name, slug, description, preview_image, category, is_premium, is_active, config) VALUES
+INSERT IGNORE INTO website_templates (name, slug, description, preview_image, category, is_premium, is_active, config) VALUES
   ('Aurora', 'aurora', 'Bright, clean and fast — works for any catalogue.', '/media/hero/hero-shopping.jpg', 'general', 0, 1,
    '{"bg":"#ffffff","ink":"#0b1020","accent":"#1463ff","soft":"#f2f6ff","font":"sans","hero":"split","radius":"lg"}'),
   ('Midnight', 'midnight', 'Dark luxury with glowing accents — fashion, tech, fragrance.', '/media/banners/banner-workspace-glow.jpg', 'luxury', 0, 1,
@@ -52,7 +53,7 @@ INSERT INTO website_templates (name, slug, description, preview_image, category,
   ('Bazaar', 'bazaar', 'Dense, colourful marketplace grid — wholesale & B2B catalogues.', '/media/banners/banner-b2b-warehouse.jpg', 'b2b', 0, 1,
    '{"bg":"#ffffff","ink":"#111827","accent":"#f59e0b","soft":"#fff7e6","font":"sans","hero":"banner","radius":"md"}');
 
-INSERT INTO marketplace_integrations (name, code, icon, api_endpoint, is_active) VALUES
+INSERT IGNORE INTO marketplace_integrations (name, code, icon, api_endpoint, is_active) VALUES
   ('Amazon', 'amazon', 'amazon', 'https://sellingpartnerapi-eu.amazon.com', 1),
   ('Flipkart', 'flipkart', 'flipkart', 'https://api.flipkart.net/sellers', 1),
   ('Meesho', 'meesho', 'meesho', NULL, 1),
@@ -62,7 +63,7 @@ INSERT INTO marketplace_integrations (name, code, icon, api_endpoint, is_active)
   ('Instagram Shop', 'instagram', 'instagram', NULL, 1),
   ('JioMart', 'jiomart', 'jiomart', NULL, 1);
 
-INSERT INTO funding_options (bank_name, plan_name, min_amount, max_amount, interest_rate, tenure_months, description, is_active) VALUES
+INSERT IGNORE INTO funding_options (bank_name, plan_name, min_amount, max_amount, interest_rate, tenure_months, description, is_active) VALUES
   ('Government of India', 'MUDRA Shishu', 10000, 50000, 9.50, 36, 'Collateral-free loan for very early businesses.', 1),
   ('Government of India', 'MUDRA Kishor', 50000, 500000, 10.50, 60, 'For businesses that are up and running and need to grow.', 1),
   ('Government of India', 'MUDRA Tarun', 500000, 1000000, 11.00, 60, 'For established small businesses expanding operations.', 1),
@@ -72,12 +73,12 @@ INSERT INTO funding_options (bank_name, plan_name, min_amount, max_amount, inter
   ('Government of India', 'Stand-Up India', 1000000, 10000000, 9.75, 84, 'For women and SC/ST entrepreneurs starting greenfield ventures.', 1),
   ('KVIC', 'PMEGP Subsidy Loan', 100000, 5000000, 0.00, 84, '15–35% capital subsidy for new manufacturing and service units.', 1);
 
-INSERT INTO operations_advisors (name, email, phone, specialization, max_clients, is_active) VALUES
+INSERT IGNORE INTO operations_advisors (name, email, phone, specialization, max_clients, is_active) VALUES
   ('Ritika Sharma', 'ritika@skybrand.in', '+91 98200 11021', 'Launch, branding & storefront design', 60, 1),
   ('Aditya Menon', 'aditya@skybrand.in', '+91 98200 11022', 'GST, compliance & documentation', 80, 1),
   ('Farhan Qureshi', 'farhan@skybrand.in', '+91 98200 11023', 'B2B, import/export & marketplaces', 50, 1);
 
-INSERT INTO homepage_features (icon, title, subtitle, sort_order, status) VALUES
+INSERT IGNORE INTO homepage_features (icon, title, subtitle, sort_order, status) VALUES
   ('shield-check', '100% Authentic', 'Verified sellers only', 1, 1),
   ('lock', 'Secure Payments', 'UPI, cards, net-banking', 2, 1),
   ('globe', 'Global Shipping', '48 cities same-day', 3, 1),
@@ -86,11 +87,11 @@ INSERT INTO homepage_features (icon, title, subtitle, sort_order, status) VALUES
   ('rocket', 'Business Opportunities', 'Start, partner, invest', 6, 1);
 
 -- Staff account for /admin (change the password after first login): admin@skybrand.in / admin1234
-INSERT INTO users (firstname, lastname, username, email, user_type, password, `rank`, status, type, is_active)
+INSERT IGNORE INTO users (firstname, lastname, username, email, user_type, password, `rank`, status, type, is_active)
 VALUES ('Sky', 'Admin', 'admin', 'admin@skybrand.in', 'admin',
         '$2b$10$8sbFeiSwQJvbljTUl6sSzejEaXwg.hspjNzsdxO3OVv6uXc5Ej9k2', 1, 1, 1, '1');
 
-INSERT INTO tutorials (slug, title, summary, category, level, duration_min, video_url, thumbnail, body, sort_order) VALUES
+INSERT IGNORE INTO tutorials (slug, title, summary, category, level, duration_min, video_url, thumbnail, body, sort_order) VALUES
   ('start-in-five-steps', 'Start your business in five steps', 'Idea, domain, documents, market, orders — the whole Business Engine flow in one sitting.', 'Getting started', 'beginner', 6, '/media/video/presenter.mp4', '/media/wizard/wiz-launch.jpg',
    'Open the Business Engine wizard from the YOU tab. Name your idea (or pick one of 100+ business types), add your brand name and logo, choose where you operate, list your first product and add your contact details. Your storefront is created instantly and you land in the Engine to keep building.', 1),
   ('which-gst-do-i-need', 'Which GST registration do I need?', 'Regular vs composition, turnover thresholds and when online sellers must register.', 'Compliance', 'beginner', 8, NULL, '/media/business/biz-legal-ca.jpg',

@@ -173,3 +173,21 @@ export const businessCategoryImage: Record<string, string> = {
 export function businessImage(category: string | null | undefined): string {
   return (category && businessCategoryImage[category]) || media.business.ecommerce;
 }
+
+// Shown when a record has no picture (or the legacy file can't be found).
+export const PLACEHOLDER_IMAGE = "/media/brand/placeholder.svg";
+
+/**
+ * Turns any image value from the database into a URL the browser can load:
+ *  - "" / null / "0"                          → placeholder
+ *  - "uploads/a.jpg | uploads/b.jpg"         → first image only
+ *  - relative PHP paths ("uploads/products/6.png?v=1") → /legacy/... (served from LEGACY_PUBLIC_DIR)
+ *  - absolute paths (/media, /uploads, /demo) and http(s) URLs → unchanged
+ * Display only: never write the result back to the database (the PHP app expects its own paths).
+ */
+export function resolveImage(src: string | null | undefined): string {
+  const first = String(src ?? "").split("|")[0]!.trim();
+  if (!first || first === "0") return PLACEHOLDER_IMAGE;
+  if (first.startsWith("/") || /^(https?:|data:|blob:)/i.test(first)) return first;
+  return `/legacy/${first.replace(/^\.\//, "")}`;
+}

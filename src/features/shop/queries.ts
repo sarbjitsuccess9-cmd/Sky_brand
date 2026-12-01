@@ -1,5 +1,6 @@
 import "server-only";
 import { exec, one, query } from "@/lib/db";
+import { resolveImage } from "@/lib/media";
 import { listProducts, type ProductCardData, type ProductDetail } from "@/features/catalog/queries";
 
 // Extra read/write SQL for the Shop pages (listing, product page, reviews, wishlist).
@@ -54,7 +55,10 @@ export async function productsByIds(ids: number[]): Promise<ProductCardData[]> {
      WHERE p.id IN (?) AND p.status = 1 AND p.delete_flag = 0`,
     [clean],
   );
-  return clean.map((id) => rows.find((p) => p.id === id)).filter((p): p is ProductCardData => Boolean(p));
+  return clean
+    .map((id) => rows.find((p) => p.id === id))
+    .filter((p): p is ProductCardData => Boolean(p))
+    .map((p) => ({ ...p, image_path: resolveImage(p.image_path) }));
 }
 
 export async function hasPurchased(clientId: number, productId: number): Promise<boolean> {
