@@ -1,0 +1,1241 @@
+{
+  "_note": "Prompts for scripts/generate-media.mjs. One entry per slot in src/lib/media.ts. Edit freely; 'size' is the final crop.",
+  "entries": [
+    {
+      "path": "/media/brand/og-image.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1200,
+        630
+      ],
+      "prompt": "Modern city skyline at blue hour with lit glass towers, wide banner composition, space on the left for a title. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/hero/hero-city-night.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        1080
+      ],
+      "prompt": "Modern city skyline at blue hour, glass towers with warm lit windows reflecting deep blue sky, aerial view, calm and aspirational, cool blue palette. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/hero/hero-shopping.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        1080
+      ],
+      "prompt": "Happy young Indian woman in a bright minimal boutique holding several white paper shopping bags, airy white interior with shelves of ceramics. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/hero/hero-entrepreneur.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        1080
+      ],
+      "prompt": "Young Indian founder working on a laptop in a bright modern store-studio, focused, plants and shelves behind, early-morning light. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/hero/hero-warehouse.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        1080
+      ],
+      "prompt": "Wide aisle of a large modern warehouse with tall yellow racks stacked with cartons, clean concrete floor, symmetrical perspective. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/hero/hero-green-energy.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        1080
+      ],
+      "prompt": "Silhouettes of wind turbines on a gentle hill at dusk, gradient sky from deep blue to warm orange, minimal and calm. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/hero/hero-globe.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        1080
+      ],
+      "prompt": "Planet Earth at night from space with glowing city lights across India and Asia, globe on the right side of a pure black frame. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/video/presenter.mp4",
+      "type": "video",
+      "aspect": "16:9",
+      "size": [
+        1280,
+        720
+      ],
+      "durationSeconds": 8,
+      "poster": "/media/video/presenter.jpg",
+      "prompt": "Placeholder: a confident Indian founder speaking to camera in a modern studio, telling viewers they can start their business in five steps. Cinematic stock footage, smooth slow camera move, 16:9, no text, no logos, no people speaking to camera."
+    },
+    {
+      "path": "/media/video/city.mp4",
+      "type": "video",
+      "aspect": "16:9",
+      "size": [
+        1280,
+        720
+      ],
+      "durationSeconds": 8,
+      "poster": "/media/video/city.jpg",
+      "prompt": "Aerial drone shot gliding past modern glass towers of a big city at night with traffic lights below. Cinematic stock footage, smooth slow camera move, 16:9, no text, no logos, no people speaking to camera."
+    },
+    {
+      "path": "/media/video/shopping.mp4",
+      "type": "video",
+      "aspect": "16:9",
+      "size": [
+        1280,
+        720
+      ],
+      "durationSeconds": 8,
+      "poster": "/media/video/shopping.jpg",
+      "prompt": "Delivery person handing a cardboard parcel to a smiling woman at her front door. Cinematic stock footage, smooth slow camera move, 16:9, no text, no logos, no people speaking to camera."
+    },
+    {
+      "path": "/media/video/warehouse.mp4",
+      "type": "video",
+      "aspect": "16:9",
+      "size": [
+        1280,
+        720
+      ],
+      "durationSeconds": 8,
+      "poster": "/media/video/warehouse.jpg",
+      "prompt": "Young worker doing inventory with a clipboard in a stocked warehouse aisle. Cinematic stock footage, smooth slow camera move, 16:9, no text, no logos, no people speaking to camera."
+    },
+    {
+      "path": "/media/video/solar.mp4",
+      "type": "video",
+      "aspect": "16:9",
+      "size": [
+        1280,
+        720
+      ],
+      "durationSeconds": 8,
+      "poster": "/media/video/solar.jpg",
+      "prompt": "Aerial drone shot over rows of solar panels in a field at sunset. Cinematic stock footage, smooth slow camera move, 16:9, no text, no logos, no people speaking to camera."
+    },
+    {
+      "path": "/media/video/workspace.mp4",
+      "type": "video",
+      "aspect": "16:9",
+      "size": [
+        1280,
+        720
+      ],
+      "durationSeconds": 8,
+      "poster": "/media/video/workspace.jpg",
+      "prompt": "Man working on a laptop showing a dashboard in a bright office by a window. Cinematic stock footage, smooth slow camera move, 16:9, no text, no logos, no people speaking to camera."
+    },
+    {
+      "path": "/media/video/ev.mp4",
+      "type": "video",
+      "aspect": "16:9",
+      "size": [
+        1280,
+        720
+      ],
+      "durationSeconds": 8,
+      "poster": "/media/video/ev.jpg",
+      "prompt": "Close-up of a red electric car being plugged in to charge. Cinematic stock footage, smooth slow camera move, 16:9, no text, no logos, no people speaking to camera."
+    },
+    {
+      "path": "/media/video/education.mp4",
+      "type": "video",
+      "aspect": "16:9",
+      "size": [
+        1280,
+        720
+      ],
+      "durationSeconds": 8,
+      "poster": "/media/video/education.jpg",
+      "prompt": "Young woman studying with a laptop and earphones in a library. Cinematic stock footage, smooth slow camera move, 16:9, no text, no logos, no people speaking to camera."
+    },
+    {
+      "path": "/media/categories/cat-health-wellness.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Spa still life: rolled white towels, bath bombs, smooth river stones and a small candle, soft warm light. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-fashion.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Minimal clothing rail with cream, beige and black garments on white hangers in a bright boutique. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-beauty.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Close-up of an eyeshadow and blush palette in soft pink and bronze tones, luxurious texture. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-home-living.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Bright modern living room with grey sofa, large leafy plant and floor-to-ceiling window. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-electronics.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Hand holding a smartphone next to a compact black bluetooth speaker on a white desk. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-ev-mobility.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Modern electric vehicle charging station at night with blue light accents. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-green-energy.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Tall white wind turbine against a soft cloudy sky, low angle. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-real-estate.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Contemporary two-storey house with large windows and brick and render facade, soft daylight. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-business-services.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Top-down view of a business planning session: sketched strategy on paper, laptop, coffee, hands with pens on a wooden table. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-tech-hosting.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Macro of an ethernet network cable plug in front of blurred server equipment, cool tones. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-pharmacy.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Street entrance of a neighbourhood pharmacy with a green cross sign, clean glass storefront. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-outdoor.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Person lacing tan leather hiking boots on a forest trail. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-kitchen.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Black silicone kitchen utensils with wooden handles on a dark wooden counter. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-sports.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Row of black hexagonal dumbbells on a gym rack, dramatic light. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-jewellery.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Gold bangles, a ring and earrings on a pastel blue, yellow and pink background, flat lay. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/categories/cat-books-education.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        800,
+        800
+      ],
+      "prompt": "Stack of old hardback books with gilded spines, warm library light. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/products/p-perfume.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Black faceted glass perfume bottle with gold atomiser on a dark navy backdrop, dramatic rim light. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-leather-jacket.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Black quilted leather biker jacket worn over a cream knit sweater, torso crop, rustic wood wall. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-water-purifier.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Sleek white countertop water purifier with a clear glass of water beside it, bright blue backdrop. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-electric-scooter.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Pastel yellow electric scooter parked on a quiet city street, three-quarter view. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-solar-kit.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Home rooftop solar kit: a monocrystalline solar panel with inverter box, blue sky. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-headphones.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Matte black over-ear wireless headphones on a black surface, moody side light. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-smartwatch.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Smartwatch with dark strap on a wrist, city lights softly blurred behind. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-sneakers.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Pair of red high-top sneakers on a pure white background. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-desk-lamp.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Wooden architect desk lamp with grey metal shade on a white table next to books. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-armchair.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Blush pink upholstered armchair in a white panelled room flanked by two palms. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-skincare-serum.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Golden serum dripping from a dropper into an amber glass bottle, soft beige backdrop. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-coffee-maker.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Glass pour-over coffee maker with paper filter and fresh brew, top-down on white counter. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-backpack.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Black leather backpack standing upright against a white brick wall. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-sunglasses.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Silver aviator sunglasses on dark slate with a dry leaf. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-yoga-mat.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Rolled turquoise yoga mat with strap on pure white. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-plant-pot.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Young plant in a white ribbed ceramic pot against a deep green wall. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-laptop.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Open thin laptop on a wooden table with a latte and a notebook. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-smartphone.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Black tablet and smartphone lying on a light wooden desk, top-down. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-handbag.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Red leather crossbody handbag with gold clasp worn against a brick wall. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-wristwatch.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Minimal rose-gold wristwatch with brown leather strap on white beside green leaves. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-supplements.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Herbal supplement capsules scattered on rustic wood with fresh leaves. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-camping-tent.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "White and teal dome tent pitched on lush green grass at the edge of a forest. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-e-bike.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Black commuter electric bicycle leaning against a white brick wall. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-ev-car.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Compact white electric car parked at a charging point on a sunny day. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-kurta.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Indian cotton kurtas in rich colours hanging on a boutique rail. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-tea.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Cup of hibiscus tea with small glass jars of loose-leaf tea on a sunny windowsill. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-honey.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Glass jar of golden honey with a honey dipper, dark moody background. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-candle.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Hand-poured soy candle with wooden wick in a glass jar, top-down on dark wood. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-bluetooth-speaker.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Compact black portable bluetooth speaker on a wooden shelf, warm blurred brick behind. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/products/p-dumbbells.jpg",
+      "type": "image",
+      "aspect": "1:1",
+      "size": [
+        900,
+        900
+      ],
+      "prompt": "Pair of black hex dumbbells on speckled gym floor beside a sneaker, top-down. Studio product photograph of a single product, centred, softly lit, clean minimal backdrop, subtle shadow, e-commerce hero quality. No text, no logos, no watermarks."
+    },
+    {
+      "path": "/media/business/biz-ecommerce.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Young man packing an order into a cardboard box with paper filler, bright white studio. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-hosting-servers.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Network switch rack with neatly patched blue and orange cables in a data centre. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-legal-ca.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Wooden gavel resting on antique law books, dark background, single warm light. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-pharmacy-healthcare.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Doctor in green scrubs reading a clipboard in a bright clinic. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-education.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Students learning to code together at a long table with laptops, warm cafe light. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-import-export.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Aerial view of stacked colourful shipping containers at a port. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-trading.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Smartphone showing a rising stock chart beside printed market graphs. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-real-estate.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Symmetrical modern apartment tower shot from below against a cloudy sky. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-ev.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Electric car plugged in at a public charging station, wide shot. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-solar.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Two technicians in hard hats installing a solar panel on a mounting frame, blue sky. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-manufacturing.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Aerial view of a factory complex with silos, sheds and trucks. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-workshops.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Packed seminar audience raising hands at a business workshop. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-marine.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Large container ship sailing across open blue sea, aerial. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-restaurant.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Cozy empty restaurant with warm pendant lights and wooden tables before service. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-beauty-salon.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Hair stylist blow-drying a client's hair with a round brush in a bright salon. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-agriculture.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Close-up of lush green wheat sheaves in a field. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-logistics.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Warehouse with tall metal racks of palletised cartons under bright lights. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-fitness.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Woman doing a side-plank in a modern gym with dumbbell racks. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-construction.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Construction worker in hi-vis vest and helmet on a busy building site with a cement truck. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-creative-studio.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Artisans sculpting large clay idols in a traditional Kolkata workshop. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-it-software.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Two developers reviewing code on large monitors in a modern office. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/business/biz-hospitality-hotel.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Elegant hotel lobby with a crystal chandelier and balcony. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/people/persona-startup.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Young Indian man working on a laptop on a patio sofa, relaxed founder. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/persona-professional.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Indian man in glasses sipping tea in a modern co-working space. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/persona-student.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "University student with backpack and books leaning against a white brick wall. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/persona-homemaker.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Indian woman running a home fashion business at her laptop beside a clothing rack. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/persona-distributor.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Warehouse supervisor in hard hat and hi-vis vest standing among stock. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/persona-investor.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Young Indian businessman in a navy suit standing against a brick wall. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/persona-employee.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Smiling young woman at her office desk, colleague blurred in the background. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/persona-job-seeker.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Smiling young woman at a job interview holding her CV. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/founder-1.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Proud young woman shop owner in a denim apron, arms crossed, in her boutique. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/founder-2.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Young man in a work apron, arms crossed, in his bright café. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/founder-3.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Smiling barista with curly hair in an apron inside her café. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/founder-4.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Confident South Asian businesswoman in a grey blazer, seated, smiling. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/advisor-1.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Friendly senior businessman in a dark blazer, studio portrait on deep blue background. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/advisor-2.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Young professional man in a navy blazer and patterned shirt, stone wall background. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/people/advisor-3.jpg",
+      "type": "image",
+      "aspect": "4:5",
+      "size": [
+        800,
+        1000
+      ],
+      "prompt": "Smiling businesswoman in a light blazer, office background. Editorial portrait photograph, authentic and warm, natural skin tones, looking confident, soft window light, background softly blurred. No text, no logos."
+    },
+    {
+      "path": "/media/banners/banner-entrepreneur.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        960
+      ],
+      "prompt": "Confident man in a blue suit walking down a city street lined with trees, morning light. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/banners/banner-handshake.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        960
+      ],
+      "prompt": "Close-up handshake between two people against a bright blue background. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/banners/banner-b2b-warehouse.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        960
+      ],
+      "prompt": "Stocked warehouse shelves with pallets and boxes, wide view. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/banners/banner-private-label.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        960
+      ],
+      "prompt": "Unbranded white cosmetic bottles and soap bar on wood with green leaves, dark background, white-label concept. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/banners/banner-education.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        960
+      ],
+      "prompt": "Smiling woman with headphones learning online at her laptop at home. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/banners/banner-global-network.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        960
+      ],
+      "prompt": "Planet Earth at night, glowing city lights, large globe horizon rising from the bottom right of a black frame. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/banners/banner-affiliate.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        960
+      ],
+      "prompt": "Content creator filming a product video on a smartphone, warm interior. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/banners/banner-automation.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        960
+      ],
+      "prompt": "Flat lay of robotics components, circuit boards, motors and wires on a white surface. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/banners/banner-wellness.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        960
+      ],
+      "prompt": "Person standing on a rock above a misty forest valley, airy teal tones, serene. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/banners/banner-product-pedestal.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        960
+      ],
+      "prompt": "Black-and-white sneakers on a pale stone plinth, minimal beige studio, soft shadows. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/banners/banner-studio-portrait.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        960
+      ],
+      "prompt": "Dramatic portrait of a person lit by deep red and magenta studio light against black. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/banners/banner-workspace-glow.jpg",
+      "type": "image",
+      "aspect": "16:9",
+      "size": [
+        1920,
+        960
+      ],
+      "prompt": "Dark desk with a laptop showing code, lit by a blue screen glow, night. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/wizard/wiz-idea.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Glowing Edison filament bulb in darkness, the moment an idea sparks. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/wizard/wiz-brand.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Hand pointing at printed logo and brand identity options on a meeting table. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/wizard/wiz-docs.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Organised paperwork, folders and forms on a desk, ready to file. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/wizard/wiz-market.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Colourful fresh tomatoes and vegetables piled at a busy market stall. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/wizard/wiz-orders.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Stack of empty cardboard shipping boxes on a white table. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/wizard/wiz-launch.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Friends celebrating under falling golden confetti at a launch party. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/wizard/plat-ecommerce.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Hands shopping online with a credit card at a laptop. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/wizard/plat-b2b.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Business handshake across a desk with a laptop, partnership deal. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/wizard/plat-retail.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Shopper browsing clothes in a bright independent boutique. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/wizard/plat-services.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Two consultants reviewing reports together at a bright office table. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/wizard/plat-subscription.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Purple gift box with a big bow on a yellow background with confetti. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    },
+    {
+      "path": "/media/wizard/plat-manufacturing.jpg",
+      "type": "image",
+      "aspect": "4:3",
+      "size": [
+        1200,
+        900
+      ],
+      "prompt": "Rows of stainless-steel production tanks inside a modern brewery. Photorealistic premium commercial photograph, natural light, rich detail, shallow depth of field. No text, no captions, no logos, no watermarks, no brand names."
+    }
+  ]
+}
