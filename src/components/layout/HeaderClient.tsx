@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
@@ -37,55 +38,85 @@ export function ScopeToggle({ className, size = "md" }: { className?: string; si
   const pathname = usePathname();
   const router = useRouter();
   const active = isYouPath(pathname) ? "you" : "us";
-  const [switching, setSwitching] = useState<null | "us" | "you">(null);
-  const started = useRef(0);
-
-  useEffect(() => {
-    if (!switching) return;
-    const wait = Math.max(0, 1100 - (Date.now() - started.current));
-    const t = setTimeout(() => setSwitching(null), wait);
-    return () => clearTimeout(t);
-    // pathname change = navigation finished
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
 
   const go = (to: "us" | "you") => {
     if (to === active) return;
-    started.current = Date.now();
-    setSwitching(to);
+    // This click is a user gesture: tell the YOU presenter it may start with sound.
+    try {
+      if (to === "you") sessionStorage.setItem("sky:sound", "1");
+    } catch {}
+    window.dispatchEvent(new CustomEvent("sky:scope", { detail: to }));
     router.push(to === "you" ? "/you" : "/");
   };
 
   return (
-    <>
-      <div
-        role="tablist"
-        aria-label="Choose experience"
-        className={cn("relative grid grid-cols-2 rounded-full bg-ink p-1 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]", size === "sm" ? "w-[112px]" : "w-[150px]", className)}
-      >
-        <motion.span
-          className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-gradient-to-r from-brand to-glow shadow-glow"
-          animate={{ x: active === "you" ? "100%" : "0%" }}
-          transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        />
-        {(["us", "you"] as const).map((s) => (
-          <button
-            key={s}
-            role="tab"
-            aria-selected={active === s}
-            onClick={() => go(s)}
-            className={cn(
-              "relative z-10 rounded-full font-display font-extrabold tracking-wide transition-colors",
-              size === "sm" ? "py-1 text-[12px]" : "py-1.5 text-[13px]",
-              active === s ? "text-white" : "text-white/55 hover:text-white",
-            )}
-          >
-            {s.toUpperCase()}
-          </button>
-        ))}
-      </div>
-      <ScopeLoader to={switching} />
-    </>
+    <div
+      role="tablist"
+      aria-label="Choose experience"
+      className={cn("relative grid grid-cols-2 rounded-full bg-ink p-1 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]", size === "sm" ? "w-[112px]" : "w-[150px]", className)}
+    >
+      <motion.span
+        className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-gradient-to-r from-brand to-glow shadow-glow"
+        animate={{ x: active === "you" ? "100%" : "0%" }}
+        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+      />
+      {(["us", "you"] as const).map((s) => (
+        <button
+          key={s}
+          role="tab"
+          aria-selected={active === s}
+          onClick={() => go(s)}
+          className={cn(
+            "relative z-10 rounded-full font-display font-extrabold tracking-wide transition-colors",
+            size === "sm" ? "py-1 text-[12px]" : "py-1.5 text-[13px]",
+            active === s ? "text-white" : "text-white/55 hover:text-white",
+          )}
+        >
+          {s.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Renders children into <body>, outside the header (its backdrop-blur would trap position:fixed). */
+export function BodyPortal({ children }: { children: React.ReactNode }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return mounted ? createPortal(children, document.body) : null;
+}
+
+/** Mounted once in the site header. Plays the full-screen US/YOU transition while the route changes. */
+export function ScopeLoaderHost() {
+  const pathname = usePathname();
+  const [to, setTo] = useState<null | "us" | "you">(null);
+  const started = useRef(0);
+
+  useEffect(() => {
+    let safety: ReturnType<typeof setTimeout> | undefined;
+    const onScope = (e: Event) => {
+      started.current = Date.now();
+      setTo((e as CustomEvent<"us" | "you">).detail);
+      clearTimeout(safety);
+      safety = setTimeout(() => setTo(null), 5000); // never leave the overlay up if navigation stalls
+    };
+    window.addEventListener("sky:scope", onScope);
+    return () => {
+      window.removeEventListener("sky:scope", onScope);
+      clearTimeout(safety);
+    };
+  }, []);
+
+  useEffect(() => {
+    // pathname change = navigation finished; keep the animation on screen for at least 1.1s
+    const t = setTimeout(() => setTo(null), Math.max(0, 1100 - (Date.now() - started.current)));
+    return () => clearTimeout(t);
+  }, [pathname]);
+
+  return (
+    <BodyPortal>
+      <ScopeLoader to={to} />
+    </BodyPortal>
   );
 }
 
@@ -94,7 +125,7 @@ function ScopeLoader({ to }: { to: null | "us" | "you" }) {
     <AnimatePresence>
       {to && (
         <motion.div
-          className="fixed inset-0 z-[200] grid place-items-center overflow-hidden bg-night"
+          className="fixed inset-0 z-[1000] grid h-dvh w-screen place-items-center overflow-hidden bg-night"
           initial={{ clipPath: "circle(0% at 90% 4%)" }}
           animate={{ clipPath: "circle(150% at 90% 4%)" }}
           exit={{ opacity: 0 }}
@@ -180,7 +211,7 @@ export function MegaMenu({ categories }: { categories: Category[] }) {
                 <div className="relative">
                   <p className="eyebrow text-glow">Entrepreneur plan</p>
                   <p className="mt-1 font-display text-2xl font-bold leading-tight">Turn your idea into a business</p>
-                  <p className="mt-1 text-[13px] text-white/70">3 months free · no card needed</p>
+                  <p className="mt-1 text-[13px] text-white/70">2 months free · no card needed</p>
                   <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-glow">Start the wizard →</span>
                 </div>
               </Link>
@@ -240,7 +271,16 @@ export function AccountMenu({ session }: { session: Session | null }) {
         ]
       : session.role === "admin"
         ? [{ href: "/admin", label: "Admin panel", icon: LayoutDashboard }]
-        : [
+        : session.role === "vendor" || session.role === "retailer"
+          ? [
+              { href: "/seller", label: "Seller Hub", icon: LayoutDashboard },
+              { href: "/seller/orders", label: "Orders", icon: Package },
+            ]
+          : session.role === "network"
+            ? [{ href: "/network", label: "My network", icon: LayoutDashboard }]
+            : session.role === "franchise"
+              ? [{ href: "/franchise", label: "Franchise desk", icon: LayoutDashboard }]
+              : [
             { href: "/account", label: "My orders", icon: Package },
             { href: "/account/wishlist", label: "Wishlist", icon: Heart },
             { href: "/start", label: "Start a business", icon: Sparkles },
@@ -317,6 +357,7 @@ export function MobileMenu({ categories, session }: { categories: Category[]; se
       <button onClick={() => setOpen(true)} className="grid size-10 place-items-center rounded-full hover:bg-mist lg:hidden" aria-label="Menu">
         <Menu className="size-5" />
       </button>
+      <BodyPortal>
       <AnimatePresence>
         {open && (
           <div className="fixed inset-0 z-[80] lg:hidden">
@@ -376,6 +417,7 @@ export function MobileMenu({ categories, session }: { categories: Category[]; se
           </div>
         )}
       </AnimatePresence>
+      </BodyPortal>
     </>
   );
 }

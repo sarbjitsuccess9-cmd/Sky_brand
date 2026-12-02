@@ -104,6 +104,35 @@ export function PlanForm({ p }: { p: PlanRow }) {
         Features (one per line)
         <textarea name="plan_features" rows={6} defaultValue={features.join("\n")} className={`${input} mt-1 h-auto py-2 normal-case tracking-normal`} />
       </label>
+      <label className={label}>
+        Tagline (shown under the name on /you)
+        <input name="tagline" defaultValue={p.tagline ?? ""} className={`${input} mt-1 normal-case tracking-normal`} />
+      </label>
+      <div className="grid grid-cols-[110px_1fr_90px] gap-2">
+        <label className={label}>
+          Free months
+          <input name="free_months" type="number" min={0} max={24} defaultValue={p.free_months ?? 0} className={`${input} mt-1`} />
+        </label>
+        <label className={label}>
+          Badge
+          <input name="badge" defaultValue={p.badge ?? ""} placeholder="e.g. Most chosen" className={`${input} mt-1 normal-case tracking-normal`} />
+        </label>
+        <label className={label}>
+          Order
+          <input name="sort_order" type="number" defaultValue={p.sort_order ?? 0} className={`${input} mt-1`} />
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px]">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="on_site" defaultChecked={p.on_site === 1} className="size-4 accent-brand" /> Show on /you &amp; Billing
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="is_featured" defaultChecked={p.is_featured === 1} className="size-4 accent-brand" /> Highlight
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="contact_only" defaultChecked={p.contact_only === 1} className="size-4 accent-brand" /> &ldquo;Let&rsquo;s talk&rdquo; instead of price
+        </label>
+      </div>
       <div className="flex items-center justify-between">
         <label className="flex items-center gap-2 text-[13px]">
           <input type="checkbox" name="is_active" defaultChecked={p.is_active === 1} className="size-4 accent-brand" /> Offered to new sign-ups

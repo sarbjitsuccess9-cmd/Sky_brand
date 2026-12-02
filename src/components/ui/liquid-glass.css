@@ -1,0 +1,204 @@
+/* Liquid glass controls (LiquidToggle, LiquidSlider in ./LiquidGlass.tsx).
+   A white knob that, while pressed, swells into a glass lens: the track behind it is redrawn inside the knob,
+   magnified by the knob's scale, melted by an SVG "goo" filter and rimmed with inset shadows.
+   Everything is driven by three custom properties set from React:
+     --lq-complete 0–100 (position) · --lq-delta 0–5 (drag speed → squash) · data-active (pressed) */
+
+@property --lq-complete {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* Theme from any ancestor: --lq-checked, --lq-unchecked, --lq-surface, --lq-lens-track (all optional). */
+.lq {
+  --_c: var(--lq-checked, var(--color-brand, #1463ff));
+  --_u: var(--lq-unchecked, color-mix(in oklch, currentColor 16%, transparent));
+  --_s: var(--lq-surface, #fff);
+  --_lt: var(--lq-lens-track, #d6dbe4);
+  --lq-delta: 0;
+  --lq-ease: linear(0, 0.609 3.7%, 1.026 7.2%, 1.173 9.1%, 1.283 10.9%, 1.356 12.9%, 1.395 15%, 1.401 16%, 1.4 17.2%, 1.373 19.6%,
+      1.32 22.3%, 1.139 29.4%, 1.058 33.2%, 0.994 37.5%, 0.959 41.9%, 0.951 48.7%, 0.992 63%, 1.005 71.2%, 1);
+  --lq-glass: inset 1px -1px 2px #ffffff80, inset 0 -1px 2px #ffffff80, inset -1px -1px 2px #ffffff80, inset 1px 1px 2px #4d4d4d80,
+    inset -8px 4px 10px -6px #4d4d4d40, inset -1px 1px 6px #4d4d4d40, -1px -1px 8px #99999926, 1px 1px 2px #4d4d4d26,
+    2px 2px 6px #4d4d4d26, inset -2px -1px 2px #ffffff40, 3px 6px 16px -6px #4d4d4d80;
+  position: relative;
+  container-type: inline-size;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.lq-svg {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* knob = shadow + lens (liquid copy of the track) + cover */
+.lq-knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  border-radius: 999px;
+  background: var(--_s);
+  pointer-events: none;
+  z-index: 2;
+  transition: scale 0.35s var(--lq-ease), translate 0.14s ease-out;
+}
+.lq-knob > * {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.lq-lens {
+  overflow: hidden;
+  clip-path: inset(0 round 999px);
+  filter: blur(6px);
+  transition: filter 0.3s var(--lq-ease);
+}
+.lq-liquid {
+  position: absolute;
+  top: 50%;
+  border-radius: 999px;
+  translate: 0 -50%;
+}
+.lq-rim {
+  opacity: 0;
+  z-index: 2;
+  box-shadow: var(--lq-glass);
+  transition: opacity 0.3s ease-out;
+}
+.lq-cover {
+  z-index: 3;
+  background: var(--_s);
+  box-shadow: var(--lq-glass);
+  transition: opacity 0.3s ease-out;
+}
+.lq[data-active="true"] .lq-lens {
+  filter: blur(0);
+}
+.lq[data-active="true"] .lq-rim {
+  opacity: 1;
+}
+.lq[data-active="true"] .lq-cover {
+  opacity: 0;
+}
+
+/* ── Toggle ───────────────────────────────────────────────────────────── */
+.lq-toggle {
+  --lq-w: 64px;
+  --lq-h: 30px;
+  --lq-border: 3px;
+  --lq-kw: calc(var(--lq-w) * 0.6 - 2 * var(--lq-border));
+  width: var(--lq-w);
+  height: var(--lq-h);
+  flex: none;
+  border-radius: 999px;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  outline-offset: 3px;
+  transition: --lq-complete 0.45s var(--lq-ease);
+}
+.lq-toggle:focus-visible {
+  outline: 3px solid color-mix(in oklch, var(--_c) 50%, transparent);
+}
+.lq-toggle .lq-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--_c) calc(var(--lq-complete) * 1%), var(--_u));
+}
+.lq-toggle .lq-knob {
+  width: var(--lq-kw);
+  height: calc(var(--lq-h) - 2 * var(--lq-border));
+  left: var(--lq-border);
+  translate: calc(var(--lq-complete) / 100 * (var(--lq-w) - var(--lq-kw) - 2 * var(--lq-border))) -50%;
+}
+.lq-toggle .lq-liquid {
+  inset: 0;
+  translate: none;
+  top: 0;
+  background: color-mix(in oklch, var(--_c) calc(var(--lq-complete) * 1%), #c9ced8);
+}
+.lq-toggle[data-active="true"] .lq-knob {
+  scale: calc(1.6 + var(--lq-delta) * 0.04) calc(1.6 - var(--lq-delta) * 0.04);
+}
+
+/* ── Slider ───────────────────────────────────────────────────────────── */
+.lq-slider {
+  --lq-h: 40px;
+  --lq-kw: 58px;
+  --lq-x: calc(var(--lq-complete) / 100 * (100cqi - var(--lq-kw)));
+  display: block;
+  width: 100%;
+  height: var(--lq-h);
+}
+.lq-slider input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  z-index: 4;
+  cursor: grab;
+}
+.lq-slider input:active {
+  cursor: grabbing;
+}
+.lq-slider:has(input:focus-visible) {
+  outline: 2px solid var(--_c);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.lq-slider .lq-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 30%;
+  translate: 0 -50%;
+  border-radius: 999px;
+  background: var(--_u);
+  overflow: hidden;
+}
+.lq-slider .lq-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--lq-x) + var(--lq-kw) / 2);
+  border-radius: 999px;
+  background: var(--_c);
+}
+.lq-slider .lq-knob {
+  width: var(--lq-kw);
+  height: 100%;
+  translate: var(--lq-x) -50%;
+}
+/* the lens holds a full-width copy of the bar, shifted so it lines up with the real one */
+.lq-slider .lq-liquid {
+  left: calc(-1 * var(--lq-x));
+  width: 100cqi;
+  height: 30%;
+  background: linear-gradient(90deg, var(--_c) calc(var(--lq-x) + var(--lq-kw) / 2), var(--_lt) 0);
+}
+.lq-slider[data-active="true"] .lq-knob {
+  scale: calc(1.4 + var(--lq-delta) * 0.05) calc(1.4 - var(--lq-delta) * 0.05);
+}
+.lq-slider[data-bounce] .lq-knob {
+  animation: lq-bounce 0.32s cubic-bezier(0.67, -0.45, 0.6, 1.29);
+}
+@keyframes lq-bounce {
+  50% {
+    scale: 1.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lq-knob,
+  .lq-toggle {
+    transition-duration: 0.01ms !important;
+  }
+}

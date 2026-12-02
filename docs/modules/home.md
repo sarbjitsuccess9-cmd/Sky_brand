@@ -12,12 +12,13 @@ Marketing pages. Server components fetch data; small client components handle sl
 | `/learn/[slug]` | `src/app/(site)/learn/[slug]/page.tsx` | Lesson with video/thumbnail, body, related lessons |
 
 ## Files
-- `src/features/home/queries.ts` — `getPlans()` (subscription_plans, eb_vendor), `getPlatformStats()` (settings `stat_*` + live counts), `getStorePreviewStats(ebVendorId)`, `getAdvisors()`, `productsByIds()`, `pickDealOfDay()`.
+- `src/features/home/plans.ts` — `listEnginePlans()`: `subscription_plans` (name, price, features — shared with PHP) JOIN `sky_plan_details` (tagline, `free_months`, badge, featured, `contact_only`, comparison `matrix` JSON). Only plans with a details row are shown. Seeded in `db/seeds/031_plans.sql` (Spark ₹1,299 · Ignite ₹2,999, 2 months free · Ascend ₹4,299, 1 month free · Summit ₹8,999 · Titan ₹16,999 · Empire, call us). Editable in Admin → Plans. Comparison rows: `planRows.ts`.
+- `src/features/home/queries.ts` — `getPlans()` (→ `listEnginePlans()`), `getPlatformStats()` (settings `stat_*` + live counts), `getStorePreviewStats(ebVendorId)`, `getAdvisors()`, `productsByIds()`, `pickDealOfDay()`.
 - `src/features/home/actions.ts` — `partnerLeadAction` → inserts into `partner_leads`.
 - `src/features/home/stories.ts` — founder photo + quote per demo storefront subdomain (edit to add stories).
 - `src/features/home/moduleImage.ts` — keyword → photo picker for business types (client-safe).
 - `src/features/home/components/*` — home sections (`HeroSlider`, `HeroAside`, `TrustStrip`, `CategoryRail`, `EntrepreneurBanner`, `SpotlightBanners`, `PurposeTabs`, `EditorialSpotlight`, `BusinessCategoryGrid` (+`FEATURED_BUSINESSES`), `TrendingTabs`, `StatsBand`, `HelpServices`, `FounderStories`, `AdvertBanners`, `Marquees`, `AppPromo`, `PartnerForm`).
-- `src/features/home/you/*` — `/you` sections (`PresenterHero`, `StepsStory`, `StageEnginePreview`, `PersonaWall`, `BusinessExplorer`, `PlansGrid`, `StorefrontFeed`).
+- `src/features/home/you/*` — `/you` sections (`PresenterHero`, `StepsStory`, `StageEnginePreview`, `PersonaWall`, `BusinessExplorer`, `PlansGrid`, `PlanCompare`, `StorefrontFeed`). The presenter unmutes on the first click (or when the visitor arrived via the YOU switch) and has a liquid-glass volume slider; the docked mini-player is `fixed z-[60]`, so the hero section must not create a stacking context (`isolate`/z-index).
 - `src/features/learn/queries.ts` — `listTutorials`, `listTutorialCategories`, `getTutorial`, `relatedTutorials`.
 - `src/features/learn/components/TutorialCard.tsx`.
 
@@ -29,7 +30,7 @@ Marketing pages. Server components fetch data; small client components handle sl
 | `category_list`, `product_list` | Category rail, deals, trending, editorial picks (ids 9, 10, 19 in `page.tsx`) |
 | `eb_vendor_list` + `user_websites` | Founder stories, live storefront feed |
 | `business_modules` | Business explorer, featured business tiles (`/start?type=<module_key>`) |
-| `subscription_plans` + `settings.trial_plan` / `free_trial_months` | Plans grid |
+| `subscription_plans` + `sky_plan_details` + `settings.trial_plan` / `free_trial_months` (ignite / 2) | Plans grid + `PlanCompare` table, Engine → Billing |
 | `operations_advisors` | Advisor band |
 | `tutorials` | Learn pages, `/you` lessons |
 | `partner_leads` | Partner enquiry form (worked in Admin → Leads) |

@@ -22,13 +22,13 @@ export default async function PlansPage() {
           <div className="min-w-0 flex-1">
             <p className="eyebrow text-glow">Free trial for new entrepreneurs</p>
             <p className="mt-1 font-display text-xl font-bold">
-              {settings.free_trial_months ?? "3"} months of {(settings.trial_plan ?? "growth").replace(/^\w/, (c) => c.toUpperCase())} — no card needed
+              {settings.free_trial_months ?? "2"} months of {(settings.trial_plan ?? "ignite").replace(/^\w/, (c) => c.toUpperCase())} — no card needed
             </p>
             <p className="text-[13px] text-white/60">Applied by createEntrepreneur() when the wizard or Google sign-up creates an account.</p>
           </div>
         </div>
         <div className="relative mt-5 rounded-2xl bg-white p-4 text-ink">
-          <TrialSettingsForm months={settings.free_trial_months ?? "3"} plan={settings.trial_plan ?? "growth"} />
+          <TrialSettingsForm months={settings.free_trial_months ?? "2"} plan={settings.trial_plan ?? "ignite"} />
         </div>
       </div>
 
@@ -41,6 +41,7 @@ export default async function PlansPage() {
               <div className="flex items-center gap-1.5">
                 <Badge tone="muted">{p.subscribers} on it</Badge>
                 <Badge tone={p.is_active ? "ok" : "muted"}>{p.is_active ? "Active" : "Retired"}</Badge>
+                {p.on_site ? <Badge tone="brand">On /you</Badge> : null}
                 <code className="font-mono text-[11px] text-faint">{p.plan_id}</code>
               </div>
             }

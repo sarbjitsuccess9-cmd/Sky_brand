@@ -1,31 +1,16 @@
 import "server-only";
 import { one, query } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import { parseFeatures } from "@/lib/format";
+import { listEnginePlans } from "./plans";
 import { listProducts, type ProductCardData } from "@/features/catalog/queries";
 
 // Read-side SQL for the marketing pages (/, /you, /partner). Tables: subscription_plans, settings, eb_vendor_list,
 // order_list, order_items, product_list, business_modules.
 
-export type Plan = {
-  id: number;
-  plan_id: "starter" | "growth" | "accelerator" | "enterprise";
-  plan_name: string;
-  plan_duration_months: number;
-  plan_price: number;
-  features: string[];
-};
+export type { Plan } from "./plans";
 
-export async function getPlans(): Promise<Plan[]> {
-  const rows = await query<Omit<Plan, "features"> & { plan_features: string | null }>(
-    `SELECT id, plan_id, plan_name, plan_duration_months, plan_price, plan_features
-     FROM subscription_plans WHERE plan_type = 'eb_vendor' AND is_active = 1
-     ORDER BY FIELD(plan_id, 'starter', 'growth', 'accelerator', 'enterprise'), plan_price`,
-  );
-  const seen = new Set<string>();
-  return rows
-    .filter((r) => (seen.has(r.plan_id) ? false : (seen.add(r.plan_id), true)))
-    .map(({ plan_features, ...r }) => ({ ...r, features: parseFeatures(plan_features) }));
+export async function getPlans() {
+  return listEnginePlans();
 }
 
 /** Headline numbers for the stats band. Marketing figures come from `settings` (editable in Admin → Settings). */

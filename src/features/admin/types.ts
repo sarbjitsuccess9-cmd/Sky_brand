@@ -1,7 +1,8 @@
 // Result every admin server action returns. `ts` makes each result unique so the toast fires every time.
 export type ActionResult = { ok: boolean; message: string; ts: number } | undefined;
 
-export const PLANS = ["starter", "growth", "accelerator", "enterprise"] as const;
+// Current Business Engine plans first (db/seeds/031_plans.sql), then the older ones existing accounts may still be on.
+export const PLANS = ["spark", "ignite", "ascend", "summit", "titan", "empire", "starter", "growth", "accelerator", "enterprise"] as const;
 export type PlanId = (typeof PLANS)[number];
 
 export const DOC_STATUSES = ["pending", "approved", "completed", "rejected"] as const;

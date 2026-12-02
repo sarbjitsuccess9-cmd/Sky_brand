@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, Maximize2, RotateCcw, Sparkles, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, Maximize2, RotateCcw, Sparkles, Volume1, Volume2, VolumeX, X } from "lucide-react";
+import { LiquidSlider } from "@/components/ui/LiquidGlass";
 import { media } from "@/lib/media";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,43 @@ export function PresenterHero() {
   const [dismissed, setDismissed] = useState(false);
   const [muted, setMuted] = useState(true);
   const [line, setLine] = useState(0);
+  const [volume, setVolume] = useState(80);
+  const userMuted = useRef(false);
+
+  // Browsers only autoplay muted. A click is a user gesture, so: if the visitor arrived by clicking YOU (flag set by
+  // the header switch) or clicks anything on this page, turn the sound on — unless they muted it themselves.
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    const unmute = () => {
+      if (userMuted.current || !v.muted) return;
+      v.muted = false;
+      v.play().then(
+        () => setMuted(false),
+        () => {
+          v.muted = true; // the browser refused; stay muted and keep the "Watch with sound" button
+          setMuted(true);
+        },
+      );
+    };
+    let fromSwitch = false;
+    try {
+      fromSwitch = sessionStorage.getItem("sky:sound") === "1";
+      sessionStorage.removeItem("sky:sound");
+    } catch {}
+    const activated = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive;
+    if (fromSwitch && activated !== false) unmute();
+    const onGesture = (e: Event) => {
+      if ((e.target as Element | null)?.closest?.("[data-sound-toggle]")) return;
+      unmute();
+    };
+    window.addEventListener("pointerdown", onGesture, { once: true, capture: true });
+    window.addEventListener("keydown", onGesture, { once: true, capture: true });
+    return () => {
+      window.removeEventListener("pointerdown", onGesture, { capture: true });
+      window.removeEventListener("keydown", onGesture, { capture: true });
+    };
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setLine((l) => (l + 1) % SCRIPT.length), 4200);
@@ -44,8 +82,22 @@ export function PresenterHero() {
     const v = video.current;
     if (!v) return;
     v.muted = !v.muted;
+    userMuted.current = v.muted;
     setMuted(v.muted);
     if (v.paused) void v.play();
+  };
+  const changeVolume = (v: number) => {
+    setVolume(v);
+    const el = video.current;
+    if (!el) return;
+    el.volume = v / 100;
+    const mute = v === 0;
+    userMuted.current = mute;
+    if (el.muted !== mute) {
+      el.muted = mute;
+      setMuted(mute);
+    }
+    if (!mute && el.paused) void el.play();
   };
   const restart = () => {
     const v = video.current;
@@ -61,14 +113,17 @@ export function PresenterHero() {
   const showDocked = docked && !dismissed;
 
   return (
-    <section className="relative isolate overflow-hidden bg-night text-white">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={media.video.presenter.poster} alt="" className="absolute inset-0 -z-20 size-full scale-110 object-cover opacity-30 blur-2xl" />
-      <div className="grid-lines absolute inset-0 -z-10 opacity-50" />
-      <div className="absolute -left-40 top-10 -z-10 size-[520px] rounded-full bg-brand/30 blur-[130px]" />
-      <div className="absolute -right-40 bottom-0 -z-10 size-[460px] rounded-full bg-glow/20 blur-[130px]" />
+    // No `isolate`/z-index here: the docked mini-player is position:fixed and must stack against the whole page.
+    <section className="relative overflow-hidden bg-night text-white">
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={media.video.presenter.poster} alt="" className="absolute inset-0 size-full scale-110 object-cover opacity-30 blur-2xl" />
+        <div className="grid-lines absolute inset-0 opacity-50" />
+        <div className="absolute -left-40 top-10 size-[520px] rounded-full bg-brand/30 blur-[130px]" />
+        <div className="absolute -right-40 bottom-0 size-[460px] rounded-full bg-glow/20 blur-[130px]" />
+      </div>
 
-      <div className="wrap grid items-center gap-10 py-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14 lg:py-16">
+      <div className="wrap relative grid items-center gap-10 py-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14 lg:py-16">
         <div>
           <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-white/80 backdrop-blur">
             <Sparkles className="size-3.5 text-glow" /> You · Business Engine
@@ -84,11 +139,20 @@ export function PresenterHero() {
             <Link href="/start" className="group inline-flex h-13 items-center gap-2 rounded-full bg-brand px-7 text-[15px] font-semibold shadow-glow transition hover:bg-brand-600 active:scale-95">
               Start your business <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
             </Link>
-            <button onClick={toggleSound} className="inline-flex h-13 items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 text-[15px] font-semibold backdrop-blur transition hover:border-white hover:bg-white hover:text-ink active:scale-95">
+            <button data-sound-toggle onClick={toggleSound} className="inline-flex h-13 items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 text-[15px] font-semibold backdrop-blur transition hover:border-white hover:bg-white hover:text-ink active:scale-95">
               {muted ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />} {muted ? "Watch with sound" : "Mute"}
             </button>
           </div>
-          <div className="mt-8 grid max-w-lg grid-cols-5 gap-1.5">
+          <div data-sound-toggle className="mt-6 max-w-xs text-white [--lq-checked:var(--color-glow)] [--lq-unchecked:rgb(255_255_255/0.16)]">
+            <LiquidSlider
+              label="Presenter volume"
+              value={muted ? 0 : volume}
+              onChange={changeVolume}
+              start={<VolumeX className="size-4" />}
+              end={volume > 50 ? <Volume2 className="size-5" /> : <Volume1 className="size-5" />}
+            />
+          </div>
+          <div className="mt-7 grid max-w-lg grid-cols-5 gap-1.5">
             {STEPS.map((s, k) => (
               <div key={s}>
                 <div className="h-1 overflow-hidden rounded-full bg-white/10">
@@ -101,7 +165,7 @@ export function PresenterHero() {
             ))}
           </div>
           <p className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-white/55">
-            <span>3 months free</span>
+            <span>2 months free</span>
             <span>112 business types</span>
             <span>A human on call</span>
           </p>
@@ -113,10 +177,10 @@ export function PresenterHero() {
           <img src={media.video.presenter.poster} alt="" className="absolute inset-0 size-full object-cover" />
           <div
             className={cn(
-              "z-40 overflow-hidden bg-night",
+              "overflow-hidden bg-night",
               showDocked
-                ? "fixed bottom-24 right-4 aspect-video w-[min(300px,70vw)] rounded-2xl shadow-lift ring-1 ring-white/20 lg:bottom-6 lg:right-6"
-                : "absolute inset-0",
+                ? "fixed bottom-24 right-3 z-[60] aspect-video w-[min(210px,56vw)] rounded-2xl sm:w-[300px] shadow-lift ring-1 ring-white/20 lg:bottom-6 lg:right-6"
+                : "absolute inset-0 z-10",
             )}
           >
             <video
@@ -136,7 +200,7 @@ export function PresenterHero() {
                   <span className="size-1.5 animate-pulse rounded-full bg-sale" /> Presenter
                 </span>
                 <span className="flex gap-1">
-                  <button onClick={toggleSound} className="grid size-7 place-items-center rounded-full bg-white/15 backdrop-blur hover:bg-white hover:text-ink" aria-label={muted ? "Unmute" : "Mute"}>
+                  <button data-sound-toggle onClick={toggleSound} className="grid size-7 place-items-center rounded-full bg-white/15 backdrop-blur hover:bg-white hover:text-ink" aria-label={muted ? "Unmute" : "Mute"}>
                     {muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
                   </button>
                   <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="grid size-7 place-items-center rounded-full bg-white/15 backdrop-blur hover:bg-white hover:text-ink" aria-label="Back to the presentation">
@@ -157,7 +221,7 @@ export function PresenterHero() {
                     <button onClick={restart} className="grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:bg-white hover:text-ink" aria-label="Replay">
                       <RotateCcw className="size-4" />
                     </button>
-                    <button onClick={toggleSound} className="grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:bg-white hover:text-ink" aria-label={muted ? "Unmute" : "Mute"}>
+                    <button data-sound-toggle onClick={toggleSound} className="grid size-9 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:bg-white hover:text-ink" aria-label={muted ? "Unmute" : "Mute"}>
                       {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
                     </button>
                   </span>

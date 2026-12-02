@@ -54,7 +54,7 @@ export function HeroAside({ deal }: { deal: ProductCardData | null }) {
               <li key={t} className="flex items-center gap-1.5"><Check className="size-3.5 text-glow" /> {t}</li>
             ))}
           </ul>
-          <p className="mt-3 inline-flex rounded-full bg-white px-3 py-1 text-[12px] font-bold text-ink">3 months free · no card</p>
+          <p className="mt-3 inline-flex rounded-full bg-white px-3 py-1 text-[12px] font-bold text-ink">2 months free · no card</p>
         </div>
       </Link>
     </div>

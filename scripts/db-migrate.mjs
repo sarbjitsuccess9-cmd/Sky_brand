@@ -18,6 +18,7 @@ const DEMO_SEEDS = new Set([
   "004_demo_activity.sql",
   "005_halo_hero_image.sql",
   "020_storefront_demo_polish.sql",
+  "065_demo_seller.sql",
 ]);
 
 const conn = await mysql.createConnection({

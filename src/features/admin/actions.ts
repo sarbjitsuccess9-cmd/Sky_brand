@@ -355,15 +355,40 @@ export async function savePlan(_p: ActionResult, fd: FormData): Promise<ActionRe
   if (!name) return fail("Plans need a name.");
   if (price < 0) return fail("Price can't be negative.");
   if (months < 1) return fail("Billing period must be at least 1 month.");
-  const r = await exec("UPDATE subscription_plans SET plan_name = ?, plan_price = ?, plan_duration_months = ?, plan_features = ?, is_active = ? WHERE id = ?", [
-    name,
-    price,
-    months,
-    JSON.stringify(features),
-    fd.get("is_active") ? 1 : 0,
-    id,
-  ]);
-  return r.affectedRows ? ok(`${name} plan saved.`) : fail("Plan not found.");
+  const freeMonths = int(fd, "free_months");
+  if (freeMonths < 0 || freeMonths > 24) return fail("Free months must be between 0 and 24.");
+  const plan = await one<{ plan_id: string }>("SELECT plan_id FROM subscription_plans WHERE id = ?", [id]);
+  if (!plan) return fail("Plan not found.");
+  await transaction(async (conn) => {
+    await exec(
+      "UPDATE subscription_plans SET plan_name = ?, plan_price = ?, plan_duration_months = ?, plan_features = ?, is_active = ? WHERE id = ?",
+      [name, price, months, JSON.stringify(features), fd.get("is_active") ? 1 : 0, id],
+      conn,
+    );
+    if (fd.get("on_site")) {
+      await exec(
+        `INSERT INTO sky_plan_details (plan_id, tagline, free_months, badge, is_featured, contact_only, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE tagline = VALUES(tagline), free_months = VALUES(free_months), badge = VALUES(badge),
+           is_featured = VALUES(is_featured), contact_only = VALUES(contact_only), sort_order = VALUES(sort_order)`,
+        [
+          plan.plan_id,
+          field(fd, "tagline") || null,
+          freeMonths,
+          field(fd, "badge") || null,
+          fd.get("is_featured") ? 1 : 0,
+          fd.get("contact_only") ? 1 : 0,
+          int(fd, "sort_order"),
+        ],
+        conn,
+      );
+    } else {
+      await exec("DELETE FROM sky_plan_details WHERE plan_id = ?", [plan.plan_id], conn);
+    }
+  });
+  revalidatePath("/you");
+  revalidatePath("/engine/billing");
+  return ok(`${name} plan saved.`);
 }
 
 async function upsertSetting(key: string, value: string) {

@@ -1,17 +1,12 @@
 import "server-only";
 import { query } from "@/lib/db";
-import { parseFeatures } from "@/lib/format";
+import { listEnginePlans } from "@/features/home/plans";
 
-export type Plan = { plan_id: string; plan_name: string; plan_duration_months: number; plan_price: number; features: string[] };
+export type { Plan } from "@/features/home/plans";
+export { planName } from "@/features/home/plans";
 
-export async function listPlans(): Promise<Plan[]> {
-  const rows = await query<{ plan_id: string; plan_name: string; plan_duration_months: number; plan_price: number; plan_features: string | null }>(
-    "SELECT plan_id, plan_name, plan_duration_months, plan_price, plan_features FROM subscription_plans WHERE plan_type = 'eb_vendor' AND is_active = 1 ORDER BY plan_price",
-  );
-  const seen = new Set<string>();
-  return rows
-    .filter((r) => (seen.has(r.plan_id) ? false : (seen.add(r.plan_id), true)))
-    .map((r) => ({ plan_id: r.plan_id, plan_name: r.plan_name, plan_duration_months: r.plan_duration_months, plan_price: Number(r.plan_price), features: parseFeatures(r.plan_features) }));
+export async function listPlans() {
+  return listEnginePlans();
 }
 
 /** Plans this entrepreneur asked to switch to in the last 14 days (recorded as messages to the team). */

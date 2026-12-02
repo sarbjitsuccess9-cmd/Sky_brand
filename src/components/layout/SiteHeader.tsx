@@ -3,7 +3,7 @@ import { Flame, Headphones, Package, Rocket, Search, Store, Truck } from "lucide
 import { getSession } from "@/lib/session";
 import { listCategories } from "@/features/catalog/queries";
 import { Logo } from "./Logo";
-import { AccountMenu, CartIcons, MegaMenu, MobileMenu, MobileSearch, ScopeToggle } from "./HeaderClient";
+import { AccountMenu, CartIcons, MegaMenu, MobileMenu, MobileSearch, ScopeLoaderHost, ScopeToggle } from "./HeaderClient";
 
 const NAV = [
   { href: "/shop", label: "Products" },
@@ -19,12 +19,13 @@ export async function SiteHeader() {
   const [session, categories] = await Promise.all([getSession(), listCategories()]);
   return (
     <header className="sticky top-0 z-40 pt-safe">
+      <ScopeLoaderHost />
       {/* Utility strip */}
       <div className="hidden bg-night text-white/75 md:block">
         <div className="wrap flex h-9 items-center justify-between text-[12px]">
           <p className="flex items-center gap-2">
             <Truck className="size-3.5 text-glow" /> Free delivery over ₹999 · Same-day in 48 cities ·
-            <span className="text-white">3 months free</span> on the Entrepreneur plan
+            <span className="text-white">2 months free</span> on Ignite, our most chosen plan
           </p>
           <nav className="flex items-center gap-5">
             <Link href="/track" className="flex items-center gap-1.5 hover:text-white"><Package className="size-3.5" /> Track order</Link>

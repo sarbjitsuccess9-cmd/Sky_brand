@@ -530,12 +530,32 @@ export async function moduleCategories(): Promise<string[]> {
   return rows.map((r) => r.category);
 }
 
-export type PlanRow = { id: number; plan_id: string; plan_name: string; plan_type: string; plan_duration_months: number; plan_price: number; plan_features: string | null; is_active: number; subscribers: number };
+export type PlanRow = {
+  id: number;
+  plan_id: string;
+  plan_name: string;
+  plan_type: string;
+  plan_duration_months: number;
+  plan_price: number;
+  plan_features: string | null;
+  is_active: number;
+  subscribers: number;
+  // sky_plan_details (NULL = not shown on /you or in Engine → Billing)
+  on_site: number;
+  tagline: string | null;
+  free_months: number | null;
+  badge: string | null;
+  is_featured: number | null;
+  contact_only: number | null;
+  sort_order: number | null;
+};
 export async function listPlans(): Promise<PlanRow[]> {
   return query<PlanRow>(
     `SELECT s.id, s.plan_id, s.plan_name, s.plan_type, s.plan_duration_months, s.plan_price, s.plan_features, s.is_active,
-            (SELECT COUNT(*) FROM eb_vendor_list e WHERE e.subscription_plan = s.plan_id AND s.plan_type = 'eb_vendor') AS subscribers
-     FROM subscription_plans s ORDER BY s.plan_type, s.plan_price`,
+            (SELECT COUNT(*) FROM eb_vendor_list e WHERE e.subscription_plan = s.plan_id AND s.plan_type = 'eb_vendor') AS subscribers,
+            (d.plan_id IS NOT NULL) AS on_site, d.tagline, d.free_months, d.badge, d.is_featured, d.contact_only, d.sort_order
+     FROM subscription_plans s LEFT JOIN sky_plan_details d ON d.plan_id = s.plan_id
+     ORDER BY s.plan_type, (d.plan_id IS NULL), d.sort_order, s.plan_price`,
   );
 }
 

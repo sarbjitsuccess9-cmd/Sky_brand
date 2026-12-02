@@ -56,7 +56,7 @@ const SECTIONS: { id: string; title: string; icon: typeof Truck; faqs: [string, 
     icon: Rocket,
     faqs: [
       ["How do I start selling on Sky Brand?", "Tap YOU at the top, then Start your business. The wizard registers your brand, lists your first product and opens your storefront in minutes."],
-      ["Is it really free?", "Every new entrepreneur gets 3 months of the Growth plan free. After that, stay on Starter for free or upgrade when you're ready."],
+      ["Is it really free?", "Every new business starts on Ignite with 2 months free, and Ascend gives you your first month free. After that you pay monthly from ₹1,299 — or call us about Empire."],
       ["Can you help with GST, trademark and documents?", "Yes. Engine → Documents lets you file GST, Udyam, trademark, IEC, FSSAI and more with an advisor."],
     ],
   },

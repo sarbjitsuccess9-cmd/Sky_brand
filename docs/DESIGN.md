@@ -21,6 +21,8 @@ a dark purple-glow agency site (glowing service cards), and a motion-graphics st
 - `ui/Bits.tsx` — `Badge`, `SectionHeading` (eyebrow + title + italic accent + "View all"), `Price`, `Rating`, `Avatar`, `EmptyState`, `Card`, `Img`.
 - `ui/Interactive.tsx` (client) — `Countdown`, `Carousel` (Embla), `Sheet` (bottom sheet on phones), `Tabs`.
 - `ui/Toast.tsx` — `useToast().toast({kind,title,body,actions})`.
+- `ui/LiquidGlass.tsx` (client) — `LiquidToggle` (switch) and `LiquidSlider` (range): a white knob that swells into a glass lens while pressed (SVG goo filter + inset shadows; styles in `ui/liquid-glass.css`). Colours inherit via `--lq-checked` / `--lq-unchecked` / `--lq-surface` / `--lq-lens-track`. `name` renders a form value. Used for the presenter volume, "Compare every plan", shop filters and Seller Hub switches.
+- Overlays (full-screen loaders, drawers) render through `BodyPortal` from `layout/HeaderClient.tsx` — anything with `backdrop-blur`, `transform` or `filter` traps `position: fixed` children.
 - `motion/Motion.tsx` — `Reveal`, `Marquee`, `CountUp`, `Parallax`, `SmoothScroll`.
 - `features/catalog/components/ProductCard.tsx` — the only product tile; use it everywhere.
 

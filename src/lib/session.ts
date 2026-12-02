@@ -9,7 +9,14 @@ import { env } from "./env";
 //   entrepreneur → eb_vendor_list.id   (Business Engine users)
 //   customer     → client_list.id      (shoppers)
 //   admin        → users.id            (Sky Brand staff)
-export type Role = "entrepreneur" | "customer" | "admin";
+//   vendor       → vendor_list.id      (B2B / bulk sellers — PHP vendor_b2b/)
+//   retailer     → b_vendor_list.id    (B2C retail sellers — PHP vendor_retail/)
+//   network      → m_vendor_list.id    (MLM network members — PHP distributor/)
+//   franchise    → f_distributor_list.id (franchise owners — PHP franchise/)
+export type Role = "entrepreneur" | "customer" | "admin" | "vendor" | "retailer" | "network" | "franchise";
+export const ROLES: Role[] = ["customer", "entrepreneur", "vendor", "retailer", "network", "franchise", "admin"];
+/** Roles that sell products through the Seller Hub (/seller). */
+export const SELLER_ROLES: Role[] = ["vendor", "retailer"];
 export type Session = { uid: number; role: Role; name: string; email: string };
 
 const COOKIE = "sky_session";
@@ -56,9 +63,12 @@ export async function destroySession() {
 }
 
 /** Use at the top of a protected page/layout/action. Redirects to the right login when not allowed. */
-export async function requireRole(role: Role, nextPath?: string): Promise<Session> {
+export async function requireRole(role: Role | Role[], nextPath?: string): Promise<Session> {
+  const allowed = Array.isArray(role) ? role : [role];
   const s = await getSession();
-  if (s && s.role === role) return s;
-  const login = role === "admin" ? "/admin/login" : role === "entrepreneur" ? "/login?as=business" : "/login";
+  if (s && allowed.includes(s.role)) return s;
+  const first = allowed[0]!;
+  const login =
+    first === "admin" ? "/admin/login" : first === "entrepreneur" ? "/login?as=business" : first === "customer" ? "/login" : `/login?as=${first}`;
   redirect(nextPath ? `${login}${login.includes("?") ? "&" : "?"}next=${encodeURIComponent(nextPath)}` : login);
 }

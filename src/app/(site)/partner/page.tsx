@@ -29,7 +29,7 @@ const HOW = [
 ];
 
 const FAQ = [
-  ["Is there a fee to become a seller?", "No. Listing is free on the Starter plan. You pay a small commission only when you sell, and the first 3 months of the Growth plan are free."],
+  ["Is there a fee to become a seller?", "Plans start at ₹1,299 a month, and Ignite (₹2,999/month) comes with your first 2 months free — your store, products and orders are yours from day one."],
   ["Do I need GST to partner?", "Sellers shipping across states need GST — we can register it for you in about 3 working days. Affiliates and investors don't."],
   ["How fast are payouts?", "Sellers are paid 2 days after delivery. Affiliates are paid every Friday to UPI."],
   ["Can I partner from outside India?", "Yes. We work with partners in the UAE, Singapore and the UK, and handle IEC, HSN and export paperwork for Indian sellers."],
