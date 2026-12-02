@@ -7,7 +7,8 @@ Customer-facing commerce on the mvogms schema. Guests can browse, save, check ou
 | Route | File | What it does |
 |---|---|---|
 | `/shop` | `src/app/(site)/shop/page.tsx` | Listing. Query params: `q`, `cat`, `b2b=1`, `deals=1`, `sort` (popular/rating/new/discount/price_asc/price_desc), `min`, `max`, `page` (30 per page). |
-| `/shop/category/[id-slug]` | `shop/category/[slug]/page.tsx` | Category hero + top-rated carousel + listing locked to the category. |
+| `/shop/category/[id-slug]` | `shop/category/[slug]/page.tsx` | Magazine category page: hero (stats, sort pills, product mosaic), sub-category chips (`?sub=` → `product_list.sub_id`, legacy `sub_category`) or popular-tag chips, trust strip, deals carousel + countdown, trending, top stores in the category, liquid-glass budget slider + Deals/Bulk toggles (`CategoryQuickFilters` → `?max=&deals=1&b2b=1`), full listing, "start selling" band with matching business types, other categories. |
+| `/stores` | `stores/page.tsx` | Directory of every live storefront (`listLiveStores`) with search, design and city filters, plus the gallery of all storefront designs. |
 | `/shop/deals` | `shop/deals/page.tsx` | Rush-hour page: countdown to midnight, deal of the day, under-₹1,000 rail, full discount listing. |
 | `/shop/p/[id-slug]` | `shop/p/[slug]/page.tsx` | Product page: gallery (zoom / swipe), buy box, pincode ETA, seller card → `/store/<slug>`, specs, reviews + write review, more from seller, related. Increments `total_views`/`today_views`. |
 | `/cart` | `cart/page.tsx` | Browser cart re-priced live from MySQL, coupon, free-shipping bar, recommendations. |
@@ -21,6 +22,8 @@ Customer-facing commerce on the mvogms schema. Guests can browse, save, check ou
 | `/support` | `support/page.tsx` | FAQ accordions (anchors `#orders #shipping #returns #payments #business #terms #privacy #contact`) + contact form. |
 
 ## Code
+- `src/features/catalog/queries.ts` — category extras: `listSubcategories`, `topTagsInCategory`, `categoryStats`, `topSellersInCategory`; `ProductFilters.subId`.
+- `src/features/catalog/components/CategoryQuickFilters.tsx` — client; uses `LiquidSlider` / `LiquidToggle` from `components/ui/LiquidGlass`.
 - `src/features/shop/queries.ts` — rating summary, related / more-from-seller, `productsByIds`, `hasPurchased`, `hasReviewed`, `recordView`, `dealStats`.
 - `src/features/shop/actions.ts` — `submitReviewAction`, `wishlistProductsAction`, `supportContactAction`, `updateProfileAction`, `changePasswordAction`.
 - `src/features/shop/params.ts` — URL ⇄ filters (`toFilters`, `shopHref`, `SORTS`, `PRICE_BANDS`, `PAGE_SIZE`).

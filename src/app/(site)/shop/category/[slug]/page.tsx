@@ -43,7 +43,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     listCategories(),
   ]);
   const tags = subs.length ? [] : await topTagsInCategory(cat.id);
-  const mosaic = [...top, ...trending].filter((p, i, a) => a.findIndex((x) => x.id === p.id) === i).slice(0, 4);
+  const mosaic = [...top, ...trending].filter((p, i, a) => a.findIndex((x) => x.id === p.id) === i).slice(0, 3);
   const others = categories.filter((c) => c.id !== cat.id);
 
   return (
@@ -93,7 +93,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
                 ))}
               </div>
             </div>
-            {mosaic.length >= 2 && (
+            {mosaic.length === 3 && (
               <div className="hidden grid-cols-2 gap-3 lg:grid">
                 {mosaic.map((p, i) => (
                   <Link key={p.id} href={`/shop/p/${idSlug(p.id, p.name)}`} className={cn("group relative overflow-hidden rounded-2xl bg-white/10", i === 0 ? "row-span-2 aspect-[3/4]" : "aspect-square")}>

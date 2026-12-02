@@ -7,6 +7,7 @@ import { SellerShell } from "@/features/seller/shell/SellerShell";
 import { RunningAds } from "@/features/seller/ads/components/RunningAds";
 import "./seller.css";
 
+// Seller Hub font (Phoenix uses Nunito Sans).
 const nunito = Nunito_Sans({ subsets: ["latin"], variable: "--font-nunito", display: "swap" });
 
 export const metadata: Metadata = { title: { default: "Seller Hub", template: "%s · Seller Hub" }, robots: { index: false } };

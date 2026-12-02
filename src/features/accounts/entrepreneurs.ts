@@ -4,9 +4,10 @@ import type { PoolConnection } from "mysql2/promise";
 import { exec, one } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
 import { freeTrialMonths, getSetting } from "@/lib/settings";
+import { legacyPlanEnum } from "@/features/home/plans";
 
 // Entrepreneur accounts = eb_vendor_list. New accounts start on a free trial
-// (settings.trial_plan for settings.free_trial_months months — default Growth for 3 months).
+// (settings.trial_plan for settings.free_trial_months months — default Ignite for 2 months).
 
 export type Entrepreneur = {
   id: number;
@@ -22,7 +23,9 @@ export type Entrepreneur = {
   business_city: string | null;
   business_state: string | null;
   business_country: string | null;
-  subscription_plan: "starter" | "growth" | "accelerator" | "enterprise";
+  /** Current plan id — getEntrepreneur() fills this from sky_plan (new plans) and falls back to the legacy enum. */
+  subscription_plan: string;
+  sky_plan?: string | null;
   subscription_id: string | null;
   subscription_start_date: string | null;
   subscription_end_date: string | null;
@@ -38,7 +41,9 @@ export async function findEntrepreneurByGoogle(googleId: string) {
   return one<Entrepreneur>("SELECT * FROM eb_vendor_list WHERE google_id = ? LIMIT 1", [googleId]);
 }
 export async function getEntrepreneur(id: number) {
-  return one<Entrepreneur>("SELECT * FROM eb_vendor_list WHERE id = ? LIMIT 1", [id]);
+  const row = await one<Entrepreneur>("SELECT * FROM eb_vendor_list WHERE id = ? LIMIT 1", [id]);
+  if (row?.sky_plan) row.subscription_plan = row.sky_plan;
+  return row;
 }
 
 export type NewEntrepreneur = {
@@ -54,14 +59,14 @@ export type NewEntrepreneur = {
 /** Creates the account with a trial subscription and returns the new eb_vendor_list.id. */
 export async function createEntrepreneur(input: NewEntrepreneur, conn?: PoolConnection): Promise<number> {
   const months = await freeTrialMonths();
-  const plan = (await getSetting("trial_plan", "growth")) || "growth";
+  const plan = (await getSetting("trial_plan", "ignite")) || "ignite";
   const pass = await hashPassword(input.password || randomBytes(24).toString("hex"));
   const tmp = `TMP-${randomBytes(8).toString("hex")}`;
   const { insertId } = await exec(
     `INSERT INTO eb_vendor_list
        (user_id, password, name, mobile, email, google_id, profile_image, business_name,
-        subscription_plan, subscription_id, subscription_start_date, subscription_end_date, is_active, registration_date)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), CURDATE() + INTERVAL ? MONTH, 1, NOW())`,
+        subscription_plan, sky_plan, subscription_id, subscription_start_date, subscription_end_date, is_active, registration_date)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), CURDATE() + INTERVAL ? MONTH, 1, NOW())`,
     [
       tmp,
       pass,
@@ -71,6 +76,7 @@ export async function createEntrepreneur(input: NewEntrepreneur, conn?: PoolConn
       input.googleId ?? null,
       input.profileImage ?? null,
       input.businessName ?? null,
+      legacyPlanEnum(plan),
       plan,
       "TRIAL",
       months,

@@ -86,7 +86,7 @@ export default async function BusinessTypePage({ params }: Props) {
         <Reveal>
           <p className="eyebrow text-brand">What it is</p>
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            A {MODE_LABEL[t.mode].toLowerCase()} business in <span className="font-serif font-normal italic text-gradient-brand">{t.sector_name.toLowerCase()}.</span>
+            An {MODE_LABEL[t.mode].toLowerCase()} business in <span className="font-serif font-normal italic text-gradient-brand">{t.sector_name.toLowerCase()}.</span>
           </h2>
           <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-muted">{t.description}</p>
           <div className="mt-6 flex flex-wrap gap-2">
@@ -101,7 +101,7 @@ export default async function BusinessTypePage({ params }: Props) {
           </div>
         </Reveal>
         <Reveal delay={0.1}>
-          <div className="rounded-3xl bg-gradient-to-br from-brand to-brand-800 p-6 text-white sm:p-8">
+          <div className="rounded-3xl bg-gradient-to-br from-brand via-brand-700 to-night p-6 text-white sm:p-8">
             <p className="eyebrow text-white/70">How it makes money</p>
             <ul className="mt-4 space-y-3">
               {t.revenue_models.map((r, i) => (

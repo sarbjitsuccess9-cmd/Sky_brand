@@ -84,6 +84,23 @@ export async function listEnginePlans(): Promise<Plan[]> {
   return rows.filter((r) => (seen.has(r.plan_id) ? false : (seen.add(r.plan_id), true))).map(toPlan);
 }
 
+/**
+ * eb_vendor_list.subscription_plan is a legacy ENUM the PHP app reads. Store the real plan in sky_plan and the closest
+ * legacy value here. Pure function — safe to import anywhere on the server.
+ */
+export function legacyPlanEnum(planId: string): "starter" | "growth" | "accelerator" | "enterprise" {
+  const map: Record<string, "starter" | "growth" | "accelerator" | "enterprise"> = {
+    starter: "starter",
+    growth: "growth",
+    accelerator: "accelerator",
+    enterprise: "enterprise",
+    spark: "starter",
+    ignite: "growth",
+    ascend: "accelerator",
+  };
+  return map[planId] ?? "enterprise";
+}
+
 /** Name of any plan id (also old ones no longer on sale), for "your current plan". */
 export async function planName(planId: string | null | undefined): Promise<string | null> {
   if (!planId) return null;

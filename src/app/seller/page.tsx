@@ -108,7 +108,7 @@ export default async function SellerOverview() {
         </Card>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card title="Recent orders" action={<LinkBtn href="/seller/orders" variant="ghost" size="sm">See all</LinkBtn>}>
           {recent.length ? <OrdersTable orders={recent} /> : <EmptyState icon={<ShoppingBag className="size-6" />} title="No orders yet" body="Share your products — your first order will show up here." />}
         </Card>

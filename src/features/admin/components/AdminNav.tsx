@@ -20,6 +20,7 @@ import {
   MessageSquare,
   Package,
   Settings,
+  ShieldCheck,
   ShoppingCart,
   Tags,
   UserRoundCheck,
@@ -50,6 +51,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: "/admin/meetings", label: "Meetings", icon: CalendarClock, badge: "meetings" },
       { href: "/admin/messages", label: "Messages", icon: MessageSquare, badge: "messages" },
       { href: "/admin/experts", label: "Experts", icon: UserRoundCheck },
+      { href: "/admin/seller-desk", label: "Seller desk", icon: ShieldCheck },
     ],
   },
   {

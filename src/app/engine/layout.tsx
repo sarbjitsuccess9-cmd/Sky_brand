@@ -5,7 +5,18 @@ import { isOnTrial, planDaysLeft } from "@/features/accounts/entrepreneurs";
 
 export const metadata: Metadata = { title: { default: "Business Engine", template: "%s · Business Engine" }, robots: { index: false } };
 
-const PLAN: Record<string, string> = { starter: "Starter", growth: "Growth", accelerator: "Accelerator", enterprise: "Enterprise" };
+const PLAN: Record<string, string> = {
+  spark: "Spark",
+  ignite: "Ignite",
+  ascend: "Ascend",
+  summit: "Summit",
+  titan: "Titan",
+  empire: "Empire",
+  starter: "Starter",
+  growth: "Growth",
+  accelerator: "Accelerator",
+  enterprise: "Enterprise",
+};
 
 // Entrepreneur back office. getEngine() redirects to /login?as=business when not signed in.
 export default async function EngineLayout({ children }: { children: React.ReactNode }) {

@@ -52,7 +52,7 @@ export function BusinessExplorer({ modules }: { modules: Module[] }) {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <label className="flex h-12 flex-1 items-center gap-3 rounded-full border border-line bg-white px-5 shadow-card transition focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10 lg:max-w-md">
           <Search className="size-5 text-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search 112 business types — pharmacy, solar, bakery…" className="h-full flex-1 bg-transparent text-[15px] outline-none" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${modules.length} business types — pharmacy, solar, bakery…`} className="h-full flex-1 bg-transparent text-[15px] outline-none" />
         </label>
         <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
           {[["all", modules.length] as const, ...cats].map(([c, n]) => (
@@ -95,13 +95,16 @@ export function BusinessExplorer({ modules }: { modules: Module[] }) {
           </motion.div>
         ))}
       </div>
-      {!q && cat === "all" && (
-        <div className="mt-5 text-center">
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        {!q && cat === "all" && (
           <button onClick={() => setAll((a) => !a)} className="rounded-full border border-line bg-white px-5 py-2.5 text-sm font-semibold transition hover:border-ink">
-            {all ? "Show fewer" : `Show all ${modules.length} business types`}
+            {all ? "Show fewer" : `Show all ${modules.length} here`}
           </button>
-        </div>
-      )}
+        )}
+        <Link href={q ? `/business?q=${encodeURIComponent(q)}` : "/business"} className="group inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand">
+          Explore 300+ businesses — licences, money & launch steps <ArrowUpRight className="size-4 transition group-hover:rotate-45" />
+        </Link>
+      </div>
       {shown.length === 0 && (
         <p className="mt-6 rounded-2xl bg-mist p-6 text-center text-sm text-muted">
           Nothing matches “{q}”. <Link href="/start?new=1" className="font-semibold text-brand">Start it as a new idea →</Link>

@@ -7,6 +7,7 @@ import { saveUpload, UploadError } from "@/lib/storage";
 import { slugify, toNumber } from "@/lib/format";
 import { field } from "@/lib/utils";
 import { NEXT_STATUS, statusLabel } from "@/features/orders/status";
+import { legacyPlanEnum } from "@/features/home/plans";
 import {
   BANNER_ZONES,
   DOC_STATUSES,
@@ -79,10 +80,10 @@ export async function changeEntrepreneurPlan(_p: ActionResult, fd: FormData): Pr
   if (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return fail("End date must be a date.");
   const subId = kind === "trial" ? `TRIAL-EBUS${id}` : `ADMIN-EBUS${id}`;
   const r = await exec(
-    `UPDATE eb_vendor_list SET subscription_plan = ?, subscription_id = ?,
+    `UPDATE eb_vendor_list SET subscription_plan = ?, sky_plan = ?, subscription_id = ?,
        subscription_start_date = COALESCE(subscription_start_date, CURDATE()),
        subscription_end_date = COALESCE(?, subscription_end_date) WHERE id = ?`,
-    [plan, subId, endDate || null, id],
+    [legacyPlanEnum(plan), plan, subId, endDate || null, id],
   );
   if (!r.affectedRows) return fail("Entrepreneur not found.");
   await notifyEntrepreneur(id, s.uid, `Your plan is now ${plan[0]!.toUpperCase()}${plan.slice(1)}${kind === "trial" ? " (free trial)" : ""}${endDate ? ` until ${endDate}` : ""}.`);

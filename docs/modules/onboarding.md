@@ -22,7 +22,7 @@ and the storefront renderer that shows it to customers in one of six designs.
 | `components/Launch.tsx` | 8 Launch: build sequence while `submitWizardAction` runs, then redirects to `/store/<slug>?welcome=1`. |
 | `components/LivePreview.tsx` | Mini storefront that redraws as the founder types, using the design `pickTemplate()` will choose. |
 | `components/Pieces.tsx` | `StepHeader`, `ChoiceCard`, `UploadDrop` (uploads immediately), `TextField`. |
-| `data.ts` | Countries + states, platforms (→ business_modules ids), legal entities, document list, suggestion chips, `pickTemplate()`. |
+| `data.ts` | Countries + states, platforms (→ business_modules ids), legal entities, document list, suggestion chips, `pickTemplate()`, `SECTOR_META` (directory sector → legacy category + design). |
 | `images.ts` | `moduleImage(key, category)` — picture for each business type. |
 | `logo.ts` | Generated monogram logo (same SVG builder in browser and server; inputs normalised so saved SVG is our markup only). |
 | `actions.ts` | `uploadAssetAction` (logo/product/doc → `storage/uploads/onboarding/*`), `saveGeneratedLogoAction`, `submitWizardAction`. |
@@ -50,7 +50,7 @@ and the storefront renderer that shows it to customers in one of six designs.
 | `components/StoreSections.tsx` | Renders `settings.sections` in order: hero, products, banner, story, gallery, testimonials, faq, contact, newsletter. |
 | `components/StoreClient.tsx` | `StoreProductCard`, `StoreBuyBox`, `StoreCartButton`, `OwnerTools` (owner bar, welcome toast, change-design sheet). |
 
-### The six designs (`website_templates.slug`)
+### The twelve designs (`website_templates.slug`)
 | Slug | Look | Hero |
 |---|---|---|
 | `aurora` | Bright, clean, blue | Split: copy + framed image with floating cards |
@@ -58,7 +58,18 @@ and the storefront renderer that shows it to customers in one of six designs.
 | `atelier` | NORD-style editorial, sand, serif, square corners | Huge brand word, product on a plinth, thin rules; minimal product cards |
 | `verde` | AERIS-style airy mint, glass chips | Split with rounded 48px frame and glass pills |
 | `volt` | Black + cyan, uppercase display | Full-bleed with grid lines, glow and a marquee band |
-| `bazaar` | Dense wholesale, amber | Banner + MOQ / GST / freight tiles; dense cards with pack badges |
+| `bazaar` | Dense wholesale, amber | Banner + MOQ / GST / freight tiles; dense cards with pack badges; bulk-quote form |
+| `ledger` | Trade catalogue, teal | Catalogue header + facts; products as a price / MOQ / 10+ tier table; bulk-quote form |
+| `forge` | Industrial black + orange, uppercase | Giant type over a greyscale photo, capability grid; spec table; quote form |
+| `saffron` | Warm restaurant, serif | Food photo full-bleed, opening hours; products as a menu grouped by category; table reservation |
+| `counsel` | Services, indigo | Split with professional card; products as bookable service packages; appointment booking |
+| `cloudline` | Dark hosting / SaaS, sky blue | Console look, uptime pill, node stats; products as pricing plans (features from `tags`); demo request |
+| `apothecary` | Pharmacy, teal | Trust badges; product grid; prescription request form |
+
+The six newer designs live in `components/TemplateKits.tsx` (`KitHero`, `KitProducts`, `KitContact`), chosen from `website_templates.config`
+fields `hero`, `layout` (`grid`/`table`/`menu`/`services`/`plans`) and `enquiry` (`quote`/`table`/`booking`/`demo`/`prescription`).
+Enquiries are saved by `sendStoreEnquiryAction` (zod + 10/hour/IP) to **`sky_store_enquiries`** (migration 042).
+`/stores` lists every live store and the design gallery.
 `pickTemplate()` chooses one from the business type, platforms and product category; the owner can switch at any time.
 
 ## Seeds
@@ -68,3 +79,9 @@ and the storefront renderer that shows it to customers in one of six designs.
 Verified end-to-end in a browser (desktop + phone): new account with uploaded logo + product photo; generated logo + "add products later";
 existing-email error; welcome toast → "Love it" → `/engine`; change design → Midnight. Demo stores: `/store/halo-decor`, `/store/voltride`,
 `/store/lumen-wellness`, `/store/kabir-exports`, `/store/neha-digital`.
+
+## Business types (step 1)
+`/start` reads the directory (`sky_business_types`, see `docs/modules/business.md`); if that table is empty it falls back to
+the PHP `business_modules`. `?type=` accepts a directory slug or a legacy `module_key`, and overrides an older saved draft
+(except when resuming after Google sign-in). `submitWizardAction` resolves the slug with `businessTypeForWizard()` — the type's
+`module_key` still links `user_modules`, its sector's `legacy_category` drives copy, its template drives the storefront.

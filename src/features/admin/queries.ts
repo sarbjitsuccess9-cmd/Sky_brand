@@ -194,7 +194,7 @@ function entrepreneurWhere(f: EntrepreneurFilters) {
     w.push("(e.name LIKE ? OR e.email LIKE ? OR e.business_name LIKE ? OR e.user_id LIKE ? OR e.mobile LIKE ? OR e.business_city LIKE ?)");
     p.push(s, s, s, s, s, s);
   }
-  if (f.plan) (w.push("e.subscription_plan = ?"), p.push(f.plan));
+  if (f.plan) (w.push("COALESCE(e.sky_plan, e.subscription_plan) = ?"), p.push(f.plan));
   if (f.trial === "trial") w.push("e.subscription_id LIKE 'TRIAL%' AND e.subscription_end_date >= CURDATE()");
   if (f.trial === "expiring") w.push("e.subscription_end_date BETWEEN CURDATE() AND CURDATE() + INTERVAL 14 DAY");
   if (f.trial === "expired") w.push("e.subscription_end_date < CURDATE()");
@@ -211,7 +211,7 @@ export async function listEntrepreneurs(f: EntrepreneurFilters): Promise<{ rows:
   const page = f.page ?? 1;
   const rows = await query<EntrepreneurRow>(
     `SELECT e.id, e.user_id, e.name, e.email, e.mobile, e.business_name, e.business_city, e.business_category, e.profile_image,
-            e.subscription_plan, e.subscription_id, e.subscription_end_date, e.is_verified, e.is_active, e.is_featured, e.registration_date,
+            COALESCE(e.sky_plan, e.subscription_plan) AS subscription_plan, e.subscription_id, e.subscription_end_date, e.is_verified, e.is_active, e.is_featured, e.registration_date,
             (SELECT w.subdomain FROM user_websites w WHERE w.user_id = e.id ORDER BY w.id LIMIT 1) AS slug,
             (SELECT COUNT(*) FROM product_list p WHERE p.eb_vendor_id = e.id AND p.delete_flag = 0) AS products,
             (SELECT COALESCE(SUM(oi.total), 0) FROM order_items oi
@@ -260,7 +260,7 @@ export type EntrepreneurDetail = Record<string, unknown> & {
 };
 
 export async function getEntrepreneurDetail(id: number) {
-  const e = await one<EntrepreneurDetail>("SELECT * FROM eb_vendor_list WHERE id = ?", [id]);
+  const e = await one<EntrepreneurDetail>("SELECT *, COALESCE(sky_plan, subscription_plan) AS subscription_plan FROM eb_vendor_list WHERE id = ?", [id]);
   if (!e) return null;
   const [site, products, orders, documents, modules, advisor, stats] = await Promise.all([
     one<{ subdomain: string; title: string; is_published: number; template: string | null; published_at: string | null }>(
@@ -552,7 +552,7 @@ export type PlanRow = {
 export async function listPlans(): Promise<PlanRow[]> {
   return query<PlanRow>(
     `SELECT s.id, s.plan_id, s.plan_name, s.plan_type, s.plan_duration_months, s.plan_price, s.plan_features, s.is_active,
-            (SELECT COUNT(*) FROM eb_vendor_list e WHERE e.subscription_plan = s.plan_id AND s.plan_type = 'eb_vendor') AS subscribers,
+            (SELECT COUNT(*) FROM eb_vendor_list e WHERE COALESCE(e.sky_plan, e.subscription_plan) = s.plan_id AND s.plan_type = 'eb_vendor') AS subscribers,
             (d.plan_id IS NOT NULL) AS on_site, d.tagline, d.free_months, d.badge, d.is_featured, d.contact_only, d.sort_order
      FROM subscription_plans s LEFT JOIN sky_plan_details d ON d.plan_id = s.plan_id
      ORDER BY s.plan_type, (d.plan_id IS NULL), d.sort_order, s.plan_price`,
