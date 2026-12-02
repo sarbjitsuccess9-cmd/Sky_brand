@@ -8,8 +8,7 @@ Marketing pages. Server components fetch data; small client components handle sl
 | `/` | `src/app/(site)/page.tsx` | US home: hero slider + deal of the day + start card, trust strip, category rail, entrepreneur banner, today's deals carousel, B2B/own-brand banners, explore-by-purpose tabs, NORD-style editorial, featured business types, trending tabs, stats band, "how we help" glow cards (video bg), founder stories, education/network/affiliate banners, kinetic marquees, app promo |
 | `/you` | `src/app/(site)/you/page.tsx` | YOU landing: presenter video hero (docks to a mini-player on scroll), 5-step sticky story, Stage ↔ Engine live preview (Halo Decor, id 201), persona wall, 112-type business explorer, plans (`#plans`), live storefronts, advisor band, tutorials, final CTA |
 | `/partner` | `src/app/(site)/partner/page.tsx` | Six partnership tracks, how-it-works, enquiry form (`?interest=seller#apply` preselects), FAQ |
-| `/learn` | `src/app/(site)/learn/page.tsx` | Tutorials grid, `?cat=` filter |
-| `/learn/[slug]` | `src/app/(site)/learn/[slug]/page.tsx` | Lesson with video/thumbnail, body, related lessons |
+| `/learn/*` | `src/app/(site)/learn/**` | Sky Academy — see docs/modules/learn.md |
 
 ## Files
 - `src/features/home/plans.ts` — `listEnginePlans()`: `subscription_plans` (name, price, features — shared with PHP) JOIN `sky_plan_details` (tagline, `free_months`, badge, featured, `contact_only`, comparison `matrix` JSON). Only plans with a details row are shown. Seeded in `db/seeds/031_plans.sql` (Spark ₹1,299 · Ignite ₹2,999, 2 months free · Ascend ₹4,299, 1 month free · Summit ₹8,999 · Titan ₹16,999 · Empire, call us). Editable in Admin → Plans. Comparison rows: `planRows.ts`.

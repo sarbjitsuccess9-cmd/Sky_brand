@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { statusLabel } from "@/features/orders/status";
 import { SubmitBtn, useActionToast } from "../../ui/client";
 import { advanceOrderAction } from "../actions";
@@ -13,15 +13,14 @@ const VERB: Record<number, string> = { 1: "Confirm order", 2: "Mark packed", 3: 
 export function OrderActions({ code, next }: { code: string; next: number[] }) {
   const [state, action] = useActionState(advanceOrderAction, undefined);
   useActionToast(state);
-  const [to, setTo] = useState<number | null>(null);
   if (next.length === 0) return <p className="ph-muted text-[13px]">This order is closed — nothing more to do.</p>;
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="code" value={code} />
-      {(to === 3 || (to === null && next.includes(3) && next.length === 1)) && (
+      {next.includes(3) && (
         <label className="block">
-          <span className="ph-label">Courier tracking number</span>
-          <input name="tracking_id" required maxLength={50} className="ph-input" placeholder="e.g. DTDC Z12345678" />
+          <span className="ph-label">Courier tracking number (needed to ship)</span>
+          <input name="tracking_id" maxLength={50} className="ph-input" placeholder="e.g. DTDC Z12345678" />
         </label>
       )}
       <label className="block">
@@ -30,11 +29,11 @@ export function OrderActions({ code, next }: { code: string; next: number[] }) {
       </label>
       <div className="flex flex-wrap gap-2">
         {next.map((n) => (
-          <span key={n} onClickCapture={() => setTo(n)}>
-            <SubmitBtn name="to" value={String(n)} variant={n === 5 || n === 6 ? "soft-danger" : "primary"} confirm={n === 5 ? "Cancel this order? Units go back into stock." : undefined}>
-              {VERB[n] ?? statusLabel(n)}
-            </SubmitBtn>
-          </span>
+          <SubmitBtn
+            key={n}
+            name="to" value={String(n)} variant={n === 5 || n === 6 ? "soft-danger" : "primary"} confirm={n === 5 ? "Cancel this order? Units go back into stock." : undefined}>
+            {VERB[n] ?? statusLabel(n)}
+          </SubmitBtn>
         ))}
       </div>
     </form>
