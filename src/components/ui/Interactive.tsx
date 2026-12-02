@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { AnimatePresence, motion } from "motion/react";
@@ -158,19 +159,32 @@ export function Sheet({
       document.body.style.overflow = prev;
     };
   }, [open, onClose]);
-  return (
+  // Portal to <body>: a parent with transform/filter/backdrop-blur (cards, motion wrappers) would trap position:fixed.
+  const [mounted, setMounted] = useState(false);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    const mq = window.matchMedia("(min-width: 640px)");
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  if (!mounted) return null;
+  const fromRight = side === "right" && wide; // desktop: slide in from the right; phones: bottom sheet
+  return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="fixed inset-0 z-[900]" role="dialog" aria-modal="true" aria-label={title}>
           <motion.div className="absolute inset-0 bg-ink/50 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
             className={cn(
               "absolute flex flex-col bg-white shadow-lift",
               side === "right" ? "inset-x-0 bottom-0 max-h-[88vh] rounded-t-3xl sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-[440px] sm:rounded-none" : "inset-x-0 bottom-0 max-h-[88vh] rounded-t-3xl",
             )}
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
+            initial={fromRight ? { x: "100%" } : { y: "100%" }}
+            animate={fromRight ? { x: 0 } : { y: 0 }}
+            exit={fromRight ? { x: "100%" } : { y: "100%" }}
             transition={{ type: "spring", stiffness: 320, damping: 34 }}
           >
             <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line sm:hidden" />
@@ -184,7 +198,8 @@ export function Sheet({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
