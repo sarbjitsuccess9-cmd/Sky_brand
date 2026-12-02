@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
-import { media } from "@/lib/media";
-import { AuthShell } from "@/features/auth/components/AuthShell";
-import { SignupForm } from "@/features/auth/components/AuthForms";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
+import { homeFor, parseRole } from "@/features/auth/userTypes";
+import { AuthScreen } from "@/features/auth/components/AuthForms";
+import { listShopTypes } from "@/features/accounts/vendors";
 
 export const metadata: Metadata = { title: "Create account" };
 
+// /signup?as=<type>&next=/path · network invites: /signup?as=network&sponsor=MNET25
 export default async function SignupPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  return (
-    <AuthShell title="Create your account" subtitle="Shop 100+ categories with tracked delivery and easy returns." image={media.hero.shopping}>
-      <SignupForm next={sp.next} />
-    </AuthShell>
-  );
+  const session = await getSession();
+  if (session && !sp.next) redirect(homeFor(session.role));
+  const shopTypes = (await listShopTypes()).map(({ id, name }) => ({ id, name }));
+  return <AuthScreen mode="signup" initialRole={parseRole(sp.as)} next={sp.next} shopTypes={shopTypes} sponsor={sp.sponsor?.slice(0, 50)} />;
 }

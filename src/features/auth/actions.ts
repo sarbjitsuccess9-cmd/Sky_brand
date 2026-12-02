@@ -1,84 +1,161 @@
 "use server";
 
-import { headers } from "next/headers";
+import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
+import { env } from "@/lib/env";
 import { hashPassword, verifyPassword } from "@/lib/password";
-import { createSession, destroySession, type Role } from "@/lib/session";
+import { allow, clientIp } from "@/lib/rateLimit";
+import { createSession, destroySession } from "@/lib/session";
 import { field } from "@/lib/utils";
-import { findEntrepreneurByEmail } from "@/features/accounts/entrepreneurs";
-import { createCustomer, findCustomerByEmail } from "@/features/accounts/customers";
+import { USER_TYPES, homeFor, parseRole, userType, type PublicRole } from "./userTypes";
+import { sendMail } from "./mail";
+import { findResetToken, sha256 } from "./reset";
+import { findByEmail, findForLogin, getAccount, setPassword, touchLogin, type Account } from "@/features/accounts/registry";
+import { createCustomer } from "@/features/accounts/customers";
+import { createEntrepreneur } from "@/features/accounts/entrepreneurs";
+import { createVendor } from "@/features/accounts/vendors";
+import { createRetailer, RETAIL_BUSINESS_TYPES } from "@/features/accounts/retailers";
+import { createNetworkMember, findSponsor } from "@/features/accounts/network";
+import { createFranchise } from "@/features/accounts/franchise";
 
-export type AuthState = { error?: string; fields?: Record<string, string> } | undefined;
+export type AuthState = { error?: string; ok?: boolean; message?: string; fields?: Record<string, string> } | undefined;
+
+const MINUTE = 60_000;
 
 function safeNext(next: string, fallback: string) {
-  return next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : fallback;
 }
 
-async function clientIp() {
-  const h = await headers();
-  return (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || h.get("x-real-ip") || null;
+async function signIn(role: PublicRole, a: Pick<Account, "id" | "name" | "email">) {
+  await touchLogin(role, a.id, await clientIp());
+  await createSession({ uid: a.id, role, name: a.name || a.email.split("@")[0] || "Friend", email: a.email });
 }
 
-/** One login form for shoppers and entrepreneurs. `as` decides which account table is tried first. */
+/* ── Sign in ──────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * One login for every account type. The picked type is tried first; if nothing matches there,
+ * the other tables are tried too, so choosing the wrong card still gets people in.
+ */
 export async function loginAction(_prev: AuthState, fd: FormData): Promise<AuthState> {
-  const email = field(fd, "email").toLowerCase();
+  const login = field(fd, "email").toLowerCase();
   const password = field(fd, "password");
-  const as = field(fd, "as") === "business" ? "business" : "shop";
-  const fields = { email, as };
-  if (!email || !password) return { error: "Enter your email and password.", fields };
+  const as = parseRole(field(fd, "as"));
+  const fields = { email: login, as };
+  if (!login || !password) return { error: "Enter your email and password.", fields };
 
-  const tryBusiness = async () => {
-    const e = await findEntrepreneurByEmail(email);
-    if (!e || !e.is_active) return null;
-    const v = await verifyPassword(password, e.password);
-    if (!v.ok) return null;
-    if (v.needsRehash) await exec("UPDATE eb_vendor_list SET password = ? WHERE id = ?", [await hashPassword(password), e.id]);
-    await exec("UPDATE eb_vendor_list SET last_login_at = NOW(), last_login_ip = ? WHERE id = ?", [await clientIp(), e.id]);
-    return { uid: e.id, role: "entrepreneur" as Role, name: e.name, email: e.email };
-  };
-  const tryShop = async () => {
-    const c = await findCustomerByEmail(email);
-    if (!c || c.status !== 1) return null;
-    const v = await verifyPassword(password, c.password);
-    if (!v.ok) return null;
-    if (v.needsRehash) await exec("UPDATE client_list SET password = ? WHERE id = ?", [await hashPassword(password), c.id]);
-    return { uid: c.id, role: "customer" as Role, name: `${c.firstname} ${c.lastname}`.trim(), email: c.email };
-  };
+  const ip = await clientIp();
+  if (!allow(`login:ip:${ip}`, 30, 10 * MINUTE) || !allow(`login:id:${login}`, 8, 10 * MINUTE)) {
+    return { error: "Too many attempts. Take a breath and try again in a few minutes.", fields };
+  }
 
-  const session = as === "business" ? ((await tryBusiness()) ?? (await tryShop())) : ((await tryShop()) ?? (await tryBusiness()));
-  if (!session) return { error: "That email and password don't match an account. Check them or reset your password.", fields };
-
-  await createSession(session);
-  redirect(safeNext(field(fd, "next"), session.role === "entrepreneur" ? "/engine" : "/account"));
+  const order: PublicRole[] = [as, ...USER_TYPES.map((t) => t.role).filter((r) => r !== as)];
+  for (const role of order) {
+    for (const a of await findForLogin(role, login)) {
+      const v = await verifyPassword(password, a.password);
+      if (!v.ok) continue;
+      if (!a.active) {
+        return { error: a.blocked_reason || "This account is paused right now. Talk to us at /support and we'll sort it out.", fields };
+      }
+      if (v.needsRehash) await setPassword(role, a.id, await hashPassword(password));
+      await signIn(role, a);
+      redirect(safeNext(field(fd, "next"), homeFor(role)));
+    }
+  }
+  return { error: "That email and password don't match an account. Check them or reset your password.", fields };
 }
 
-const signupSchema = z.object({
-  firstname: z.string().min(1, "Enter your first name.").max(60),
-  lastname: z.string().max(60).optional(),
-  email: z.email("Enter a valid email address."),
-  contact: z.string().regex(/^[0-9+\s-]{8,15}$/, "Enter a valid mobile number.").or(z.literal("")),
-  password: z.string().min(8, "Use at least 8 characters for your password."),
-});
+/* ── Sign up ──────────────────────────────────────────────────────────────────────────── */
 
-/** Shopper sign-up (entrepreneurs sign up through the Business Engine wizard at /start). */
+const base = {
+  name: z.string().trim().min(2, "Tell us your name.").max(100),
+  email: z.email("Enter a valid email address.").max(100),
+  mobile: z.string().trim().regex(/^[0-9+\s-]{8,15}$/, "Enter a valid mobile number."),
+  password: z.string().min(8, "Use at least 8 characters for your password.").max(200),
+};
+const optionalText = (max: number) => z.string().trim().max(max).optional().transform((v) => v || undefined);
+
+const schemas = {
+  customer: z.object({ ...base, mobile: base.mobile.or(z.literal("")) }),
+  entrepreneur: z.object({ ...base, businessName: optionalText(200) }),
+  vendor: z.object({ ...base, shopName: z.string().trim().min(2, "What's your business called?").max(200), shopTypeId: z.coerce.number().int().optional() }),
+  retailer: z.object({ ...base, companyName: optionalText(200), businessType: z.enum(RETAIL_BUSINESS_TYPES).optional(), city: optionalText(50) }),
+  network: z.object({ ...base, sponsor: optionalText(50), position: z.enum(["left", "right"]).optional(), city: optionalText(50) }),
+  franchise: z.object({
+    ...base,
+    franchiseName: z.string().trim().min(2, "Which franchise would you like to open?").max(200),
+    city: z.string().trim().min(2, "Which city is the outlet in?").max(50),
+    state: z.string().trim().min(2, "Which state is the outlet in?").max(50),
+    pincode: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Enter a 6-digit pincode."),
+  }),
+} satisfies Record<PublicRole, z.ZodType>;
+
+/** Sign-up for every account type; the row goes into that type's legacy table. */
 export async function signupAction(_prev: AuthState, fd: FormData): Promise<AuthState> {
-  const raw = {
-    firstname: field(fd, "firstname"),
-    lastname: field(fd, "lastname"),
-    email: field(fd, "email").toLowerCase(),
-    contact: field(fd, "contact"),
-    password: field(fd, "password"),
-  };
-  const parsed = signupSchema.safeParse(raw);
-  const { password: _pw, ...fields } = raw;
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message, fields };
-  if (await findCustomerByEmail(raw.email)) return { error: "An account with this email already exists. Sign in instead.", fields };
+  const role = parseRole(field(fd, "as"));
+  const raw: Record<string, string> = {};
+  for (const [k, v] of fd.entries()) if (typeof v === "string" && !k.startsWith("$") && k !== "password") raw[k] = v.trim();
+  const fields = { ...raw, email: (raw.email ?? "").toLowerCase(), as: role };
 
-  const id = await createCustomer(parsed.data);
-  await createSession({ uid: id, role: "customer", name: `${raw.firstname} ${raw.lastname}`.trim(), email: raw.email });
-  redirect(safeNext(field(fd, "next"), "/account"));
+  if (!allow(`signup:${await clientIp()}`, 8, 60 * MINUTE)) return { error: "Too many sign-ups from this network. Please try again later.", fields };
+
+  const parsed = schemas[role].safeParse({ ...fields, password: field(fd, "password") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message, fields };
+  const d = parsed.data as z.infer<(typeof schemas)["franchise"]> & Record<string, unknown>;
+  const email = d.email.toLowerCase();
+
+  if (await findByEmail(role, email)) {
+    return { error: `There's already a ${userType(role).label.toLowerCase()} account with this email. Sign in instead.`, fields };
+  }
+
+  let id: number;
+  try {
+    switch (role) {
+      case "customer": {
+        const [firstname = d.name, ...rest] = d.name.split(/\s+/);
+        id = await createCustomer({ firstname, lastname: rest.join(" "), email, contact: d.mobile, password: d.password });
+        break;
+      }
+      case "entrepreneur":
+        id = await createEntrepreneur({ name: d.name, email, mobile: d.mobile, password: d.password, businessName: (d.businessName as string) ?? null });
+        break;
+      case "vendor":
+        id = await createVendor({ name: d.name, email, mobile: d.mobile, password: d.password, shopName: d.shopName as string, shopTypeId: (d.shopTypeId as number) ?? null });
+        break;
+      case "retailer":
+        id = await createRetailer({
+          name: d.name,
+          email,
+          mobile: d.mobile,
+          password: d.password,
+          companyName: (d.companyName as string) ?? null,
+          businessType: (d.businessType as (typeof RETAIL_BUSINESS_TYPES)[number]) ?? null,
+          city: (d.city as string) ?? null,
+        });
+        break;
+      case "network": {
+        const code = d.sponsor as string | undefined;
+        const sponsor = code ? await findSponsor(code) : null;
+        if (code && !sponsor) return { error: "We couldn't find that sponsor ID. Check it with the person who invited you, or leave it empty.", fields };
+        id = await createNetworkMember({ name: d.name, email, mobile: d.mobile, password: d.password, sponsorCode: sponsor?.user_id ?? null, position: d.position as "left" | "right" | undefined, city: (d.city as string) ?? null });
+        break;
+      }
+      case "franchise":
+        id = await createFranchise({ name: d.name, email, mobile: d.mobile, password: d.password, franchiseName: d.franchiseName, city: d.city, state: d.state, pincode: d.pincode });
+        break;
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message === "NO_SHOP_TYPE") {
+      return { error: "B2B seller sign-up opens as soon as our team adds seller categories. Talk to us at /support and we'll set you up today.", fields };
+    }
+    if ((err as { code?: string }).code === "ER_DUP_ENTRY") return { error: "That email or mobile is already registered. Sign in instead.", fields };
+    throw err;
+  }
+
+  await createSession({ uid: id, role, name: d.name, email });
+  redirect(safeNext(field(fd, "next"), homeFor(role)));
 }
 
 export async function logoutAction() {
@@ -86,11 +163,62 @@ export async function logoutAction() {
   redirect("/");
 }
 
+/* ── Forgot / reset password ─────────────────────────────────────────────────────────── */
+
+const RESET_SENT = "If an account exists for that email, a reset link is on its way. It works for one hour.";
+
+export async function forgotPasswordAction(_prev: AuthState, fd: FormData): Promise<AuthState> {
+  const role = parseRole(field(fd, "as"));
+  const email = field(fd, "email").toLowerCase();
+  const fields = { email, as: role };
+  if (!z.email().safeParse(email).success) return { error: "Enter the email you signed up with.", fields };
+  const ip = await clientIp();
+  if (!allow(`forgot:${ip}`, 6, 60 * MINUTE) || !allow(`forgot:${email}`, 3, 60 * MINUTE)) return { ok: true, message: RESET_SENT, fields };
+
+  const a = await findByEmail(role, email);
+  if (a && a.active) {
+    const token = randomBytes(32).toString("base64url");
+    await exec(
+      "INSERT INTO sky_password_resets (role, user_id, token_hash, expires_at, request_ip) VALUES (?, ?, ?, NOW() + INTERVAL 1 HOUR, ?)",
+      [role, a.id, sha256(token), ip],
+    );
+    const link = `${env.appUrl}/reset?token=${token}`;
+    await sendMail({
+      to: email,
+      subject: "Reset your Sky Brand password",
+      text: `Hi ${a.name || "there"},\n\nSomeone (hopefully you) asked to reset the password for your ${userType(role).label} account.\nChoose a new one here — the link works for one hour:\n\n${link}\n\nIf this wasn't you, ignore this email. Your password stays the same.\n\n— Sky Brand`,
+    });
+  }
+  return { ok: true, message: RESET_SENT, fields };
+}
+
+export async function resetPasswordAction(_prev: AuthState, fd: FormData): Promise<AuthState> {
+  const token = field(fd, "token");
+  const password = field(fd, "password");
+  if (password.length < 8) return { error: "Use at least 8 characters for your password." };
+  if (password !== field(fd, "confirm")) return { error: "The two passwords don't match." };
+  if (!allow(`reset:${await clientIp()}`, 10, 10 * MINUTE)) return { error: "Too many attempts. Try again in a few minutes." };
+
+  const row = await findResetToken(token);
+  if (!row) return { error: "This reset link has expired or was already used. Ask for a new one." };
+  const role = parseRole(row.role);
+  await setPassword(role, row.user_id, await hashPassword(password));
+  await exec("UPDATE sky_password_resets SET used_at = NOW() WHERE role = ? AND user_id = ? AND used_at IS NULL", [role, row.user_id]);
+
+  const a = await getAccount(role, row.user_id);
+  if (!a || !a.active) redirect(`/login?as=${role}&reset=1`);
+  await signIn(role, a);
+  redirect(homeFor(role));
+}
+
+/* ── Staff ────────────────────────────────────────────────────────────────────────────── */
+
 /** Sky Brand staff login (users table, user_type = admin). */
 export async function adminLoginAction(_prev: AuthState, fd: FormData): Promise<AuthState> {
   const login = field(fd, "email").toLowerCase();
   const password = field(fd, "password");
   if (!login || !password) return { error: "Enter your email and password.", fields: { email: login } };
+  if (!allow(`admin-login:${await clientIp()}`, 15, 10 * MINUTE)) return { error: "Too many attempts. Try again in a few minutes.", fields: { email: login } };
   const u = await one<{ id: number; firstname: string; lastname: string; email: string; password: string; status: number }>(
     "SELECT id, firstname, lastname, email, password, status FROM users WHERE (email = ? OR username = ?) AND user_type = 'admin' LIMIT 1",
     [login, login],

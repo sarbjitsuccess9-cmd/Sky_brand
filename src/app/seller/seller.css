@@ -1,0 +1,286 @@
+/* Seller Hub design tokens — Phoenix-style variables (light by default, `.dark` overrides),
+   scoped to .seller-root so the public site is untouched. Use var(--phoenix-*) in Seller Hub UI. */
+
+.seller-root {
+  --phoenix-font-sans-serif: var(--font-nunito), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --phoenix-font-monospace: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  --phoenix-gray-soft: #f5f7fa;
+  --phoenix-gray-100: #eff2f6;
+  --phoenix-gray-200: #e3e6ed;
+  --phoenix-gray-300: #cbd0dd;
+  --phoenix-gray-400: #9fa6bc;
+  --phoenix-gray-500: #8a94ad;
+  --phoenix-gray-600: #6e7891;
+  --phoenix-gray-700: #525b75;
+  --phoenix-gray-800: #3e465b;
+  --phoenix-gray-900: #31374a;
+  --phoenix-gray-1000: #222834;
+  --phoenix-gray-1100: #141824;
+  --phoenix-gray-1100-rgb: 20, 24, 36;
+
+  --phoenix-white: #fff;
+  --phoenix-white-rgb: 255, 255, 255;
+  --phoenix-black: #000;
+
+  --phoenix-primary: #1463ff;
+  --phoenix-primary-rgb: 20, 99, 255;
+  --phoenix-secondary: #31374a;
+  --phoenix-secondary-rgb: 49, 55, 74;
+  --phoenix-success: #25b003;
+  --phoenix-success-rgb: 37, 176, 3;
+  --phoenix-info: #0097eb;
+  --phoenix-info-rgb: 0, 151, 235;
+  --phoenix-warning: #e5780b;
+  --phoenix-warning-rgb: 229, 120, 11;
+  --phoenix-danger: #ed2000;
+  --phoenix-danger-rgb: 237, 32, 0;
+
+  --phoenix-body-bg: #f5f7fa;
+  --phoenix-body-color: #31374a;
+  --phoenix-emphasis-color: #141824;
+  --phoenix-secondary-color: #6e7891;
+  --phoenix-tertiary-color: #9fa6bc;
+  --phoenix-border-color: #e3e6ed;
+  --phoenix-card-bg: #fff;
+  --phoenix-input-bg: #fff;
+  --phoenix-input-border-color: #cbd0dd;
+  --phoenix-input-color: var(--phoenix-gray-900);
+  --phoenix-dropdown-bg: #fff;
+  --phoenix-dropdown-border-color: #e3e6ed;
+  --phoenix-navbar-bg-rgb: 255, 255, 255;
+  --phoenix-table-hover: rgba(var(--phoenix-primary-rgb), 0.05);
+
+  --phoenix-border-radius: 0.375rem;
+  --phoenix-border-radius-sm: 0.25rem;
+  --phoenix-border-radius-lg: 0.5rem;
+  --phoenix-border-radius-xl: 1rem;
+  --phoenix-border-radius-2xl: 2rem;
+  --phoenix-border-radius-pill: 50rem;
+  --phoenix-shadow: 0 2px 4px -2px rgba(36, 40, 46, 0.08), 0 1px 2px rgba(36, 40, 46, 0.04);
+  --phoenix-shadow-lg: 0 24px 60px -24px rgba(20, 24, 36, 0.28);
+
+  font-family: var(--phoenix-font-sans-serif);
+  background: var(--phoenix-body-bg);
+  color: var(--phoenix-body-color);
+  line-height: 1.49;
+  min-height: 100dvh;
+  color-scheme: light;
+}
+
+.seller-root.dark {
+  --phoenix-gray-soft: #0f111a;
+  --phoenix-gray-100: #222834;
+  --phoenix-gray-200: #31374a;
+  --phoenix-gray-300: #373e53;
+  --phoenix-gray-400: #3e465b;
+  --phoenix-gray-500: #525b75;
+  --phoenix-gray-600: #8a94ad;
+  --phoenix-gray-700: #8a94ad;
+  --phoenix-gray-800: #949db5;
+  --phoenix-gray-900: #9fa6bc;
+  --phoenix-gray-1000: #cbd0dd;
+  --phoenix-gray-1100: #e3e6ed;
+  --phoenix-gray-1100-rgb: 227, 230, 237;
+
+  --phoenix-white: #141824;
+  --phoenix-white-rgb: 20, 24, 36;
+  --phoenix-black: #eff2f6;
+
+  --phoenix-primary: #85a9ff;
+  --phoenix-primary-rgb: 133, 169, 255;
+  --phoenix-success: #90d67f;
+  --phoenix-success-rgb: 144, 214, 127;
+  --phoenix-info: #60c6ff;
+  --phoenix-info-rgb: 96, 198, 255;
+  --phoenix-warning: #ffcc85;
+  --phoenix-warning-rgb: 255, 204, 133;
+  --phoenix-danger: #f48270;
+  --phoenix-danger-rgb: 244, 130, 112;
+  --phoenix-secondary-rgb: 159, 166, 188;
+
+  --phoenix-body-bg: #0f111a;
+  --phoenix-body-color: #9fa6bc;
+  --phoenix-emphasis-color: #e3e6ed;
+  --phoenix-secondary-color: #8a94ad;
+  --phoenix-tertiary-color: #525b75;
+  --phoenix-border-color: #31374a;
+  --phoenix-card-bg: #141824;
+  --phoenix-input-bg: #141824;
+  --phoenix-input-border-color: #373e53;
+  --phoenix-dropdown-bg: #141824;
+  --phoenix-dropdown-border-color: #31374a;
+  --phoenix-navbar-bg-rgb: 20, 24, 36;
+  --phoenix-table-hover: rgba(var(--phoenix-primary-rgb), 0.07);
+  --phoenix-shadow: 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+  --phoenix-shadow-lg: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+/* Kit classes live in the components layer so Tailwind utilities (hidden, sm:flex …) can override them. */
+@layer components {
+/* Soft aurora behind the glass surfaces */
+.seller-root .seller-aurora {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(40rem 22rem at 12% -6%, rgba(var(--phoenix-primary-rgb), 0.16), transparent 70%),
+    radial-gradient(30rem 20rem at 96% 4%, rgba(var(--phoenix-info-rgb), 0.12), transparent 70%),
+    radial-gradient(36rem 24rem at 60% 110%, rgba(var(--phoenix-success-rgb), 0.06), transparent 70%);
+}
+
+.seller-root h1, .seller-root h2, .seller-root h3, .seller-root h4 { color: var(--phoenix-emphasis-color); }
+
+/* Glass utilities */
+.seller-root .glass {
+  background: rgba(var(--phoenix-navbar-bg-rgb), 0.62);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(var(--phoenix-white-rgb), 0.5);
+  box-shadow: var(--phoenix-shadow-lg);
+}
+.seller-root.dark .glass { border-color: rgba(255, 255, 255, 0.07); }
+.seller-root .glass-strong {
+  background: rgba(var(--phoenix-navbar-bg-rgb), 0.86);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--phoenix-border-color);
+  box-shadow: var(--phoenix-shadow-lg);
+}
+
+/* Cards */
+.ph-card {
+  position: relative;
+  background: var(--phoenix-card-bg);
+  border: 1px solid var(--phoenix-border-color);
+  border-radius: var(--phoenix-border-radius-xl);
+  box-shadow: var(--phoenix-shadow);
+}
+.ph-muted { color: var(--phoenix-secondary-color); }
+.ph-faint { color: var(--phoenix-tertiary-color); }
+.ph-strong { color: var(--phoenix-emphasis-color); }
+.ph-primary { color: var(--phoenix-primary); }
+.ph-divide > * + * { border-top: 1px solid var(--phoenix-border-color); }
+.ph-border { border-color: var(--phoenix-border-color); }
+.ph-surface { background: var(--phoenix-gray-100); }
+.ph-hover:hover { background: var(--phoenix-table-hover); }
+
+/* Buttons */
+.ph-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: var(--phoenix-border-radius-pill);
+  font-weight: 700;
+  font-size: 0.875rem;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: background-color 0.18s, color 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+  cursor: pointer;
+}
+.ph-btn:active { transform: scale(0.97); }
+.ph-btn:disabled { opacity: 0.55; pointer-events: none; }
+.ph-btn:focus-visible { outline: 0; box-shadow: 0 0 0 0.25rem rgba(var(--phoenix-primary-rgb), 0.25); }
+.ph-btn-sm { height: 2rem; padding: 0 0.8rem; font-size: 0.8rem; }
+.ph-btn-lg { height: 3rem; padding: 0 1.4rem; font-size: 0.95rem; }
+.ph-btn-icon { width: 2.5rem; padding: 0; }
+.ph-btn-sm.ph-btn-icon { width: 2rem; }
+.ph-btn-primary { background: var(--phoenix-primary); color: #fff; box-shadow: 0 10px 24px -12px rgba(var(--phoenix-primary-rgb), 0.9); }
+.seller-root.dark .ph-btn-primary { color: #0f111a; }
+.ph-btn-primary:hover { filter: brightness(1.08); }
+.ph-btn-secondary { background: var(--phoenix-gray-1100); color: var(--phoenix-gray-soft); }
+.ph-btn-secondary:hover { opacity: 0.9; }
+.ph-btn-outline { background: transparent; border-color: var(--phoenix-gray-300); color: var(--phoenix-emphasis-color); }
+.ph-btn-outline:hover { border-color: var(--phoenix-primary); color: var(--phoenix-primary); }
+.ph-btn-phoenix { background: var(--phoenix-card-bg); border-color: var(--phoenix-border-color); color: var(--phoenix-gray-900); box-shadow: var(--phoenix-shadow); }
+.ph-btn-phoenix:hover { color: var(--phoenix-primary); border-color: rgba(var(--phoenix-primary-rgb), 0.4); }
+.ph-btn-ghost { background: transparent; color: var(--phoenix-gray-900); }
+.ph-btn-ghost:hover { background: var(--phoenix-gray-100); }
+.ph-btn-danger { background: var(--phoenix-danger); color: #fff; }
+.ph-btn-soft-primary { background: rgba(var(--phoenix-primary-rgb), 0.1); color: var(--phoenix-primary); }
+.ph-btn-soft-success { background: rgba(var(--phoenix-success-rgb), 0.12); color: var(--phoenix-success); }
+.ph-btn-soft-warning { background: rgba(var(--phoenix-warning-rgb), 0.14); color: var(--phoenix-warning); }
+.ph-btn-soft-danger { background: rgba(var(--phoenix-danger-rgb), 0.1); color: var(--phoenix-danger); }
+.ph-btn-soft-info { background: rgba(var(--phoenix-info-rgb), 0.12); color: var(--phoenix-info); }
+[class*="ph-btn-soft-"]:hover { filter: brightness(0.97) saturate(1.2); }
+
+/* Badges */
+.ph-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--phoenix-border-radius-pill);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.ph-badge-primary { color: var(--phoenix-primary); background: rgba(var(--phoenix-primary-rgb), 0.1); border-color: rgba(var(--phoenix-primary-rgb), 0.2); }
+.ph-badge-secondary { color: var(--phoenix-gray-700); background: var(--phoenix-gray-100); border-color: var(--phoenix-gray-200); }
+.ph-badge-success { color: var(--phoenix-success); background: rgba(var(--phoenix-success-rgb), 0.1); border-color: rgba(var(--phoenix-success-rgb), 0.22); }
+.ph-badge-info { color: var(--phoenix-info); background: rgba(var(--phoenix-info-rgb), 0.1); border-color: rgba(var(--phoenix-info-rgb), 0.22); }
+.ph-badge-warning { color: var(--phoenix-warning); background: rgba(var(--phoenix-warning-rgb), 0.12); border-color: rgba(var(--phoenix-warning-rgb), 0.25); }
+.ph-badge-danger { color: var(--phoenix-danger); background: rgba(var(--phoenix-danger-rgb), 0.1); border-color: rgba(var(--phoenix-danger-rgb), 0.22); }
+.seller-root.dark .ph-badge-primary, .seller-root.dark .ph-badge-success, .seller-root.dark .ph-badge-info,
+.seller-root.dark .ph-badge-warning, .seller-root.dark .ph-badge-danger { background-color: color-mix(in srgb, currentColor 8%, transparent); border-color: color-mix(in srgb, currentColor 20%, transparent); }
+
+/* Forms */
+.ph-label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--phoenix-gray-900); margin-bottom: 0.35rem; }
+.ph-hint { font-size: 0.72rem; color: var(--phoenix-secondary-color); margin-top: 0.3rem; }
+.ph-input {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 0.8rem;
+  background: var(--phoenix-input-bg);
+  border: 1px solid var(--phoenix-input-border-color);
+  border-radius: var(--phoenix-border-radius-lg);
+  color: var(--phoenix-emphasis-color);
+  font-size: 0.875rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+textarea.ph-input { height: auto; min-height: 6rem; padding: 0.6rem 0.8rem; line-height: 1.5; }
+select.ph-input { padding-right: 2rem; }
+.ph-input::placeholder { color: var(--phoenix-gray-400); }
+.ph-input:focus { outline: 0; border-color: var(--phoenix-primary); box-shadow: 0 0 0 0.25rem rgba(var(--phoenix-primary-rgb), 0.18); }
+
+/* Tables */
+.ph-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
+.ph-table th {
+  text-align: left;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 800;
+  color: var(--phoenix-gray-600);
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--phoenix-border-color);
+  background: transparent;
+  white-space: nowrap;
+}
+.ph-table td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--phoenix-border-color); vertical-align: middle; color: var(--phoenix-gray-900); }
+.ph-table tbody tr { transition: background-color 0.15s; }
+.ph-table tbody tr:hover { background: var(--phoenix-table-hover); }
+.ph-table tbody tr:last-child td { border-bottom: 0; }
+
+.ph-badge-solid { background-color: var(--phoenix-card-bg) !important; box-shadow: var(--phoenix-shadow); }
+}
+
+/* Ticker (scrolling notifications bar) */
+@keyframes ph-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ph-ticker { display: flex; width: max-content; animation: ph-ticker 40s linear infinite; }
+.ph-ticker:hover { animation-play-state: paused; }
+
+@keyframes ph-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.ph-rise { animation: ph-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .seller-root * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

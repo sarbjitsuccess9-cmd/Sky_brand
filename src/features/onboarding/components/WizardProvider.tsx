@@ -54,7 +54,8 @@ export function WizardProvider({
     } catch {
       saved = EMPTY_DRAFT;
     }
-    if (initialType && !saved.typeKey) {
+    // An explicit ?type= (e.g. "Start this business" on /business/[slug]) wins over an older draft — except when resuming after sign-in.
+    if (initialType && (!saved.typeKey || (!resume && saved.typeKey !== initialType.key))) {
       saved = { ...saved, ideaMode: "type", typeKey: initialType.key, typeId: initialType.id, typeName: initialType.name, typeCategory: initialType.category };
     }
     if (saved.step === 8) saved = { ...saved, step: 7 }; // never resume mid-launch

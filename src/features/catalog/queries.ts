@@ -34,6 +34,7 @@ export type ProductCardData = {
 
 export type ProductFilters = {
   categoryId?: number;
+  subId?: number; // product_list.sub_id → sub_category.id
   ebVendorId?: number;
   search?: string;
   flag?: "trending" | "featured" | "spotlight" | "deals";
@@ -65,6 +66,7 @@ function where(f: ProductFilters): { sql: string; params: unknown[] } {
   const params: unknown[] = [];
   if (!f.includeHidden) w.push("p.status = 1", "(e.id IS NULL OR e.is_active = 1)");
   if (f.categoryId) (w.push("p.category_id = ?"), params.push(f.categoryId));
+  if (f.subId) (w.push("p.sub_id = ?"), params.push(f.subId));
   if (f.ebVendorId) (w.push("p.eb_vendor_id = ?"), params.push(f.ebVendorId));
   if (f.search) {
     w.push("(p.name LIKE ? OR p.tags LIKE ? OR p.headline LIKE ? OR c.name LIKE ? OR e.business_name LIKE ?)");
@@ -221,3 +223,75 @@ export const listBusinessModules = cache(async (): Promise<BusinessModule[]> => 
     "SELECT id, module_key, name, description, category, tags, is_featured FROM business_modules WHERE is_active = 1 ORDER BY display_order, id",
   );
 });
+
+/* ── Category page extras ─────────────────────────────────────────────────────────────── */
+
+export type Subcategory = { id: number; name: string; product_count: number };
+/** Legacy sub_category rows (primary_id = category_list.id) that have live products or are active. */
+export async function listSubcategories(categoryId: number): Promise<Subcategory[]> {
+  return query<Subcategory>(
+    `SELECT s.id, s.sc_name AS name,
+            (SELECT COUNT(*) FROM product_list p WHERE p.sub_id = s.id AND p.status = 1 AND p.delete_flag = 0) AS product_count
+     FROM sub_category s WHERE s.primary_id = ? AND s.status = 1 AND s.delete_flag = 0 ORDER BY s.sc_name LIMIT 30`,
+    [categoryId],
+  ).catch(() => [] as Subcategory[]);
+}
+
+/** Most-used product tags in a category — chips when the category has no sub-categories. */
+export async function topTagsInCategory(categoryId: number, limit = 12): Promise<string[]> {
+  const rows = await query<{ tags: string | null }>(
+    "SELECT tags FROM product_list WHERE category_id = ? AND status = 1 AND delete_flag = 0 AND tags IS NOT NULL AND tags <> '' LIMIT 400",
+    [categoryId],
+  );
+  const counts = new Map<string, number>();
+  for (const r of rows)
+    for (const raw of String(r.tags).split(",")) {
+      const t = raw.trim().toLowerCase();
+      if (t.length >= 3 && t.length <= 28) counts.set(t, (counts.get(t) ?? 0) + 1);
+    }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([t]) => t);
+}
+
+export type CategoryStats = { products: number; sellers: number; rating: number; minPrice: number; maxPrice: number; deals: number };
+export async function categoryStats(categoryId: number): Promise<CategoryStats> {
+  const r = await one<{ products: number; sellers: number; rating: number | null; min_price: number | null; max_price: number | null; deals: number }>(
+    `SELECT COUNT(*) AS products, COUNT(DISTINCT COALESCE(p.eb_vendor_id, -p.vendor_id)) AS sellers,
+            AVG(NULLIF(CAST(p.rating AS DECIMAL(3,1)), 0)) AS rating,
+            MIN(${PRICE}) AS min_price, MAX(${PRICE}) AS max_price,
+            SUM(${REG} > ${PRICE}) AS deals
+     FROM product_list p WHERE p.category_id = ? AND p.status = 1 AND p.delete_flag = 0`,
+    [categoryId],
+  );
+  return {
+    products: Number(r?.products ?? 0),
+    sellers: Number(r?.sellers ?? 0),
+    rating: Number(r?.rating ?? 0),
+    minPrice: Math.floor(Number(r?.min_price ?? 0)),
+    maxPrice: Math.ceil(Number(r?.max_price ?? 0)),
+    deals: Number(r?.deals ?? 0),
+  };
+}
+
+export type CategorySeller = { id: number; name: string; city: string | null; logo: string | null; slug: string | null; products: number; rating: number; banner: string };
+/** Entrepreneurs with the most live products in a category (their storefront links where published). */
+export async function topSellersInCategory(categoryId: number, limit = 8): Promise<CategorySeller[]> {
+  const rows = await query<{ id: number; name: string; city: string | null; logo: string | null; slug: string | null; products: number; rating: number | null; banner: string | null }>(
+    `SELECT e.id, e.business_name AS name, e.business_city AS city, e.profile_image AS logo,
+            (SELECT w.subdomain FROM user_websites w WHERE w.user_id = e.id AND w.is_published = 1 ORDER BY w.id LIMIT 1) AS slug,
+            COUNT(p.id) AS products, AVG(NULLIF(CAST(p.rating AS DECIMAL(3,1)), 0)) AS rating,
+            (SELECT p2.image_path FROM product_list p2 WHERE p2.eb_vendor_id = e.id AND p2.category_id = ? AND p2.status = 1 AND p2.delete_flag = 0 ORDER BY p2.total_views DESC LIMIT 1) AS banner
+     FROM product_list p JOIN eb_vendor_list e ON e.id = p.eb_vendor_id AND e.is_active = 1
+     WHERE p.category_id = ? AND p.status = 1 AND p.delete_flag = 0
+     GROUP BY e.id, e.business_name, e.business_city, e.profile_image
+     ORDER BY products DESC, rating DESC LIMIT ?`,
+    [categoryId, categoryId, limit],
+  );
+  return rows.map((r) => ({
+    ...r,
+    name: r.name || "Sky seller",
+    logo: r.logo ? resolveImage(r.logo) : null,
+    banner: resolveImage(r.banner),
+    products: Number(r.products),
+    rating: Number(r.rating ?? 0),
+  }));
+}

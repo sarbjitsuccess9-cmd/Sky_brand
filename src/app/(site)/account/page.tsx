@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ChevronRight, Package, ShoppingBag, Truck, Wallet } from "lucide-react";
-import { getSession, requireRole } from "@/lib/session";
+import { requireRole } from "@/lib/session";
 import { customerOrderStats, listCustomerOrders } from "@/features/orders/queries";
 import { statusLabel, statusTone } from "@/features/orders/status";
 import { Badge, EmptyState, Img } from "@/components/ui/Bits";
@@ -13,9 +12,6 @@ import { media } from "@/lib/media";
 export const metadata: Metadata = { title: "My orders" };
 
 export default async function AccountPage() {
-  const s = await getSession();
-  if (s?.role === "entrepreneur") redirect("/engine");
-  if (s?.role === "admin") redirect("/admin");
   const session = await requireRole("customer", "/account");
   const [orders, stats] = await Promise.all([listCustomerOrders(session.uid), customerOrderStats(session.uid)]);
   const first = session.name.split(" ")[0];

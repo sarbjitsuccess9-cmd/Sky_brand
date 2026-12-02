@@ -12,6 +12,7 @@ import { createEntrepreneur, findEntrepreneurByEmail } from "@/features/accounts
 import { DEFAULT_SECTIONS, type StorefrontSettings } from "@/features/storefront/types";
 import { COUNTRIES, DOCS, PLATFORMS, pickTemplate } from "./data";
 import { moduleImage } from "./images";
+import { businessTypeForWizard } from "@/features/business/queries";
 import { buildLogoSvg, normaliseStyle } from "./logo";
 import type { LogoStyle, SubmitResult, WizardDraft } from "./types";
 
@@ -68,7 +69,7 @@ const asset = z
 
 const draftSchema = z.object({
   ideaName: z.string().trim().max(120),
-  typeKey: z.string().trim().max(50).nullable(),
+  typeKey: z.string().trim().max(80).nullable(),
   brandName: z.string().trim().min(2, "Give your brand a name (at least 2 letters).").max(80),
   logoUrl: asset,
   country: z.string().length(2),
@@ -136,13 +137,15 @@ export async function submitWizardAction(input: WizardDraft, password: string): 
   const platforms = d.platforms.filter((p) => PLATFORMS.some((x) => x.key === p));
   if (!platforms.length) return { ok: false, error: "Pick at least one way your business works.", step: 4 };
 
-  const mod = d.typeKey
-    ? await one<{ id: number; module_key: string; name: string; category: string | null }>(
-        "SELECT id, module_key, name, category FROM business_modules WHERE module_key = ? AND is_active = 1 LIMIT 1",
-        [d.typeKey],
-      )
-    : null;
-  if (!mod && !d.ideaName) return { ok: false, error: "Name your idea or pick a business type.", step: 1 };
+  // typeKey is a sky_business_types.slug (directory) or a legacy business_modules.module_key.
+  const findModule = (key: string) =>
+    one<{ id: number; module_key: string; name: string; category: string | null }>(
+      "SELECT id, module_key, name, category FROM business_modules WHERE module_key = ? AND is_active = 1 LIMIT 1",
+      [key],
+    );
+  const skyType = d.typeKey ? await businessTypeForWizard(d.typeKey) : null;
+  const mod = skyType ? (skyType.moduleKey ? await findModule(skyType.moduleKey) : null) : d.typeKey ? await findModule(d.typeKey) : null;
+  if (!mod && !skyType && !d.ideaName) return { ok: false, error: "Name your idea or pick a business type.", step: 1 };
 
   const price = money(d.productPrice);
   const mrp = Math.max(money(d.productMrp), price);
@@ -172,11 +175,13 @@ export async function submitWizardAction(input: WizardDraft, password: string): 
   }
 
   const legal = LEGAL.includes(d.legal) ? d.legal : null;
-  const idea = d.ideaName || mod?.name || "";
-  const typeCategory = mod?.category ?? null;
+  const typeName = skyType?.name ?? mod?.name ?? "";
+  const typeSlug = skyType?.slug ?? mod?.module_key ?? null;
+  const idea = d.ideaName || typeName;
+  const typeCategory = skyType?.legacyCategory ?? mod?.category ?? null;
   const brand = d.brandName;
-  const templateSlug = pickTemplate(mod?.module_key ?? null, typeCategory, platforms, category?.name ?? d.newCategory);
-  const heroImage = d.productImage ?? moduleImage(mod?.module_key, typeCategory);
+  const templateSlug = skyType?.template ?? pickTemplate(mod?.module_key ?? null, typeCategory, platforms, category?.name ?? d.newCategory);
+  const heroImage = d.productImage ?? skyType?.image ?? moduleImage(mod?.module_key, typeCategory);
   const docs = d.docs as Record<string, { mode: "have" | "help" | "skip"; number: string; file: string | null }>;
   const gst = docs.gst?.mode === "have" ? docs.gst.number.toUpperCase().replace(/\s/g, "").slice(0, 15) || null : null;
   const pan = docs.pan?.mode === "have" ? docs.pan.number.toUpperCase().replace(/\s/g, "").slice(0, 10) || null : null;
@@ -215,11 +220,11 @@ export async function submitWizardAction(input: WizardDraft, password: string): 
          WHERE id = ?`,
         [
           brand,
-          mod?.module_key ?? "custom_idea",
-          (d.ideaName || mod?.name || "").slice(0, 100),
+          (mod?.module_key ?? skyType?.slug ?? "custom_idea").slice(0, 100),
+          (d.ideaName || typeName).slice(0, 100),
           d.description || null,
           legal,
-          JSON.stringify({ idea, platforms, typeKey: mod?.module_key ?? null, source: "wizard", launchedAt: new Date().toISOString() }),
+          JSON.stringify({ idea, platforms, typeKey: typeSlug, businessType: skyType?.slug ?? null, source: "wizard", launchedAt: new Date().toISOString() }),
           typeCategory,
           d.city || null,
           d.state,
@@ -258,7 +263,7 @@ export async function submitWizardAction(input: WizardDraft, password: string): 
         }
         const image = d.productImage ?? heroImage;
         const stock = Math.max(0, Math.round(money(d.productStock))) || 25;
-        const tags = [brand, mod?.name, category?.name ?? d.newCategory, ...platforms].filter(Boolean).join(",").toLowerCase().slice(0, 250);
+        const tags = [brand, typeName, category?.name ?? d.newCategory, ...platforms].filter(Boolean).join(",").toLowerCase().slice(0, 250);
         const desc = d.description || `${d.productName} by ${brand}. Packed with care and shipped with tracking. Easy returns within 7 days.`;
         const p = await exec(
           `INSERT INTO product_list (vendor_id, eb_vendor_id, category_id, name, headline, sku, pack_name, pack_info, description, tags, key_text,
@@ -310,10 +315,10 @@ export async function submitWizardAction(input: WizardDraft, password: string): 
       const settings: StorefrontSettings = {
         template: templateSlug,
         tagline: `made with care in ${d.city || d.state}.`.toLowerCase(),
-        headline: firstSentence(d.description) || (d.ideaName ? d.ideaName.replace(/\.?$/, ".") : `${mod?.name ?? "Something new"}, by ${brand}.`),
+        headline: firstSentence(d.description) || (d.ideaName ? d.ideaName.replace(/\.?$/, ".") : `${typeName || "Something new"}, by ${brand}.`),
         intro:
           d.description ||
-          `${brand} is a new ${mod?.name?.toLowerCase() ?? "business"} on Sky Brand${d.city ? ` from ${d.city}` : ""}. Every order is tracked, packed with care and backed by easy returns.`,
+          `${brand} is a new ${typeName.toLowerCase() || "business"} on Sky Brand${d.city ? ` from ${d.city}` : ""}. Every order is tracked, packed with care and backed by easy returns.`,
         heroImage,
         announcement: b2b ? "Wholesale enquiries welcome · GST invoice · Pan-India freight" : "Free delivery over ₹999 · Easy 7-day returns",
         sections: DEFAULT_SECTIONS,

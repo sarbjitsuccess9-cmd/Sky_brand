@@ -21,6 +21,7 @@ import {
   Settings,
   ShoppingCart,
   Tags,
+  UserRoundCheck,
   Users,
   X,
 } from "lucide-react";
@@ -47,6 +48,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: "/admin/documents", label: "Documents", icon: FileCheck2, badge: "docs" },
       { href: "/admin/meetings", label: "Meetings", icon: CalendarClock, badge: "meetings" },
       { href: "/admin/messages", label: "Messages", icon: MessageSquare, badge: "messages" },
+      { href: "/admin/experts", label: "Experts", icon: UserRoundCheck },
     ],
   },
   {

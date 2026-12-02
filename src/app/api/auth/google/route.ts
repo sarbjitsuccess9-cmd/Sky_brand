@@ -2,13 +2,16 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { env, googleEnabled } from "@/lib/env";
+import { homeFor, parseRole } from "@/features/auth/userTypes";
 
 // Step 1 of Google sign-in: send the browser to Google's consent screen.
-//   /api/auth/google?as=business&next=/start?resume=1
+//   /api/auth/google?as=<customer|entrepreneur|vendor|retailer|network|franchise>&next=/path
+//   (the old values as=business / as=shop still work)
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const as = url.searchParams.get("as") === "business" ? "business" : "shop";
-  const next = url.searchParams.get("next") || (as === "business" ? "/engine" : "/account");
+  const as = parseRole(url.searchParams.get("as"));
+  const rawNext = url.searchParams.get("next") || homeFor(as);
+  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : homeFor(as);
   if (!googleEnabled()) {
     return NextResponse.redirect(new URL(`/login?as=${as}&error=google_not_configured`, env.appUrl));
   }

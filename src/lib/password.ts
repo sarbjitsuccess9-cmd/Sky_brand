@@ -1,21 +1,30 @@
 import "server-only";
 import bcrypt from "bcryptjs";
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 
+/** bcrypt with PHP's "$2y$" prefix, so PHP password_verify() accepts hashes written by this app too. */
 export async function hashPassword(plain: string): Promise<string> {
-  return bcrypt.hash(plain, 10);
+  return (await bcrypt.hash(plain, 10)).replace(/^\$2[ab]\$/, () => "$2y$");
 }
+
+// Set LEGACY_PASSWORD_UPGRADE=0 while PHP pages still compare md5() themselves, so signing in here
+// never changes a legacy hash the PHP login depends on.
+const upgradeLegacy = () => process.env.LEGACY_PASSWORD_UPGRADE !== "0";
 
 /**
  * Checks a password against a stored hash.
- * Accepts bcrypt (new app) and 32-char MD5 (legacy PHP rows). `needsRehash` = upgrade the row to bcrypt.
+ * Accepts bcrypt — $2a$/$2b$ from this app and $2y$ from PHP password_hash() — plus legacy unsalted
+ * MD5 (32 hex) and SHA-1 (40 hex) rows from the PHP system. `needsRehash` = upgrade the row to bcrypt.
  */
 export async function verifyPassword(plain: string, stored: string | null | undefined) {
   if (!stored) return { ok: false, needsRehash: false };
   if (stored.startsWith("$2")) return { ok: await bcrypt.compare(plain, stored), needsRehash: false };
-  if (/^[a-f0-9]{32}$/i.test(stored)) {
-    const ok = createHash("md5").update(plain).digest("hex") === stored.toLowerCase();
-    return { ok, needsRehash: ok };
+  const legacy = /^[a-f0-9]{32}$/i.test(stored) ? "md5" : /^[a-f0-9]{40}$/i.test(stored) ? "sha1" : null;
+  if (legacy) {
+    const a = Buffer.from(createHash(legacy).update(plain).digest("hex"));
+    const b = Buffer.from(stored.toLowerCase());
+    const ok = a.length === b.length && timingSafeEqual(a, b);
+    return { ok, needsRehash: ok && upgradeLegacy() };
   }
   return { ok: false, needsRehash: false };
 }

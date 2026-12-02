@@ -134,6 +134,46 @@ export const CATEGORY_LABELS: Record<string, string> = {
   marketing: "Marketing",
 };
 
+/** Directory sectors (sky_business_sectors) → legacy wizard category + best storefront template. Mirrors seed 062. */
+export const SECTOR_META: Record<string, { legacy: string; template: string; label: string }> = {
+  "retail-ecommerce": { legacy: "retail", template: "aurora", label: "Retail & E-commerce" },
+  "b2b-wholesale": { legacy: "trading", template: "ledger", label: "B2B Trade & Wholesale" },
+  "manufacturing": { legacy: "production", template: "forge", label: "Manufacturing & Industry" },
+  "import-export": { legacy: "trading", template: "ledger", label: "Import & Export" },
+  "food-restaurants": { legacy: "hospitality", template: "saffron", label: "Food, Cafés & Restaurants" },
+  "food-processing": { legacy: "production", template: "verde", label: "Food Processing & FMCG" },
+  "pharmacy-healthcare": { legacy: "health", template: "apothecary", label: "Pharmacy & Healthcare" },
+  "beauty-wellness": { legacy: "health", template: "verde", label: "Beauty, Salon & Wellness" },
+  "fitness-sports": { legacy: "health", template: "volt", label: "Fitness & Sports" },
+  "ev-mobility": { legacy: "technology", template: "volt", label: "EV & Mobility" },
+  "automobile": { legacy: "services", template: "volt", label: "Automobile Sales & Service" },
+  "real-estate": { legacy: "property", template: "midnight", label: "Real Estate & Property" },
+  "construction": { legacy: "property", template: "forge", label: "Construction & Interiors" },
+  "green-energy": { legacy: "agriculture", template: "verde", label: "Green Energy & Solar" },
+  "servers-hosting": { legacy: "technology", template: "cloudline", label: "Servers, Hosting & Cloud" },
+  "cybersecurity": { legacy: "technology", template: "cloudline", label: "Cybersecurity & IT Infrastructure" },
+  "software-apps": { legacy: "technology", template: "cloudline", label: "Software, SaaS & Apps" },
+  "electronics": { legacy: "retail", template: "volt", label: "Electronics, Gadgets & Repair" },
+  "finance-billing": { legacy: "services", template: "counsel", label: "Billing, Accounting & Payments" },
+  "tax-legal": { legacy: "services", template: "counsel", label: "Tax, GST, Legal & CA Practice" },
+  "insurance-finance": { legacy: "services", template: "counsel", label: "Insurance, Loans & Investments" },
+  "education": { legacy: "education", template: "counsel", label: "Education, Coaching & Training" },
+  "fashion": { legacy: "retail", template: "atelier", label: "Fashion, Apparel & Textiles" },
+  "jewellery-luxury": { legacy: "retail", template: "midnight", label: "Jewellery, Watches & Luxury" },
+  "home-living": { legacy: "retail", template: "atelier", label: "Home, Furniture & Décor" },
+  "home-services": { legacy: "services", template: "counsel", label: "Home Services & Repairs" },
+  "logistics": { legacy: "logistics", template: "ledger", label: "Logistics, Courier & Warehousing" },
+  "agriculture": { legacy: "agriculture", template: "verde", label: "Agriculture, Dairy & Agri-tech" },
+  "hospitality-travel": { legacy: "hospitality", template: "midnight", label: "Hotels, Travel & Tourism" },
+  "events-media": { legacy: "creative", template: "midnight", label: "Events, Media & Entertainment" },
+  "creative-design": { legacy: "creative", template: "atelier", label: "Creative, Design & Printing" },
+  "marketing": { legacy: "marketing", template: "volt", label: "Marketing, Ads & Influencers" },
+  "professional-services": { legacy: "services", template: "counsel", label: "Consulting & Professional Services" },
+  "franchise-distribution": { legacy: "trading", template: "bazaar", label: "Franchise, Distribution & Network" },
+  "social-enterprise": { legacy: "services", template: "verde", label: "Social Enterprise & NGOs" },
+  "pets-animals": { legacy: "services", template: "verde", label: "Pets & Animal Care" },
+};
+
 export const DOCS = [
   { key: "gst", label: "GST", code: "GST", placeholder: "27AABCH1234M1Z5", blurb: "Needed for inter-state online selling." },
   { key: "pan", label: "PAN", code: null, placeholder: "AABCH1234M", blurb: "Your business or personal PAN." },
@@ -142,7 +182,8 @@ export const DOCS = [
 export type DocKey = (typeof DOCS)[number]["key"];
 
 /** Phrases the founder can tap to build their description. */
-export function suggestionChips(typeCategory: string | null, platforms: string[]): string[] {
+export function suggestionChips(rawCategory: string | null, platforms: string[]): string[] {
+  const typeCategory = rawCategory ? (SECTOR_META[rawCategory]?.legacy ?? rawCategory) : null;
   const base = ["Made in India", "Delivered across India", "Custom orders welcome", "Eco-friendly packaging", "Same-day delivery in my city"];
   const byCat: Record<string, string[]> = {
     retail: ["Handpicked products at honest prices", "Gift-ready packaging", "Easy 7-day returns"],
@@ -164,8 +205,15 @@ export function suggestionChips(typeCategory: string | null, platforms: string[]
 }
 
 /** Picks the storefront design that best fits the business. Matches website_templates.slug. */
-export function pickTemplate(typeKey: string | null, typeCategory: string | null, platforms: string[], productCategory?: string | null): string {
+export function pickTemplate(typeKey: string | null, rawCategory: string | null, platforms: string[], productCategory?: string | null): string {
+  if (rawCategory && SECTOR_META[rawCategory]) return SECTOR_META[rawCategory]!.template;
+  const typeCategory = rawCategory;
   const k = `${typeKey ?? ""} ${typeCategory ?? ""} ${productCategory ?? ""}`.toLowerCase();
+  if (/restaurant|cafe|bakery|food_truck|catering|cloud_kitchen/.test(k)) return "saffron";
+  if (/pharma|chemist|diagnostic|clinic/.test(k)) return "apothecary";
+  if (/hosting|server|cloud|saas|cyber/.test(k)) return "cloudline";
+  if (/consult|ca_firm|legal|tax|coaching|insurance/.test(k)) return "counsel";
+  if (/manufactur|fabricat|industrial|oem/.test(k)) return "forge";
   if (/fashion|jewel|beauty|furniture|interior|art_craft|optical|home|decor/.test(k)) return "atelier";
   if (/health|yoga|nutrition|organic|dairy|agri|nursery|bakery|grocery|food|wellness|dental|physio|pharma|beauty_salon/.test(k)) return "verde";
   if (/automobile|ev_|electronic|mobile|technology|it_|cloud|ai_|saas|app_|web_|cyber|blockchain|solar|mobility|sports/.test(k)) return "volt";

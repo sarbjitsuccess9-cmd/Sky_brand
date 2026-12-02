@@ -3,6 +3,7 @@ import { cache } from "react";
 import { one, query } from "@/lib/db";
 import { parseSettings, type StorefrontSettings } from "./types";
 import { themeFor, type StoreTheme } from "./theme";
+import { resolveImage } from "@/lib/media";
 
 // Storefront reads. Tables: user_websites, website_templates, eb_vendor_list, product_list, product_image, product_reviews.
 
@@ -139,4 +140,82 @@ export async function getStoreStats(ownerId: number): Promise<{ products: number
     [ownerId, ownerId, ownerId],
   );
   return { products: Number(r?.products ?? 0), orders: Number(r?.orders ?? 0), rating: Number(r?.rating ?? 0) };
+}
+
+export type LiveStore = {
+  slug: string;
+  name: string;
+  city: string | null;
+  state: string | null;
+  category: string | null;
+  logo: string | null;
+  heroImage: string;
+  headline: string;
+  tagline: string;
+  template: string;
+  products: number;
+  orders: number;
+  rating: number;
+  featured: boolean;
+  since: string | null;
+};
+
+type LiveRow = {
+  subdomain: string;
+  title: string | null;
+  settings: string | null;
+  template_slug: string | null;
+  business_name: string | null;
+  business_city: string | null;
+  business_state: string | null;
+  business_category: string | null;
+  business_description: string | null;
+  profile_image: string | null;
+  is_featured: number;
+  registration_date: string | null;
+  products: number;
+  orders: number;
+  rating: number | null;
+};
+
+/** Every published, active storefront — /stores directory, business-type pages ("live stores on this design"). */
+export async function listLiveStores(f: { template?: string; city?: string; q?: string; limit?: number } = {}): Promise<LiveStore[]> {
+  const rows = await query<LiveRow>(
+    `SELECT w.subdomain, w.title, w.settings, t.slug AS template_slug, e.business_name, e.business_city, e.business_state, e.business_category,
+            e.business_description, e.profile_image, e.is_featured, e.registration_date,
+            (SELECT COUNT(*) FROM product_list p WHERE p.eb_vendor_id = e.id AND p.status = 1 AND p.delete_flag = 0) AS products,
+            (SELECT COUNT(*) FROM order_list o WHERE o.source_user_id = e.id) AS orders,
+            (SELECT AVG(r.rating) FROM product_reviews r JOIN product_list p ON p.id = r.product_id WHERE p.eb_vendor_id = e.id AND r.status = 1) AS rating
+     FROM user_websites w
+     JOIN eb_vendor_list e ON e.id = w.user_id AND e.is_active = 1
+     LEFT JOIN website_templates t ON t.id = w.template_id
+     WHERE w.is_published = 1
+       AND (? = '' OR e.business_city = ?)
+       AND (? = '' OR e.business_name LIKE ? OR e.business_description LIKE ? OR e.business_category LIKE ? OR w.title LIKE ?)
+     ORDER BY e.is_featured DESC, orders DESC, w.id DESC
+     LIMIT 300`,
+    [f.city ?? "", f.city ?? "", f.q ?? "", `%${f.q ?? ""}%`, `%${f.q ?? ""}%`, `%${f.q ?? ""}%`, `%${f.q ?? ""}%`],
+  );
+  const stores = rows.map((r) => {
+    const s = parseSettings(r.settings, { headline: r.business_name ?? r.title ?? "", intro: r.business_description ?? "" });
+    return {
+      slug: r.subdomain,
+      name: r.business_name ?? r.title ?? r.subdomain,
+      city: r.business_city,
+      state: r.business_state,
+      category: r.business_category,
+      logo: r.profile_image ? resolveImage(r.profile_image) : null,
+      heroImage: resolveImage(s.heroImage),
+      headline: s.headline,
+      tagline: s.tagline,
+      template: s.template || r.template_slug || "aurora",
+      products: Number(r.products),
+      orders: Number(r.orders),
+      rating: Number(r.rating ?? 0),
+      featured: r.is_featured === 1,
+      since: r.registration_date,
+    } satisfies LiveStore;
+  });
+  const filtered = f.template ? stores.filter((s) => s.template === f.template) : stores;
+  return filtered.slice(0, f.limit ?? 300);
 }

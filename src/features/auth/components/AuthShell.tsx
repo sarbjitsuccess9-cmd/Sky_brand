@@ -15,7 +15,7 @@ export function AuthShell({ title, subtitle, image, children }: { title: string;
               Shop it. Learn it. <span className="font-serif font-normal italic text-gradient">Build it.</span>
             </h2>
             <ul className="mt-6 space-y-2.5 text-[15px] text-white/80">
-              {["Orders, wishlist and returns in one place", "Your Business Engine and storefront on the same login", "3 months free on the Entrepreneur plan"].map((t) => (
+              {["Shoppers, founders, sellers, network partners and franchise owners", "Your password is stored encrypted — never in plain text", "Sign in with Google in one tap"].map((t) => (
                 <li key={t} className="flex items-center gap-2.5">
                   <CheckCircle2 className="size-5 text-glow" /> {t}
                 </li>

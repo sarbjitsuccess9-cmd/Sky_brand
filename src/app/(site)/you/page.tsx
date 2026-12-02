@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, MessageCircle, Phone, Video } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Img, SectionHeading } from "@/components/ui/Bits";
 import { Marquee, Reveal } from "@/components/motion/Motion";
 import { media } from "@/lib/media";
@@ -16,6 +16,7 @@ import { PersonaWall } from "@/features/home/you/PersonaWall";
 import { BusinessExplorer } from "@/features/home/you/BusinessExplorer";
 import { PlansGrid } from "@/features/home/you/PlansGrid";
 import { StorefrontFeed } from "@/features/home/you/StorefrontFeed";
+import { ExpertsShowcase } from "@/features/experts/components/ExpertsShowcase";
 
 export const metadata: Metadata = {
   title: "YOU · Business Engine",
@@ -37,7 +38,6 @@ export default async function YouPage() {
     getSetting("trial_plan", "growth"),
     getSettings(),
   ]);
-  const advisorPhotos = [media.people.advisor1, media.people.advisor2, media.people.advisor3];
 
   return (
     <div className="pb-16">
@@ -98,47 +98,8 @@ export default async function YouPage() {
           <StorefrontFeed stores={stores} />
         </Reveal>
 
-        {/* Advisor */}
-        <section className="wrap">
-          <div className="relative isolate overflow-hidden rounded-3xl bg-night p-7 text-white sm:p-10 lg:p-12">
-            <div className="absolute -right-20 -top-20 -z-10 size-96 rounded-full bg-brand/30 blur-[100px]" />
-            <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-              <div>
-                <p className="eyebrow text-glow">Humans, not tickets</p>
-                <h2 className="mt-2 font-display text-[32px] font-extrabold leading-[1.04] tracking-tight sm:text-[44px]">
-                  Stuck on a form? Talk to a person — <span className="font-serif font-normal italic text-gradient">today.</span>
-                </h2>
-                <p className="mt-3 max-w-lg text-[15px] text-white/70">
-                  Every business gets an advisor for launch, compliance and growth. Book a call or video, or just text — whatever fits around your day.
-                </p>
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <Link href="/start" className="inline-flex h-12 items-center gap-2 rounded-full bg-brand px-6 text-sm font-semibold shadow-glow transition hover:bg-brand-600">
-                    <Video className="size-4" /> Book a free call
-                  </Link>
-                  <span className="inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-5 text-sm">
-                    <Phone className="size-4 text-glow" /> {settings.support_phone}
-                  </span>
-                  <span className="inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-5 text-sm">
-                    <MessageCircle className="size-4 text-glow" /> WhatsApp {settings.support_whatsapp}
-                  </span>
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                {advisors.map((a, k) => (
-                  <div key={a.id} className="group overflow-hidden rounded-2xl bg-white/5 ring-1 ring-white/10">
-                    <div className="aspect-[4/5] overflow-hidden">
-                      <Img src={advisorPhotos[k] ?? media.people.advisor1} alt={a.name} className="size-full transition-transform duration-700 group-hover:scale-110" />
-                    </div>
-                    <div className="p-3">
-                      <p className="truncate text-[13px] font-semibold">{a.name}</p>
-                      <p className="line-clamp-2 text-[11px] text-white/55">{a.specialization}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* Experts — real people, every speciality */}
+        <ExpertsShowcase />
 
         {/* Tutorials */}
         <Reveal as="section" className="wrap">

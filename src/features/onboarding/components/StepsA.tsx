@@ -13,7 +13,17 @@ import { CATEGORY_LABELS, COUNTRIES } from "../data";
 import { moduleImage } from "../images";
 import { LOGO_FONTS, LOGO_PALETTES, LOGO_SHAPES, logoDataUri } from "../logo";
 
-export type ModuleLite = { id: number; key: string; name: string; description: string | null; category: string | null; featured: boolean };
+export type ModuleLite = {
+  id: number;
+  key: string; // sky_business_types.slug (or a legacy business_modules.module_key)
+  name: string;
+  description: string | null;
+  category: string | null; // sector slug
+  featured: boolean;
+  image?: string | null;
+  categoryLabel?: string | null;
+  mode?: string | null;
+};
 
 /* ── 0 · Intro ─────────────────────────────────────────────────────────────────────────── */
 const SCRIPT = [
@@ -166,10 +176,15 @@ export function StepIdea({ modules }: { modules: ModuleLite[] }) {
   const mode = draft.ideaMode ?? "type";
 
   const cats = useMemo(() => Array.from(new Set(modules.map((m) => m.category).filter(Boolean))) as string[], [modules]);
+  const catLabel = useMemo(() => {
+    const map: Record<string, string> = { ...CATEGORY_LABELS };
+    for (const m of modules) if (m.category && m.categoryLabel) map[m.category] = m.categoryLabel;
+    return map;
+  }, [modules]);
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     const filtered = modules.filter(
-      (m) => (cat === "all" || m.category === cat) && (!s || `${m.name} ${m.description ?? ""} ${m.key}`.toLowerCase().includes(s)),
+      (m) => (cat === "all" || m.category === cat) && (!s || `${m.name} ${m.description ?? ""} ${m.key} ${m.categoryLabel ?? ""}`.toLowerCase().includes(s)),
     );
     return filtered.sort((a, b) => Number(b.featured) - Number(a.featured));
   }, [modules, q, cat]);
@@ -182,7 +197,7 @@ export function StepIdea({ modules }: { modules: ModuleLite[] }) {
 
   return (
     <div>
-      <StepHeader step={1} label="Your idea" title="What do you want to" accent="build?" subtitle="Name the idea that's been on your mind — or pick from 100+ proven business types. Both work." image={media.wizard.idea} />
+      <StepHeader step={1} label="Your idea" title="What do you want to" accent="build?" subtitle="Name the idea that's been on your mind — or pick from 300+ proven business types, online to offline. Both work." image={media.wizard.idea} />
 
       <div className="grid gap-3 sm:grid-cols-2">
         {(
@@ -249,7 +264,7 @@ export function StepIdea({ modules }: { modules: ModuleLite[] }) {
               onClick={() => setCat(c)}
               className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition", cat === c ? "bg-ink text-white" : "bg-white text-muted ring-1 ring-line hover:text-ink")}
             >
-              {c === "all" ? "All types" : (CATEGORY_LABELS[c] ?? c)}
+              {c === "all" ? "All types" : (catLabel[c] ?? c)}
             </button>
           ))}
         </div>
@@ -260,10 +275,10 @@ export function StepIdea({ modules }: { modules: ModuleLite[] }) {
               compact
               selected={draft.typeKey === m.key}
               onClick={() => pick(m)}
-              image={moduleImage(m.key, m.category)}
+              image={m.image ?? moduleImage(m.key, m.category)}
               title={m.name}
               body={m.description?.replace(/^Module for /, "") ?? undefined}
-              badge={m.featured ? "Popular" : (CATEGORY_LABELS[m.category ?? ""] ?? undefined)}
+              badge={m.featured ? "Popular" : (catLabel[m.category ?? ""] ?? undefined)}
             />
           ))}
         </div>
