@@ -1,6 +1,8 @@
 "use server";
 
+import { z } from "zod";
 import { exec, one } from "@/lib/db";
+import { allow, clientIp } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
 import { parseSettings } from "./types";
 
@@ -17,4 +19,38 @@ export async function changeDesignAction(slug: string, templateSlug: string): Pr
   delete settings.accent; // an accent picked for the old design rarely suits the new one
   await exec("UPDATE user_websites SET template_id = ?, settings = ?, updated_at = NOW() WHERE id = ?", [t.id, JSON.stringify(settings), w.id]);
   return { ok: true, name: t.name };
+}
+
+const ENQUIRY_KINDS = ["booking", "table", "prescription", "quote", "demo", "general"] as const;
+const enquirySchema = z.object({
+  slug: z.string().trim().min(1).max(100),
+  kind: z.enum(ENQUIRY_KINDS),
+  name: z.string().trim().min(2, "Tell us your name.").max(120),
+  phone: z.string().trim().regex(/^[0-9+\s-]{8,15}$/, "Enter a valid phone number."),
+  email: z.union([z.literal(""), z.string().trim().email("Enter a valid email.").max(150)]),
+  preferredAt: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/, "Pick a valid date.")]),
+  quantity: z.string().trim().max(60),
+  message: z.string().trim().max(2000),
+});
+
+export type EnquiryResult = { ok: true } | { ok: false; error: string };
+
+/** Visitor sends a booking / table reservation / prescription / bulk quote / demo request from a storefront. */
+export async function sendStoreEnquiryAction(input: z.input<typeof enquirySchema>): Promise<EnquiryResult> {
+  const parsed = enquirySchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
+  const d = parsed.data;
+  const ip = await clientIp();
+  if (!allow(`enquiry:${ip}`, 10, 60 * 60 * 1000)) return { ok: false, error: "Too many requests from this network — please try again in an hour." };
+  const w = await one<{ id: number; user_id: number }>(
+    "SELECT w.id, w.user_id FROM user_websites w JOIN eb_vendor_list e ON e.id = w.user_id WHERE w.subdomain = ? AND w.is_published = 1 AND e.is_active = 1 LIMIT 1",
+    [d.slug],
+  );
+  if (!w) return { ok: false, error: "This store isn't taking requests right now." };
+  const when = d.preferredAt ? (d.preferredAt.includes("T") ? `${d.preferredAt.replace("T", " ")}:00` : `${d.preferredAt} 10:00:00`) : null;
+  await exec(
+    "INSERT INTO sky_store_enquiries (website_id, owner_id, kind, name, phone, email, preferred_at, quantity, message, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [w.id, w.user_id, d.kind, d.name, d.phone, d.email || null, when, d.quantity || null, d.message || null, ip],
+  );
+  return { ok: true };
 }

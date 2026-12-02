@@ -7,8 +7,12 @@ export type TemplateConfig = {
   accent: string;
   soft: string;
   font: "sans" | "display" | "serif";
-  hero: "split" | "full" | "editorial" | "banner";
+  hero: "split" | "full" | "editorial" | "banner" | "catalogue" | "industrial" | "menu" | "services" | "tech" | "pharmacy";
   radius: "none" | "sm" | "md" | "lg" | "xl";
+  /** How the products section renders: cards, a price/MOQ table, a restaurant menu, service packages or pricing plans. */
+  layout?: "grid" | "table" | "menu" | "services" | "plans";
+  /** Which enquiry form the contact section shows (saved to sky_store_enquiries). */
+  enquiry?: "quote" | "table" | "booking" | "demo" | "prescription";
 };
 
 export type StoreTheme = TemplateConfig & {
@@ -28,7 +32,22 @@ export const TEMPLATE_DEFAULTS: Record<string, TemplateConfig> = {
   atelier: { bg: "#efebe4", ink: "#1b1712", accent: "#1b1712", soft: "#e4ded3", font: "serif", hero: "editorial", radius: "none" },
   verde: { bg: "#f3f8f6", ink: "#0f2a22", accent: "#11a27a", soft: "#e2f1ec", font: "sans", hero: "split", radius: "xl" },
   volt: { bg: "#05070d", ink: "#ffffff", accent: "#22d3ee", soft: "#0d1424", font: "display", hero: "full", radius: "sm" },
-  bazaar: { bg: "#ffffff", ink: "#111827", accent: "#f59e0b", soft: "#fff7e6", font: "sans", hero: "banner", radius: "md" },
+  bazaar: { bg: "#ffffff", ink: "#111827", accent: "#f59e0b", soft: "#fff7e6", font: "sans", hero: "banner", radius: "md", enquiry: "quote" },
+  ledger: { bg: "#f6f7f9", ink: "#0f172a", accent: "#0f766e", soft: "#e7eef0", font: "sans", hero: "catalogue", radius: "sm", layout: "table", enquiry: "quote" },
+  forge: { bg: "#0e0f11", ink: "#f2f2f0", accent: "#f97316", soft: "#1a1c20", font: "display", hero: "industrial", radius: "none", layout: "table", enquiry: "quote" },
+  saffron: { bg: "#fbf6ee", ink: "#2a1a10", accent: "#c2410c", soft: "#f3e8d8", font: "serif", hero: "menu", radius: "lg", layout: "menu", enquiry: "table" },
+  counsel: { bg: "#ffffff", ink: "#111827", accent: "#4f46e5", soft: "#eef0ff", font: "sans", hero: "services", radius: "xl", layout: "services", enquiry: "booking" },
+  cloudline: { bg: "#060b18", ink: "#e8eefc", accent: "#38bdf8", soft: "#0d1630", font: "display", hero: "tech", radius: "md", layout: "plans", enquiry: "demo" },
+  apothecary: { bg: "#f4fbfb", ink: "#0b2b2e", accent: "#0d9488", soft: "#dff3f1", font: "sans", hero: "pharmacy", radius: "lg", layout: "grid", enquiry: "prescription" },
+};
+
+/** Words the storefront uses for its products section, per layout. */
+export const LAYOUT_COPY: Record<NonNullable<TemplateConfig["layout"]>, { nav: string; cta: string }> = {
+  grid: { nav: "Shop", cta: "Shop the collection" },
+  table: { nav: "Catalogue", cta: "Browse catalogue" },
+  menu: { nav: "Menu", cta: "See the menu" },
+  services: { nav: "Services", cta: "See services" },
+  plans: { nav: "Plans", cta: "Compare plans" },
 };
 
 function luminance(hex: string): number {
