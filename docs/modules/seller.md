@@ -58,3 +58,6 @@ because `vendor_list.shop_type_id` has a foreign key to it.
 ## Not wired yet
 - Shop checkout doesn't read `seller_shipping_rates` / `seller_product_regions` yet (the Seller Hub stores the rules; the shop still uses its flat delivery rule).
 - Buyers can't open returns from `/account` yet — sellers record them from the order page.
+
+## Growth half (ads, leads, growth, design studio, compliance)
+See [seller-growth.md](seller-growth.md). Staff handle CA requests and compliance documents in Admin → Seller desk (`/admin/seller-desk`).

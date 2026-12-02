@@ -71,6 +71,8 @@ export function SellerShell({ seller, notifications, unread, badges, aside, chil
   const setTheme = useCallback((next: boolean) => {
     setDark(next);
     document.getElementById("seller-root")?.classList.toggle("dark", next);
+    // Cookie lets the server render the right theme on the next load (no flash, no inline script).
+    document.cookie = `${THEME_KEY}=${next ? "dark" : "light"}; path=/seller; max-age=31536000; samesite=lax`;
     try {
       localStorage.setItem(THEME_KEY, next ? "dark" : "light");
     } catch {}

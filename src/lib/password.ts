@@ -7,9 +7,9 @@ export async function hashPassword(plain: string): Promise<string> {
   return (await bcrypt.hash(plain, 10)).replace(/^\$2[ab]\$/, () => "$2y$");
 }
 
-// Set LEGACY_PASSWORD_UPGRADE=0 while PHP pages still compare md5() themselves, so signing in here
-// never changes a legacy hash the PHP login depends on.
-const upgradeLegacy = () => process.env.LEGACY_PASSWORD_UPGRADE !== "0";
+// Off by default: the PHP app shares these tables and may still compare md5() itself, so signing in here must not
+// rewrite a legacy hash. Set LEGACY_PASSWORD_UPGRADE=1 once the PHP logins use password_verify().
+const upgradeLegacy = () => process.env.LEGACY_PASSWORD_UPGRADE === "1";
 
 /**
  * Checks a password against a stored hash.

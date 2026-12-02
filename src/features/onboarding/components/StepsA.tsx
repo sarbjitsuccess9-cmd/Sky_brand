@@ -60,7 +60,7 @@ export function StepIntro({ signedInName }: { signedInName?: string | null }) {
       <div className="wrap grid gap-10 py-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:py-20">
         <div>
           <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="eyebrow inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-glow ring-1 ring-white/15 backdrop-blur">
-            <span className="size-1.5 animate-pulse rounded-full bg-glow" /> Business Engine · 3 months free
+            <span className="size-1.5 animate-pulse rounded-full bg-glow" /> Business Engine · 2 months free
           </motion.p>
           <motion.h1
             initial={{ opacity: 0, y: 20 }}

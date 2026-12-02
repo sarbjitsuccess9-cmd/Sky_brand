@@ -49,7 +49,7 @@ const PURPOSES: Record<Tab, Card[]> = {
   ],
   students: [
     { title: "Learn business basics", sub: "Free tutorials", img: P.student, href: "/learn" },
-    { title: "Start small", sub: "Starter plan is free", img: media.wizard.idea, href: "/start" },
+    { title: "Start small", sub: "Spark from ₹1,299/month", img: media.wizard.idea, href: "/start" },
     { title: "Earn while studying", sub: "Affiliate program", img: B.affiliate, href: "/learn/affiliate-income" },
     { title: "Internships", sub: "Work with Sky founders", img: P.employee, href: "/partner" },
     { title: "Student essentials", sub: "Books, laptops, bags", img: media.product.backpack, href: "/shop/category/16-books-education" },

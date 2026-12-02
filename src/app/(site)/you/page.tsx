@@ -4,9 +4,9 @@ import { ArrowRight } from "lucide-react";
 import { Img, SectionHeading } from "@/components/ui/Bits";
 import { Marquee, Reveal } from "@/components/motion/Motion";
 import { media } from "@/lib/media";
-import { freeTrialMonths, getSetting, getSettings } from "@/lib/settings";
+import { freeTrialMonths, getSetting } from "@/lib/settings";
 import { listBusinessModules, listProducts, listStorefronts } from "@/features/catalog/queries";
-import { getAdvisors, getPlans, getStorePreviewStats } from "@/features/home/queries";
+import { getPlans, getStorePreviewStats } from "@/features/home/queries";
 import { listTutorials } from "@/features/learn/queries";
 import { TutorialCard } from "@/features/learn/components/TutorialCard";
 import { PresenterHero } from "@/features/home/you/PresenterHero";
@@ -20,23 +20,21 @@ import { ExpertsShowcase } from "@/features/experts/components/ExpertsShowcase";
 
 export const metadata: Metadata = {
   title: "YOU · Business Engine",
-  description: "Turn your idea into a business in five steps — idea, domain, documents, market, orders. 3 months free.",
+  description: "Turn your idea into a business in five steps — idea, domain, documents, market, orders. Plans from ₹1,299 — Ignite comes with 2 months free.",
 };
 
 const DEMO_STORE_ID = 201; // Halo Decor — used for the live Stage ↔ Engine preview
 
 export default async function YouPage() {
-  const [modules, plans, stores, tutorials, advisors, demoProducts, demoStats, trialMonths, trialPlan, settings] = await Promise.all([
+  const [modules, plans, stores, tutorials, demoProducts, demoStats, trialMonths, trialPlan] = await Promise.all([
     listBusinessModules(),
     getPlans(),
     listStorefronts(5),
     listTutorials({ limit: 4 }),
-    getAdvisors(3),
     listProducts({ ebVendorId: DEMO_STORE_ID, limit: 4 }),
     getStorePreviewStats(DEMO_STORE_ID),
     freeTrialMonths(),
-    getSetting("trial_plan", "growth"),
-    getSettings(),
+    getSetting("trial_plan", "ignite"),
   ]);
 
   return (

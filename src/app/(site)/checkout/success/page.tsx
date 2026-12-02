@@ -100,7 +100,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
           <span className="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-white/15"><Rocket className="size-6" /></span>
           <span className="relative">
             <span className="block font-display text-lg font-bold">Love shopping here? Sell here too.</span>
-            <span className="text-[13px] text-white/80">Turn your idea into a storefront tonight — 3 months free.</span>
+            <span className="text-[13px] text-white/80">Turn your idea into a storefront tonight — 2 months free.</span>
           </span>
         </Link>
       </div>

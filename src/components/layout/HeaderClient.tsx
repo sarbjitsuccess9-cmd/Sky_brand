@@ -6,7 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  CalendarClock,
   ChevronDown,
+  GraduationCap,
   Grid3X3,
   Heart,
   Home,
@@ -285,6 +287,9 @@ export function AccountMenu({ session }: { session: Session | null }) {
             { href: "/account/wishlist", label: "Wishlist", icon: Heart },
             { href: "/start", label: "Start a business", icon: Sparkles },
           ];
+  // Every signed-in member can learn and book experts.
+  if (session.role !== "admin")
+    links.push({ href: "/learn/my", label: "My courses", icon: GraduationCap }, { href: "/experts/bookings", label: "My expert sessions", icon: CalendarClock });
   return (
     <div className="relative hidden md:block" onMouseLeave={() => setOpen(false)}>
       <button onClick={() => setOpen((o) => !o)} onMouseEnter={() => setOpen(true)} className="flex h-10 items-center gap-2 rounded-full pl-1 pr-3 transition hover:bg-mist">
@@ -381,10 +386,12 @@ export function MobileMenu({ categories, session }: { categories: Category[]; se
               <div className="grid grid-cols-2 gap-2 px-4">
                 {[
                   ["/shop/deals", "Today's deals"],
-                  ["/start", "Start a business"],
+                  ["/business", "Start any business"],
+                  ["/experts", "Talk to an expert"],
+                  ["/learn", "Academy"],
+                  ["/you#plans", "Plans"],
+                  ["/stores", "Stores"],
                   ["/shop?b2b=1", "B2B & bulk"],
-                  ["/learn", "Education"],
-                  ["/partner", "Work with us"],
                   ["/support", "Support"],
                 ].map(([href, label]) => (
                   <Link key={href} href={href} className="rounded-xl bg-mist px-3 py-3 text-[13px] font-semibold">

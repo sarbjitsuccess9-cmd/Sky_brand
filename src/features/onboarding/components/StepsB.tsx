@@ -267,7 +267,7 @@ export function StepContact({ signedIn }: { signedIn: { name: string; email: str
             <TextField id="w-pass" label="Create a password" type="password" value={password} onChange={setPassword} placeholder="8+ characters" autoComplete="new-password" maxLength={72} />
           </div>
           <p className="flex items-center gap-2 text-[12px] text-muted">
-            <Lock className="size-3.5" /> Encrypted. We never share your number. 3 months free, no card needed.
+            <Lock className="size-3.5" /> Encrypted. We never share your number. 2 months free, no card needed.
           </p>
         </div>
       )}

@@ -28,7 +28,7 @@ One sign-in page for six account types (staff stay on `/admin/login`). Each type
 - `src/features/partners/*` — network/franchise shell, queries, profile actions.
 
 ## Rules
-- Passwords: new hashes are bcrypt with PHP's `$2y$` prefix (PHP `password_verify` accepts them). Legacy MD5/SHA-1 rows are accepted and upgraded to bcrypt on sign-in — set `LEGACY_PASSWORD_UPGRADE=0` while PHP pages still compare `md5()` themselves.
+- Passwords: new hashes are bcrypt with PHP's `$2y$` prefix (PHP `password_verify` accepts them). Legacy MD5/SHA-1 rows are accepted; they are upgraded to bcrypt on sign-in only with `LEGACY_PASSWORD_UPGRADE=1` (off by default, because PHP pages may still compare `md5()` themselves).
 - Blocked/inactive: `status`/`is_active`/`delete_flag`, `m_vendor_list.is_blocked` (shows `block_reason`), franchise `approval_status` rejected/suspended. Pending franchises can sign in and see their status.
 - Rate limits (`src/lib/rateLimit.ts`): login 30/10 min per IP + 8/10 min per login, signup 8/h per IP, forgot 6/h per IP + 3/h per email, reset 10/10 min.
 - B2B sign-up needs at least one active `shop_type_list` row (FK); without one the form explains and points to /support.

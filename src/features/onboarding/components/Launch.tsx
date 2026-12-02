@@ -10,7 +10,7 @@ import { useWizard } from "./WizardProvider";
 import { submitWizardAction } from "../actions";
 import type { SubmitResult } from "../types";
 
-const TASKS = ["Registering your brand", "Designing your storefront", "Listing your first product", "Connecting your launch advisor", "Activating 3 months free"];
+const TASKS = ["Registering your brand", "Designing your storefront", "Listing your first product", "Connecting your launch advisor", "Activating your 2 free months"];
 
 /** Step 8 — the launch moment. Runs the server action while the build sequence plays. */
 export function Launch() {

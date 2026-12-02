@@ -126,7 +126,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
             <p className="mt-2 text-[14px] leading-relaxed text-ink/75">
               Sky Brand is a marketplace: products are sold by Sky Brand and by independent verified sellers, each responsible for the accuracy of their listings and for fulfilling orders.
               Prices include GST unless stated. Orders are confirmed when the seller accepts them; we may cancel orders affected by pricing errors or stock issues and refund in full.
-              Use of the Business Engine is subject to the plan you choose; free trials convert to the free Starter plan unless you upgrade.
+              Use of the Business Engine is subject to the plan you choose; when free months end, your store and data stay — you simply choose a paid plan to keep selling.
             </p>
           </div>
           <div id="privacy" className="scroll-mt-48 rounded-3xl bg-mist p-6">

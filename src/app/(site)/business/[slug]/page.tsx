@@ -122,7 +122,7 @@ export default async function BusinessTypePage({ params }: Props) {
           <div>
             <p className="eyebrow text-brand">Papers you need</p>
             <h2 className="mt-2 font-display text-3xl font-bold tracking-tight">Licences & registrations</h2>
-            <p className="mt-2 text-[14px] text-muted">Your Sky advisor files these with you — Growth plans and above include the paperwork.</p>
+            <p className="mt-2 text-[14px] text-muted">Your Sky advisor files these with you — every plan includes documents (Spark 1, Ignite 2–3, Empire 6+).</p>
             <ul className="mt-5 space-y-2.5">
               {t.licences.map((l) => (
                 <li key={l} className="flex items-start gap-3 rounded-2xl border border-line bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-card">

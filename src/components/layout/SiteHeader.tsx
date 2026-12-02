@@ -7,11 +7,12 @@ import { AccountMenu, CartIcons, MegaMenu, MobileMenu, MobileSearch, ScopeLoader
 
 const NAV = [
   { href: "/shop", label: "Products" },
-  { href: "/shop/category/9-business-services", label: "Business Services" },
-  { href: "/you#plans", label: "Entrepreneur Plan" },
-  { href: "/learn", label: "Education & Training" },
+  { href: "/business", label: "Start any business" },
+  { href: "/experts", label: "Experts" },
+  { href: "/you#plans", label: "Plans" },
+  { href: "/learn", label: "Academy" },
+  { href: "/stores", label: "Stores" },
   { href: "/shop?b2b=1", label: "B2B & Bulk" },
-  { href: "/partner", label: "Work With Us" },
   { href: "/support", label: "Support" },
 ];
 
@@ -29,7 +30,7 @@ export async function SiteHeader() {
           </p>
           <nav className="flex items-center gap-5">
             <Link href="/track" className="flex items-center gap-1.5 hover:text-white"><Package className="size-3.5" /> Track order</Link>
-            <Link href="/start" className="flex items-center gap-1.5 hover:text-white"><Store className="size-3.5" /> Become a seller</Link>
+            <Link href="/signup?as=retailer" className="flex items-center gap-1.5 hover:text-white"><Store className="size-3.5" /> Become a seller</Link>
             <Link href="/support" className="flex items-center gap-1.5 hover:text-white"><Headphones className="size-3.5" /> 24/7 help</Link>
             <span className="text-white/40">|</span>
             <span>₹ INR · English</span>

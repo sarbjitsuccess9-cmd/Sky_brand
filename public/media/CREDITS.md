@@ -188,3 +188,31 @@ When you replace a file, update its row (or delete the row if the new file is yo
 | `wizard/wiz-launch.jpg` | Golden New Years Confetti | Burst contributor (see source page) | Burst Free Photo License | https://www.shopify.com/stock-photos/photos/golden-new-years-confetti |
 | `wizard/wiz-market.jpg` | Fresh Tomato Market | Burst contributor (see source page) | Burst Free Photo License | https://www.shopify.com/stock-photos/photos/fresh-tomato-market |
 | `wizard/wiz-orders.jpg` | Empty Boxes On Table | Burst contributor (see source page) | Burst Free Photo License | https://www.shopify.com/stock-photos/photos/empty-boxes-on-table |
+
+## experts (public/media/experts/)
+Burst by Shopify — Free Photo License. Source: https://www.shopify.com/stock-photos/photos/<slug>
+business-woman-portrait · professional-man-portrait · professional-woman · smiling-man-in-office · smiling-woman-portrait ·
+woman-in-office · laughing-man · man-in-office. Other expert photos reuse files in /media/people.
+
+## learn (public/media/learn/)
+Burst by Shopify — Free Photo License. Source: https://www.shopify.com/stock-photos/photos/<slug>
+| File | Burst slug | Photographer |
+|---|---|---|
+| learn-hero | girl-presents-on-whiteboard | Matthew Henry |
+| goal-start | man-working-at-startup | Matthew Henry |
+| goal-sell | business-owner-working-on-online-store | Sarah Pflug |
+| goal-gst | getting-business-finances-in-order | rawpixel |
+| goal-brand | designers-desk-flatlay | Burst contributor (see source page) |
+| goal-marketing | man-pointing-at-laptop-screen-analytics | Matthew Henry |
+| goal-tech | hands-typing-code-on-laptop | Shopify Photos |
+| goal-money | making-a-budget-tracking-finances | Shopify Partners |
+| goal-trade | cross-table-hand-shake | Matthew Henry |
+| live-cohort | female-taking-notes-and-browsing-laptop | Sarah Pflug |
+| live-video | man-in-video-meeting | Matthew Henry |
+| inst-1 | business-woman-with-laptop | Burst contributor (see source page) |
+| inst-2 | professional-smiling-woman | Sarah Pflug |
+| inst-3 | man-holding-pen-in-meeting | Matthew Henry |
+| course-calculator | businessman-uses-calculator | Burst contributor (see source page) |
+| course-server | portrait-of-illuminated-laptop | Burst contributor (see source page) |
+| course-shop | a-woman-in-her-shop | Burst contributor (see source page) |
+| course-designer | designer-at-work | Burst contributor (see source page) |

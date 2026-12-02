@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Nunito_Sans } from "next/font/google";
+import { cookies } from "next/headers";
 import { getSeller } from "@/features/seller/identity";
 import { listNotifications } from "@/features/seller/notifications";
 import { shellCounts, unreadNotifications } from "@/features/seller/queries";
@@ -12,11 +13,11 @@ const nunito = Nunito_Sans({ subsets: ["latin"], variable: "--font-nunito", disp
 
 export const metadata: Metadata = { title: { default: "Seller Hub", template: "%s · Seller Hub" }, robots: { index: false } };
 
-// Applies the saved theme before first paint (no light flash for dark-mode sellers).
-const THEME_SCRIPT = `try{var r=document.currentScript.parentElement;if(localStorage.getItem("sky-seller-theme")==="dark")r.classList.add("dark")}catch(e){}`;
 
 export default async function SellerLayout({ children }: { children: React.ReactNode }) {
   const seller = await getSeller();
+  // Theme saved by the dark/light switch (SellerShell) — applied on the server, so dark-mode sellers never see a light flash.
+  const dark = (await cookies()).get("sky-seller-theme")?.value === "dark";
   const [notifications, unread, counts] = await Promise.all([listNotifications(seller), unreadNotifications(seller), shellCounts(seller)]);
   const badges = {
     "/seller/orders": counts.pendingOrders,
@@ -25,8 +26,7 @@ export default async function SellerLayout({ children }: { children: React.React
     "/seller/reviews": counts.unreplied,
   };
   return (
-    <div id="seller-root" className={`seller-root ${nunito.variable}`} suppressHydrationWarning>
-      <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+    <div id="seller-root" className={`seller-root ${nunito.variable}${dark ? " dark" : ""}`} suppressHydrationWarning>
       <SellerShell
         seller={{ name: seller.name, shop: seller.shop, email: seller.email, avatar: seller.avatar, role: seller.role }}
         notifications={notifications}

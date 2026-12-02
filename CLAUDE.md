@@ -12,8 +12,12 @@ existing **mvogms MySQL schema**. Don't read the whole repo — use the map belo
 | Business Engine wizard + storefronts | `/start`, `/store/[slug]` | `src/features/onboarding`, `storefront` | docs/modules/onboarding.md |
 | Engine (entrepreneur back office) | `/engine/*` | `src/features/engine/*` | docs/modules/engine.md |
 | Admin (Sky staff) | `/admin/*` | `src/features/admin/*` | docs/modules/admin.md |
-| Auth (email, Google, sessions) | `/login`, `/signup`, `/api/auth/google*` | `src/features/auth`, `src/lib/session.ts` | docs/ARCHITECTURE.md |
-| Learn / tutorials | `/learn/*` | `src/features/learn` | docs/modules/home.md |
+| Auth — every user type (shopper, entrepreneur, B2B `vendor_list`, retail `b_vendor_list`, network `m_vendor_list`, franchise `f_distributor_list`), Google, reset | `/login?as=`, `/signup?as=`, `/forgot`, `/reset`, `/api/auth/google*`, `/network`, `/franchise` | `src/features/auth`, `accounts`, `partners`, `src/lib/session.ts` | docs/modules/auth.md |
+| Seller Hub (B2B + retail sellers) | `/seller/*` | `src/features/seller/*` | docs/modules/seller.md (+ seller-growth.md) |
+| Experts (consultants + bookings) | `/experts/*`, `/admin/experts` | `src/features/experts` | docs/modules/experts.md |
+| Business types directory + storefront designs | `/business/*`, `/stores` | `src/features/business`, `storefront` | docs/modules/business.md |
+| Plans (Spark → Empire) | `/you#plans`, `/engine/billing`, `/admin/plans` | `src/features/home/plans.ts` | docs/modules/home.md |
+| Sky Academy (courses, enrolment) | `/learn/*`, `/admin/academy` | `src/features/learn` | docs/modules/learn.md |
 | Media (images/videos) | `/media/*` | `src/lib/media.ts`, `public/media` | docs/MEDIA.md |
 | Database | — | `db/migrations`, `db/seeds`, `src/lib/db.ts` | docs/DATABASE.md |
 
@@ -32,7 +36,7 @@ Demo logins: business `meera@halodecor.in`/`demo1234` · shopper `rhea.khanna@ex
 1. **Feature folders.** Each feature owns `src/features/<name>/` with `queries.ts` (SQL reads), `actions.ts` (form handlers, `"use server"`), `components/`. Pages in `src/app/...` stay thin: fetch → render.
 2. **SQL only through `src/lib/db.ts`** (`query`, `one`, `exec`, `transaction`) with `?` placeholders. Never concatenate user input into SQL.
 3. **Never change or drop legacy columns** — the PHP system may still use this DB. Add a new numbered file in `db/migrations/` (next free number) for schema changes; seed data goes in `db/seeds/`. Never edit an applied file.
-4. **ID mapping:** entrepreneur = `eb_vendor_list.id` (all `user_*` and `eb_*` tables point here); shopper = `client_list.id`; staff = `users.id`. Products of an entrepreneur use `product_list.eb_vendor_id` (`vendor_id` is legacy).
+4. **ID mapping:** entrepreneur = `eb_vendor_list.id` (all `user_*` and `eb_*` tables point here); shopper = `client_list.id`; staff = `users.id`; B2B seller = `vendor_list.id`; retail seller = `b_vendor_list.id`; network = `m_vendor_list.id`; franchise = `f_distributor_list.id`. Product owner: `product_list.eb_vendor_id` (entrepreneur), `vendor_id` (B2B seller), `b_vendor_id` (retail seller). Tables shared by all member types key on `(user_role, user_id)`. Current entrepreneur plan = `eb_vendor_list.sky_plan` (legacy `subscription_plan` is an ENUM — write it with `legacyPlanEnum()`).
 5. **Auth:** `getSession()` / `requireRole("entrepreneur" | "customer" | "admin")` from `src/lib/session.ts`. Every Engine/Admin query must filter by the session's id.
 6. **Design:** use tokens from `src/app/globals.css` (`bg-brand`, `text-ink`, `bg-night`, `border-line`, `.wrap`, `.eyebrow`) and kit in `src/components/ui/*`. Images are plain `<img>`/`<Img>` and `<video>` with paths from `src/lib/media.ts`. Read docs/DESIGN.md before building UI.
 7. **Copy:** emotional and plain ("Turn your idea into a business", not "Submit"). Prices with `formatINR`; product prices are VARCHAR in the DB → `toNumber()`.

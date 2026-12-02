@@ -94,7 +94,7 @@ export function FilterPanel({ base, params, categories, activeCategoryId, lockCa
         <div className="relative">
           <p className="eyebrow text-glow">Sell here</p>
           <p className="mt-1 font-display text-lg font-bold leading-tight">Put your own product on this shelf</p>
-          <p className="mt-2 text-[12px] text-white/70">3 months free · storefront in minutes →</p>
+          <p className="mt-2 text-[12px] text-white/70">2 months free · storefront in minutes →</p>
         </div>
       </Link>
     </div>
