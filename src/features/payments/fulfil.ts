@@ -1,0 +1,31 @@
+import "server-only";
+import type { PaidPayment, PaymentPurpose, Quote } from "./types";
+import * as plan from "./handlers/plan";
+import * as expert_session from "./handlers/expert_session";
+import * as course from "./handlers/course";
+import * as agent_setup from "./handlers/agent_setup";
+import * as lead_pack from "./handlers/lead_pack";
+import * as automation_service from "./handlers/automation_service";
+import * as warehouse from "./handlers/warehouse";
+import * as mlm_order from "./handlers/mlm_order";
+
+// One handler module per purpose. `default` = fulfil (runs once after payment); optional `quote` = server-side price.
+type HandlerModule = {
+  default: (refId: string, payment: PaidPayment) => Promise<void>;
+  quote?: (refId: string, payer: { role: string; id: number }) => Promise<Quote | null>;
+};
+const mod = (m: unknown) => {
+  const h = m as HandlerModule;
+  return { fulfil: h.default, quote: typeof h.quote === "function" ? h.quote : undefined };
+};
+
+export const HANDLERS: Record<PaymentPurpose, ReturnType<typeof mod>> = {
+  plan: mod(plan),
+  expert_session: mod(expert_session),
+  course: mod(course),
+  agent_setup: mod(agent_setup),
+  lead_pack: mod(lead_pack),
+  automation_service: mod(automation_service),
+  warehouse: mod(warehouse),
+  mlm_order: mod(mlm_order),
+};

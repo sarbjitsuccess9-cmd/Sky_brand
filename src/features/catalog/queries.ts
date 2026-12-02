@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { one, query } from "@/lib/db";
 import { resolveImage } from "@/lib/media";
+import { CHANNEL_JOIN, CHANNEL_SQL, channelWhere, SELLER_JOINS, SELLER_LIVE_SQL, SELLER_NAME_SQL, type Channel, type ChannelView } from "./channels";
 
 const fixImage = <T extends { image_path: string }>(r: T): T => ({ ...r, image_path: resolveImage(r.image_path) });
 
@@ -30,6 +31,9 @@ export type ProductCardData = {
   delivery_free: number;
   tags: string;
   pack_name: string;
+  channel: Channel; // retail | b2b | mlm_special (see channels.ts)
+  moq: number | null; // b2b minimum order quantity
+  mlm_commission: number | null; // mlm_special: commission credited on purchase
 };
 
 export type ProductFilters = {
@@ -38,7 +42,9 @@ export type ProductFilters = {
   ebVendorId?: number;
   search?: string;
   flag?: "trending" | "featured" | "spotlight" | "deals";
-  b2b?: boolean;
+  b2b?: boolean; // shortcut for view: "b2b"
+  /** Which listing this is. Default: "retail_shop" for marketplace lists; every channel when ebVendorId/includeHidden is set (own store, Engine). */
+  view?: ChannelView | "any";
   minPrice?: number;
   maxPrice?: number;
   sort?: "popular" | "new" | "price_asc" | "price_desc" | "discount" | "rating";
@@ -53,31 +59,34 @@ const REG = "CAST(p.reg_price AS DECIMAL(12,2))";
 const SELECT_CARD = `
   SELECT p.id, p.name, p.headline, p.price, p.reg_price, p.image_path, p.rating, p.total_views, p.stock,
          p.category_id, c.name AS category_name, p.eb_vendor_id,
-         COALESCE(e.business_name, 'Sky Brand Official') AS seller_name,
+         ${SELLER_NAME_SQL} AS seller_name,
          (SELECT w.subdomain FROM user_websites w WHERE w.user_id = p.eb_vendor_id AND w.is_published = 1 ORDER BY w.id LIMIT 1) AS seller_slug,
          p.is_trending, p.is_featured, p.is_spotlight, p.delivery_free, p.tags, p.pack_name,
+         ${CHANNEL_SQL} AS channel, pc.moq, pc.mlm_commission,
          (SELECT COUNT(*) FROM product_reviews r WHERE r.product_id = p.id AND r.status = 1) AS review_count
   FROM product_list p
   LEFT JOIN category_list c ON c.id = p.category_id
-  LEFT JOIN eb_vendor_list e ON e.id = p.eb_vendor_id`;
+  ${SELLER_JOINS}
+  ${CHANNEL_JOIN}`;
 
 function where(f: ProductFilters): { sql: string; params: unknown[] } {
   const w: string[] = ["p.delete_flag = 0"];
   const params: unknown[] = [];
-  if (!f.includeHidden) w.push("p.status = 1", "(e.id IS NULL OR e.is_active = 1)");
+  if (!f.includeHidden) w.push("p.status = 1", SELLER_LIVE_SQL);
+  const view = f.view ?? (f.b2b ? "b2b" : f.ebVendorId || f.includeHidden ? "any" : "retail_shop");
+  if (view !== "any") w.push(channelWhere(view));
   if (f.categoryId) (w.push("p.category_id = ?"), params.push(f.categoryId));
   if (f.subId) (w.push("p.sub_id = ?"), params.push(f.subId));
   if (f.ebVendorId) (w.push("p.eb_vendor_id = ?"), params.push(f.ebVendorId));
   if (f.search) {
-    w.push("(p.name LIKE ? OR p.tags LIKE ? OR p.headline LIKE ? OR c.name LIKE ? OR e.business_name LIKE ?)");
+    w.push("(p.name LIKE ? OR p.tags LIKE ? OR p.headline LIKE ? OR c.name LIKE ? OR e.business_name LIKE ? OR bv.company_name LIKE ? OR vv.shop_name LIKE ?)");
     const s = `%${f.search}%`;
-    params.push(s, s, s, s, s);
+    params.push(s, s, s, s, s, s, s);
   }
   if (f.flag === "trending") w.push("p.is_trending = 1");
   if (f.flag === "featured") w.push("p.is_featured = 1");
   if (f.flag === "spotlight") w.push("p.is_spotlight = 1");
   if (f.flag === "deals") w.push(`${REG} > ${PRICE}`);
-  if (f.b2b) w.push("(p.tags LIKE '%wholesale%' OR p.tags LIKE '%b2b%' OR p.tags LIKE '%private label%')");
   if (f.minPrice) (w.push(`${PRICE} >= ?`), params.push(f.minPrice));
   if (f.maxPrice) (w.push(`${PRICE} <= ?`), params.push(f.maxPrice));
   return { sql: `WHERE ${w.join(" AND ")}`, params };
@@ -100,13 +109,13 @@ export async function listProducts(f: ProductFilters = {}): Promise<ProductCardD
     f.limit ?? 24,
     f.offset ?? 0,
   ]);
-  return rows.map(fixImage);
+  return rows.map((r) => fixImage({ ...r, moq: r.moq === null ? null : Number(r.moq), mlm_commission: r.mlm_commission === null ? null : Number(r.mlm_commission) }));
 }
 
 export async function countProducts(f: ProductFilters = {}): Promise<number> {
   const { sql, params } = where(f);
   const r = await one<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM product_list p LEFT JOIN category_list c ON c.id = p.category_id LEFT JOIN eb_vendor_list e ON e.id = p.eb_vendor_id ${sql}`,
+    `SELECT COUNT(*) AS n FROM product_list p LEFT JOIN category_list c ON c.id = p.category_id ${SELLER_JOINS} ${CHANNEL_JOIN} ${sql}`,
     params,
   );
   return Number(r?.n ?? 0);

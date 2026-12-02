@@ -22,3 +22,15 @@ export type PayStart =
   | { ok: true; paymentId: number; mode: "razorpay"; keyId: string; orderId: string; amountPaise: number; name: string; description: string; prefill?: { name?: string; email?: string } }
   | { ok: true; paymentId: number; mode: "offline"; message: string } // no Razorpay keys: team calls to collect
   | { ok: false; error: string };
+
+/** What a handler receives once its payment is paid. */
+export type PaidPayment = { id: number; amount: number; payer_role: string; payer_id: number };
+
+/**
+ * Optional, but strongly recommended: export `quote` from your handler (src/features/payments/handlers/<purpose>.ts)
+ *   export async function quote(refId: string, payer: { role: string; id: number }): Promise<Quote | null>
+ * The server then sets the price itself and ignores PayInput.amount/gstPercent/description from the browser.
+ * Return null to refuse (not found, not yours, already paid…). Without `quote`, the browser's amount is used and your
+ * fulfil() must check payment.amount before granting anything.
+ */
+export type Quote = { amount: number; gstPercent?: number; description: string };
