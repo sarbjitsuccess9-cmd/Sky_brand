@@ -16,6 +16,8 @@ export const SELLER_NAV: NavItem[] = [
   { href: "/seller/settings", label: "Settings", icon: "Settings", group: "commerce", keywords: "profile store bank upi password" },
   { href: "/seller/ads", label: "Ads", icon: "Megaphone", group: "grow", keywords: "campaigns banner video slider promote" },
   { href: "/seller/leads", label: "Leads", icon: "Magnet", group: "grow", keywords: "enquiries buyers lead finder messages" },
+  { href: "/seller/leadgen", label: "Lead generator", icon: "Megaphone", group: "grow", keywords: "lead generation google seo domain ads facebook instagram youtube amazon impressions" },
+  { href: "/seller/supply", label: "Supply network", icon: "Truck", group: "grow", keywords: "suppliers pipeline automation warehouse warehousing distributors" },
   { href: "/seller/growth", label: "Growth", icon: "Sprout", group: "grow", keywords: "tutorials tips events posts practices" },
   { href: "/seller/design", label: "Design studio", icon: "Palette", group: "grow", keywords: "design product mockup" },
   { href: "/seller/compliance", label: "Compliance", icon: "ShieldCheck", group: "grow", keywords: "gst gstin msme ca certificates licence" },

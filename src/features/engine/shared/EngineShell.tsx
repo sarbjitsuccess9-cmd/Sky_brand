@@ -24,6 +24,10 @@ import {
   Truck,
   X,
   type LucideIcon,
+  CalendarDays,
+  Inbox,
+  Magnet,
+  Network,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Mark } from "@/components/layout/Logo";
@@ -75,6 +79,8 @@ export function EngineShell({
       items: [
         { href: "/engine/orders", label: "Orders", icon: ShoppingBag },
         { href: "/engine/suppliers", label: "Suppliers", icon: Truck },
+        { href: "/engine/supply", label: "Supply network", icon: Network },
+        { href: "/engine/enquiries", label: "Enquiries", icon: Inbox },
         { href: "/engine/ideas", label: "Ideas", icon: Lightbulb },
         { href: "/engine/documents", label: "Documents", icon: FileCheck2 },
       ],
@@ -83,6 +89,8 @@ export function EngineShell({
       title: "Grow",
       items: [
         { href: "/engine/growth", label: "Growth", icon: Rocket },
+        { href: "/engine/leadgen", label: "Lead generator", icon: Magnet },
+        { href: "/engine/events", label: "Meetings & events", icon: CalendarDays },
         { href: "/engine/team", label: "Team & chat", icon: MessageCircle, badge: unread },
         { href: "/engine/learn", label: "Learn", icon: BookOpen },
       ],
