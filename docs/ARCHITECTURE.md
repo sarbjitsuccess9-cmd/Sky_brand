@@ -41,11 +41,11 @@ public/media              images & videos (slots in src/lib/media.ts)
 | `header.php` / `footer.php` | `src/app/(site)/layout.tsx` |
 
 ## Auth
-- One cookie `sky_session` (JWT, HS256, 30 days) signed with `SESSION_SECRET`.
-- Roles: `entrepreneur` (eb_vendor_list), `customer` (client_list), `admin` (users with user_type='admin').
-- Passwords: bcrypt for new accounts; legacy 32-char MD5 hashes are accepted and upgraded to bcrypt on first login.
-- Google: `/api/auth/google?as=business|shop&next=/path` → Google → `/api/auth/google/callback` creates or links the account (`google_id` columns). Needs `GOOGLE_CLIENT_ID/SECRET`; otherwise the button explains it's not configured.
-- New entrepreneurs start on a free trial: plan `settings.trial_plan` (Growth) for `settings.free_trial_months` (3) months — `createEntrepreneur()` in `src/features/accounts/entrepreneurs.ts`.
+- One cookie `sky_session` (JWT, HS256, 30 days) signed with `SESSION_SECRET`: `{ uid, role, name, email }`.
+- Roles map to the PHP tables: `customer` client_list · `entrepreneur` eb_vendor_list · `vendor` vendor_list · `retailer` b_vendor_list · `network` m_vendor_list · `franchise` f_distributor_list · `admin` users. `requireRole(role | role[])`.
+- `/login` and `/signup` take `?as=<role>`; Google works for every role (`/api/auth/google?as=<role>`); `/forgot` → `/reset` links. Details, rate limits and password rules: docs/modules/auth.md.
+- Passwords: bcrypt written with PHP's `$2y$` prefix; legacy MD5/SHA-1 accepted (upgrade switch `LEGACY_PASSWORD_UPGRADE`).
+- New entrepreneurs start on a free trial — `createEntrepreneur()` in `src/features/accounts/entrepreneurs.ts`.
 
 ## US / YOU
 - **US** (`/`, `/shop`, `/learn` …) = Sky Brand's own marketplace and services.

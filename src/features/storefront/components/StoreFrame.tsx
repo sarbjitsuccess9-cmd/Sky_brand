@@ -6,6 +6,7 @@ import { Mark } from "@/components/layout/Logo";
 import { initials } from "@/lib/format";
 import { OwnerTools, StoreCartButton, type TemplateLite } from "./StoreClient";
 import type { Store } from "../queries";
+import { LAYOUT_COPY } from "../theme";
 
 /** Header + footer + theme wrapper shared by every storefront page. */
 export function StoreFrame({ store, isOwner, templates, children }: { store: Store; isOwner: boolean; templates: TemplateLite[]; children: React.ReactNode }) {
@@ -13,7 +14,8 @@ export function StoreFrame({ store, isOwner, templates, children }: { store: Sto
   const s = store.settings;
   const b = store.business;
   const base = `/store/${store.slug}`;
-  const upper = t.slug === "volt" || t.slug === "bazaar";
+  const upper = t.slug === "volt" || t.slug === "bazaar" || t.slug === "forge";
+  const shopLabel = LAYOUT_COPY[t.layout ?? "grid"].nav;
   return (
     <div style={t.vars as React.CSSProperties} className={cn("min-h-dvh bg-[var(--s-bg)] text-[var(--s-ink)] antialiased", t.fontClass, t.dark && "[color-scheme:dark]")}>
       {isOwner && (
@@ -40,7 +42,7 @@ export function StoreFrame({ store, isOwner, templates, children }: { store: Sto
           </Link>
           <nav className="mx-auto hidden items-center gap-1 md:flex">
             {[
-              ["#shop", "Shop"],
+              ["#shop", shopLabel],
               ["#story", "Our story"],
               ["#reviews", "Reviews"],
               ["#contact", "Contact"],

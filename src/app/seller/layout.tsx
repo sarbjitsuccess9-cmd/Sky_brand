@@ -4,8 +4,7 @@ import { getSeller } from "@/features/seller/identity";
 import { listNotifications } from "@/features/seller/notifications";
 import { shellCounts, unreadNotifications } from "@/features/seller/queries";
 import { SellerShell } from "@/features/seller/shell/SellerShell";
-// TODO(F5b): enable once src/features/seller/ads/components/RunningAds.tsx exists.
-// import { RunningAds } from "@/features/seller/ads/components/RunningAds";
+import { RunningAds } from "@/features/seller/ads/components/RunningAds";
 import "./seller.css";
 
 const nunito = Nunito_Sans({ subsets: ["latin"], variable: "--font-nunito", display: "swap" });
@@ -32,7 +31,7 @@ export default async function SellerLayout({ children }: { children: React.React
         notifications={notifications}
         unread={unread}
         badges={badges}
-        aside={null}
+        aside={<RunningAds />}
       >
         {children}
       </SellerShell>

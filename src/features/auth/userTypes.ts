@@ -130,3 +130,8 @@ export function userType(role: string | null | undefined): UserType {
 export function homeFor(role: string): string {
   return role === "admin" ? "/admin" : userType(role).home;
 }
+
+/** Label inside a sentence ("your retail seller account", "your B2B seller account"). */
+export function inSentence(label: string): string {
+  return label.startsWith("B2B") ? label : label.toLowerCase();
+}

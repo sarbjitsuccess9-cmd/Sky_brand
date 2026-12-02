@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
 import { getSeller } from "../identity";
@@ -129,5 +130,6 @@ export async function sendQuoteAction(_prev: ActionResult, fd: FormData): Promis
   ]);
   await notifySeller(seller, "lead", `Quote sent: ${req.title}`, `₹${v.quote_amount.toLocaleString("en-IN")} to ${req.buyer_label}`, `/seller/leads?lead=${insertId}`);
   done();
-  return ok("Quote sent — it's in your inbox now", insertId);
+  // The quoted card swaps to "Quoted ✓" on revalidate, so go straight to the new conversation.
+  redirect(`/seller/leads?lead=${insertId}`);
 }

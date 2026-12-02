@@ -9,7 +9,7 @@ import { hashPassword, verifyPassword } from "@/lib/password";
 import { allow, clientIp } from "@/lib/rateLimit";
 import { createSession, destroySession } from "@/lib/session";
 import { field } from "@/lib/utils";
-import { USER_TYPES, homeFor, parseRole, userType, type PublicRole } from "./userTypes";
+import { USER_TYPES, homeFor, inSentence, parseRole, userType, type PublicRole } from "./userTypes";
 import { sendMail } from "./mail";
 import { findResetToken, sha256 } from "./reset";
 import { findByEmail, findForLogin, getAccount, setPassword, touchLogin, type Account } from "@/features/accounts/registry";
@@ -107,7 +107,7 @@ export async function signupAction(_prev: AuthState, fd: FormData): Promise<Auth
   const email = d.email.toLowerCase();
 
   if (await findByEmail(role, email)) {
-    return { error: `There's already a ${userType(role).label.toLowerCase()} account with this email. Sign in instead.`, fields };
+    return { error: `There's already a ${inSentence(userType(role).label)} account with this email. Sign in instead.`, fields };
   }
 
   let id: number;

@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, CheckCircle2, Eye, EyeOff, KeyRound, MailCheck } from "lucide-react";
 import { forgotPasswordAction, loginAction, resetPasswordAction, signupAction } from "../actions";
-import { USER_TYPES, parseRole, userType, type PublicRole } from "../userTypes";
+import { USER_TYPES, inSentence, parseRole, userType, type PublicRole } from "../userTypes";
 import { Button } from "@/components/ui/Button";
 import { Field, FormError, Input, Select } from "@/components/ui/Form";
 import { Img } from "@/components/ui/Bits";
@@ -113,7 +113,7 @@ export function AuthScreen({
   const title = mode === "login" ? t.title : mode === "signup" ? t.signupTitle : "Forgot your password?";
   const subtitle =
     mode === "login"
-      ? `Sign in to your ${t.label.toLowerCase()} account with your ${t.loginHint.toLowerCase()}.`
+      ? `Sign in to your ${inSentence(t.label)} account with your ${t.loginHint.toLowerCase()}.`
       : mode === "signup"
         ? t.signupLine
         : "Pick your account type and we'll email you a link to choose a new one.";
@@ -235,7 +235,7 @@ export function LoginForm({ role, next, error }: { role: PublicRole; next?: stri
       <p className="text-center text-sm text-muted">
         New here?{" "}
         <Link href={`/signup${qs()}`} className="font-semibold text-brand">
-          {role === "entrepreneur" ? "Start your business — free to begin" : `Create a ${t.label.toLowerCase()} account`}
+          {role === "entrepreneur" ? "Start your business — free to begin" : `Create a ${inSentence(t.label)} account`}
         </Link>
       </p>
     </div>

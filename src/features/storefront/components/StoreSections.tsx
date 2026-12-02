@@ -8,6 +8,7 @@ import { StoreProductCard } from "./StoreClient";
 import type { ProductCardData } from "@/features/catalog/queries";
 import type { Store, StoreReview } from "../queries";
 import type { StorefrontSection } from "../types";
+import { KIT_HEROES, KitContact, KitHero, KitProducts } from "./TemplateKits";
 
 export type StoreData = {
   store: Store;
@@ -25,6 +26,12 @@ const FALLBACK_GALLERY: Record<string, string[]> = {
   verde: [media.banner.wellness, media.product.tea, media.product.honey, media.product.plant],
   volt: [media.business.ev, media.hero.city, media.product.eBike, media.product.electricScooter],
   bazaar: [media.business.importExport, media.banner.b2bWarehouse, media.business.manufacturing, media.business.logistics],
+  ledger: ["/media/business/biz-trading.jpg", media.banner.b2bWarehouse, media.business.logistics, media.business.importExport],
+  forge: [media.business.manufacturing, "/media/business/biz-construction.jpg", media.banner.b2bWarehouse, media.hero.city],
+  saffron: [media.business.restaurant, media.product.tea, media.product.honey, "/media/categories/cat-kitchen.jpg"],
+  counsel: ["/media/business/biz-legal-ca.jpg", media.banner.handshake, "/media/banners/banner-entrepreneur.jpg", media.banner.workspaceGlow],
+  cloudline: [media.business.hosting, "/media/business/biz-it-software.jpg", media.banner.workspaceGlow, media.hero.city],
+  apothecary: ["/media/business/biz-pharmacy-healthcare.jpg", media.banner.wellness, media.product.tea, media.product.plant],
 };
 
 const wrap = "mx-auto w-full max-w-[1560px] px-4 sm:px-6 lg:px-8";
@@ -284,6 +291,12 @@ function Banner({ d }: { d: StoreData }) {
     verde: ["Feel lighter, every day.", "Third-party tested, clean-label and gentle on the planet."],
     volt: ["Zero emissions. Full throttle.", "Test rides every day. Easy EMI. Service at your doorstep."],
     bazaar: ["Bulk orders welcome.", "Tiered pricing from 10 units, private label from 100, export documentation handled."],
+    ledger: ["Stock that keeps your shelves full.", "Tiered prices, GST invoices, credit for regular buyers and dispatch within 48 hours."],
+    forge: ["Built to spec. Shipped on time.", "Send drawings or samples — we quote, prototype and run production at scale."],
+    saffron: ["Cooked fresh, served warm.", "Seasonal ingredients, recipes we grew up with and a table waiting for you."],
+    counsel: ["Clear advice. Fixed fees.", "Book a slot, share your documents securely and get it done — online or in person."],
+    cloudline: ["Infrastructure you can forget about.", "Monitored 24×7, backed up daily and supported by engineers who answer."],
+    apothecary: ["Care you can trust.", "Genuine medicines from authorised distributors, checked by a registered pharmacist."],
   };
   const [title, body] = copy[t.slug] ?? copy.aurora!;
   return (
@@ -411,7 +424,7 @@ function Testimonials({ d, section }: { d: StoreData; section: StorefrontSection
 /* ── FAQ ──────────────────────────────────────────────────────────────────────────────── */
 function Faq({ d, section }: { d: StoreData; section: StorefrontSection }) {
   const t = d.store.theme;
-  const b2b = t.slug === "bazaar";
+  const b2b = t.slug === "bazaar" || t.slug === "ledger" || t.slug === "forge";
   const items: [string, string][] = [
     ["How fast do you deliver?", "Orders ship within 24 hours on working days. Metro cities usually receive them in 2–4 days, the rest of India in 4–7 days, with live tracking."],
     ["What is your return policy?", "Changed your mind? Return unused items within 7 days of delivery for a full refund to your original payment method."],
@@ -514,9 +527,13 @@ export function StoreSections({ d }: { d: StoreData }) {
         .map((s) => {
           switch (s.type) {
             case "hero":
-              return <Hero key={s.id} d={d} />;
+              return KIT_HEROES.has(d.store.theme.hero) ? <KitHero key={s.id} d={d} /> : <Hero key={s.id} d={d} />;
             case "products":
-              return <Products key={s.id} d={d} section={s} />;
+              return d.store.theme.layout && d.store.theme.layout !== "grid" && d.products.length ? (
+                <KitProducts key={s.id} d={d} section={s} />
+              ) : (
+                <Products key={s.id} d={d} section={s} />
+              );
             case "banner":
               return <Banner key={s.id} d={d} />;
             case "story":
@@ -528,7 +545,7 @@ export function StoreSections({ d }: { d: StoreData }) {
             case "faq":
               return <Faq key={s.id} d={d} section={s} />;
             case "contact":
-              return <Contact key={s.id} d={d} section={s} />;
+              return d.store.theme.enquiry ? <KitContact key={s.id} d={d} section={s} /> : <Contact key={s.id} d={d} section={s} />;
             case "newsletter":
               return <Newsletter key={s.id} d={d} />;
             case "categories":

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { media } from "@/lib/media";
 import { findResetToken } from "@/features/auth/reset";
-import { userType } from "@/features/auth/userTypes";
+import { inSentence, userType } from "@/features/auth/userTypes";
 import { AuthShell } from "@/features/auth/components/AuthShell";
 import { ResetForm } from "@/features/auth/components/AuthForms";
 
@@ -22,7 +22,7 @@ export default async function ResetPage({ searchParams }: { searchParams: Promis
     );
   }
   return (
-    <AuthShell title="Choose a new password" subtitle={`For your ${userType(row.role).label.toLowerCase()} account. You'll be signed in right after.`} image={userType(row.role).scene}>
+    <AuthShell title="Choose a new password" subtitle={`For your ${inSentence(userType(row.role).label)} account. You'll be signed in right after.`} image={userType(row.role).scene}>
       <ResetForm token={token} />
     </AuthShell>
   );
