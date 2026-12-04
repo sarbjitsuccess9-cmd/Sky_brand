@@ -118,7 +118,7 @@ export function Builder({ program, templates, products, bill }: BuilderProps) {
         })}
       </ol>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className={cn("grid gap-6", step !== 7 && "lg:grid-cols-[1fr_320px]")}>
         <section className="min-w-0">
           <p className="eyebrow mb-1 text-brand">Step {step} of 9</p>
           <h2 className={sectionTitle}>{STEPS[step - 1]![0]}</h2>
@@ -422,7 +422,7 @@ export function Builder({ program, templates, products, bill }: BuilderProps) {
           {err && <p role="alert" className="mt-4 rounded-xl border border-sale/30 bg-sale/5 px-4 py-3 text-sm text-sale">{err}</p>}
         </section>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+        <aside className={cn(step !== 7 && "lg:sticky lg:top-24 lg:self-start", step === 7 && "order-first")}>
           <div className="rounded-2xl border border-brand/20 bg-gradient-to-b from-brand/5 to-white p-4">
             <p className="eyebrow text-brand">Your plan in plain words</p>
             <p className="mt-2 text-[14px] leading-relaxed">{describePlan(plan)}</p>

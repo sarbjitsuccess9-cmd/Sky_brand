@@ -129,6 +129,7 @@ export function AdAccountCard({ skin: s, def, account, history, phone }: { skin:
   useResultToast(l, () => setSheet(null));
   useResultToast(r, (x) => {
     if (x.id) setReqId(x.id);
+    setSheet(null);
   });
   useResultToast(i, () => setSheet(null));
 
