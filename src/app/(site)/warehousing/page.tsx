@@ -3,7 +3,7 @@ import { Clock, ExternalLink, Mail, MapPin, PackageCheck, Phone, ShieldCheck, Tr
 import { getSession } from "@/lib/session";
 import { formatINR } from "@/lib/format";
 import { listStores } from "@/features/supply/queries";
-import { mapsUrl } from "@/features/supply/components/WarehouseTab";
+import { mapsUrl } from "@/features/supply/maps";
 import { currentMe } from "@/features/supply/me";
 import { CallbackButton, LiveChatButton } from "@/features/support/components/SupportActions";
 

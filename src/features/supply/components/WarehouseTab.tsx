@@ -8,12 +8,10 @@ import { formatDate, formatINR } from "@/lib/format";
 import { PayButton } from "@/features/payments/components/PayButton";
 import { CallbackButton, LiveChatButton } from "@/features/support/components/SupportActions";
 import { bookWarehouseAction, cancelBookingAction, markBookingPendingAction } from "../actions";
+import { mapsUrl } from "../maps";
 import type { BookingRow, StoreRow } from "../types";
 import type { Theme } from "./theme";
 import { Spin, useRun } from "./hooks";
-
-export const mapsUrl = (s: Pick<StoreRow, "name" | "address_line" | "city" | "pincode" | "lat" | "lng">) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.lat !== null && s.lng !== null ? `${s.lat},${s.lng}` : `${s.name}, ${s.address_line}, ${s.city} ${s.pincode}`)}`;
 
 const BOOK_LABEL: Record<string, string> = { requested: "Requested", quoted: "Quoted", confirmed: "Confirmed", active: "Active", ended: "Ended", cancelled: "Cancelled" };
 
