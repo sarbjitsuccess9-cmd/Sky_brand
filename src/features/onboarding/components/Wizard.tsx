@@ -15,6 +15,9 @@ import { Launch } from "./Launch";
 import { saveGeneratedLogoAction } from "../actions";
 import { STEP_NAMES } from "../data";
 import type { WizardDraft } from "../types";
+import type { PublicRole } from "@/features/auth/userTypes";
+import { ProgramNotice } from "@/features/programs/components/ProgramNotice";
+import { alreadyRegistered } from "@/features/programs/programs";
 
 type Props = {
   modules: ModuleLite[];
@@ -22,6 +25,7 @@ type Props = {
   signedIn: { name: string; email: string } | null;
   initialType: { key: string; id: number; name: string; category: string | null } | null;
   resume: boolean;
+  existingProgram?: PublicRole | null;
 };
 
 export function Wizard(props: Props) {
@@ -62,7 +66,7 @@ function validate(d: WizardDraft, step: number, signedIn: boolean, password: str
   }
 }
 
-function WizardShell({ modules, categories, signedIn }: Props) {
+function WizardShell({ modules, categories, signedIn, existingProgram }: Props) {
   const { draft, ready, go, update, direction, password } = useWizard();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -144,6 +148,11 @@ function WizardShell({ modules, categories, signedIn }: Props) {
         )}
       </header>
 
+      {existingProgram && (
+        <div className="wrap pt-4">
+          <ProgramNotice message={alreadyRegistered(existingProgram)} loginHref={`/login?as=${existingProgram}`} switchHref="/programs" />
+        </div>
+      )}
       {step === 0 && <StepIntro signedInName={signedIn?.name} />}
       {step === 8 && <Launch />}
 

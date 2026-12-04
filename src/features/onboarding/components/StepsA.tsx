@@ -11,6 +11,7 @@ import { useWizard } from "./WizardProvider";
 import { ChoiceCard, StepHeader, TextField, UploadDrop } from "./Pieces";
 import { CATEGORY_LABELS, COUNTRIES } from "../data";
 import { moduleImage } from "../images";
+import { buildIndex, suggest } from "@/features/business/suggest";
 import { LOGO_FONTS, LOGO_PALETTES, LOGO_SHAPES, logoDataUri } from "../logo";
 
 export type ModuleLite = {
@@ -23,6 +24,7 @@ export type ModuleLite = {
   image?: string | null;
   categoryLabel?: string | null;
   mode?: string | null;
+  keywords?: string | null; // search words (keywords + synonyms) for the suggestions
 };
 
 /* ── 0 · Intro ─────────────────────────────────────────────────────────────────────────── */
@@ -181,13 +183,19 @@ export function StepIdea({ modules }: { modules: ModuleLite[] }) {
     for (const m of modules) if (m.category && m.categoryLabel) map[m.category] = m.categoryLabel;
     return map;
   }, [modules]);
+  // Weighted, typo-tolerant ranking (name > keywords > sector > description) — see src/features/business/suggest.ts
+  const index = useMemo(() => buildIndex(modules.map((m) => ({ key: m.key, name: m.name, sector: m.categoryLabel, keywords: m.keywords, tagline: m.description }))), [modules]);
+  const byKey = useMemo(() => new Map(modules.map((m) => [m.key, m])), [modules]);
+  const [focus, setFocus] = useState(false);
+  const hits = useMemo(() => (q.trim() ? suggest(index, q, 300).map((r) => byKey.get(r.item.key)!).filter(Boolean) : []), [index, byKey, q]);
   const list = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    const filtered = modules.filter(
-      (m) => (cat === "all" || m.category === cat) && (!s || `${m.name} ${m.description ?? ""} ${m.key} ${m.categoryLabel ?? ""}`.toLowerCase().includes(s)),
-    );
-    return filtered.sort((a, b) => Number(b.featured) - Number(a.featured));
-  }, [modules, q, cat]);
+    if (q.trim()) return hits.filter((m) => cat === "all" || m.category === cat);
+    return modules.filter((m) => cat === "all" || m.category === cat).sort((a, b) => Number(b.featured) - Number(a.featured));
+  }, [modules, hits, q, cat]);
+  const ideaHits = useMemo(
+    () => (draft.ideaName.trim().length > 2 ? suggest(index, draft.ideaName, 3).map((r) => byKey.get(r.item.key)!).filter(Boolean) : []),
+    [index, byKey, draft.ideaName],
+  );
   const visible = showAll || q || cat !== "all" ? list : list.slice(0, 18);
 
   const pick = (m: ModuleLite) =>
@@ -238,6 +246,21 @@ export function StepIdea({ modules }: { modules: ModuleLite[] }) {
                   </button>
                 ))}
               </div>
+              {ideaHits.length > 0 && (
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <span className="text-[13px] font-semibold text-muted">Sounds like:</span>
+                  {ideaHits.map((m) => (
+                    <button
+                      key={m.key}
+                      type="button"
+                      onClick={() => pick(m)}
+                      className={cn("rounded-full px-3 py-1.5 text-[13px] font-semibold ring-1 transition", draft.typeKey === m.key ? "bg-ink text-white ring-ink" : "bg-brand-50 text-brand ring-brand/20 hover:bg-brand hover:text-white")}
+                    >
+                      {m.name}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </motion.div>
         )}
@@ -251,10 +274,45 @@ export function StepIdea({ modules }: { modules: ModuleLite[] }) {
           </h2>
           {draft.typeName && <span className="rounded-full bg-ink px-3 py-1 text-[12px] font-semibold text-white">Selected: {draft.typeName}</span>}
         </div>
-        <div className="flex h-12 items-center gap-2 rounded-2xl border border-line bg-white px-4 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10">
-          <Search className="size-4 text-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search — bakery, pharmacy, solar, export, salon…" className="h-full flex-1 bg-transparent text-[15px] outline-none" aria-label="Search business types" />
-          <span className="font-mono text-[11px] text-faint">{list.length}</span>
+        <div className="relative">
+          <div className="flex h-12 items-center gap-2 rounded-2xl border border-line bg-white px-4 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10">
+            <Search className="size-4 text-faint" />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onFocus={() => setFocus(true)}
+              onBlur={() => setFocus(false)}
+              placeholder="Search — soap, clinic, manufacturing, pharmacy, solar, salon…"
+              className="h-full flex-1 bg-transparent text-[15px] outline-none"
+              aria-label="Search business types"
+              autoComplete="off"
+            />
+            <span className="font-mono text-[11px] text-faint">{list.length}</span>
+          </div>
+          {focus && q.trim() && hits.length > 0 && (
+            <ul className="absolute inset-x-0 top-[calc(100%+6px)] z-30 overflow-hidden rounded-2xl border border-line bg-white shadow-lift" role="listbox">
+              {hits.slice(0, 6).map((m) => (
+                <li key={m.key} role="option" aria-selected={draft.typeKey === m.key}>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      pick(m);
+                      setQ("");
+                      setFocus(false);
+                    }}
+                    className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-mist"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-semibold">{m.name}</span>
+                      <span className="block truncate text-[12px] text-muted">{m.categoryLabel ?? catLabel[m.category ?? ""] ?? ""}</span>
+                    </span>
+                    <span className="text-[12px] font-semibold text-brand">Pick</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className="no-scrollbar -mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
           {["all", ...cats].map((c) => (

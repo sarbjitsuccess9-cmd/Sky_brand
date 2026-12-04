@@ -1,4 +1,5 @@
 import "server-only";
+import { recordMembership } from "@/features/programs/queries";
 import { randomBytes } from "node:crypto";
 import { exec, one } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
@@ -106,5 +107,6 @@ export async function createFranchise(input: NewFranchise): Promise<number> {
     ],
   );
   await exec("UPDATE f_distributor_list SET user_id = ? WHERE id = ?", [`FRAN${insertId}`, insertId]);
+  await recordMembership({ role: "franchise", accountId: insertId, email: input.email, mobile: input.mobile });
   return insertId;
 }

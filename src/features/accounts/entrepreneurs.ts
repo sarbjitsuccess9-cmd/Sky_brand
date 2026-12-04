@@ -1,4 +1,5 @@
 import "server-only";
+import { recordMembership } from "@/features/programs/queries";
 import { randomBytes } from "node:crypto";
 import type { PoolConnection } from "mysql2/promise";
 import { exec, one } from "@/lib/db";
@@ -84,6 +85,7 @@ export async function createEntrepreneur(input: NewEntrepreneur, conn?: PoolConn
     conn,
   );
   await exec("UPDATE eb_vendor_list SET user_id = ?, subscription_id = ? WHERE id = ?", [`EBUS${insertId}`, `TRIAL-EBUS${insertId}`, insertId], conn);
+  await recordMembership({ role: "entrepreneur", accountId: insertId, email: input.email, mobile: input.mobile }, conn);
   return insertId;
 }
 

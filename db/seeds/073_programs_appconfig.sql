@@ -61,6 +61,9 @@ UPDATE sky_business_types SET synonyms = TRIM(CONCAT_WS(' ', synonyms, 'dairy mi
 UPDATE sky_business_types SET synonyms = TRIM(CONCAT_WS(' ', synonyms, 'bakery cake pastry bread sweets')) WHERE slug REGEXP 'bakery|cake' AND (synonyms IS NULL OR synonyms NOT LIKE '%bakery%sweets%');
 UPDATE sky_business_types SET synonyms = TRIM(CONCAT_WS(' ', synonyms, 'software app saas development it')) WHERE slug REGEXP 'software|app|saas' AND (synonyms IS NULL OR synonyms NOT LIKE '%software%it%');
 UPDATE sky_business_types SET synonyms = TRIM(CONCAT_WS(' ', synonyms, 'jewellery jewelry gold silver ornaments')) WHERE slug REGEXP 'jewel' AND (synonyms IS NULL OR synonyms NOT LIKE '%jewellery%ornaments%');
+UPDATE sky_business_types SET synonyms = TRIM(CONCAT_WS(' ', synonyms, 'soap soaps bath body handmade natural herbal shampoo lotion')) WHERE slug REGEXP 'cosmetic|personal-care|bath|skincare|herbal|ayurved';
+UPDATE sky_business_types SET synonyms = TRIM(CONCAT_WS(' ', synonyms, 'soap detergent cleaning chemicals household phenyl')) WHERE slug REGEXP 'chemical|cleaning|detergent|household|fmcg';
+UPDATE sky_business_types SET synonyms = TRIM(CONCAT_WS(' ', synonyms, 'handmade craft gifts decor candles soap')) WHERE slug REGEXP 'candle|handicraft|gift|hamper';
 
 INSERT IGNORE INTO sky_app_config (`key`, `value`, description) VALUES
   ('announcement', '{"on":true,"text":"Plans from ₹1,299 a month — Ignite comes with 2 months free","link":"/you#plans","tone":"brand"}', 'Top-of-site announcement bar'),

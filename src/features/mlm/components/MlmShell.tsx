@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GitFork, HeadphonesIcon, Home, LogOut, Package, ShoppingBag, UserRound, Users, Wallet } from "lucide-react";
+import { GitFork, HeadphonesIcon, Home, Landmark, LogOut, Package, ShoppingBag, UserRound, Users, Wallet } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import { logoutAction } from "@/features/auth/actions";
 import { cn } from "@/lib/utils";
@@ -15,8 +15,9 @@ const NAV = [
   { href: "/network/orders", label: "Orders", icon: Package },
   { href: "/network/wallet", label: "Wallet", icon: Wallet },
   { href: "/network/support", label: "Support", icon: HeadphonesIcon },
+  { href: "/network/funding", label: "Funding & loans", icon: Landmark },
 ];
-const TABS = [NAV[0]!, NAV[1]!, NAV[3]!, NAV[5]!, NAV[6]!];
+const TABS = [NAV[0]!, NAV[1]!, NAV[3]!, NAV[5]!, NAV[7]!]; // Support stays in the top bar; Funding gets a phone tab
 
 const on = (path: string, href: string) => (href === "/network" ? path === href : path === href || path.startsWith(`${href}/`));
 

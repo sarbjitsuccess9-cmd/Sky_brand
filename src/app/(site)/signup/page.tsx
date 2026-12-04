@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { homeFor, parseRole } from "@/features/auth/userTypes";
@@ -12,6 +13,13 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const session = await getSession();
   if (session && !sp.next) redirect(homeFor(session.role));
+  // Set by "Switch program" so the person doesn't retype their details (30 min, httpOnly).
+  let prefill: { name?: string; email?: string } | undefined;
+  try {
+    const raw = (await cookies()).get("sky_prefill")?.value;
+    const v: unknown = raw ? JSON.parse(raw) : null;
+    if (v && typeof v === "object") prefill = { name: String((v as { name?: unknown }).name ?? "").slice(0, 120), email: String((v as { email?: unknown }).email ?? "").slice(0, 190) };
+  } catch {}
   const shopTypes = (await listShopTypes()).map(({ id, name }) => ({ id, name }));
-  return <AuthScreen mode="signup" initialRole={parseRole(sp.as)} next={sp.next} shopTypes={shopTypes} sponsor={sp.sponsor?.slice(0, 50)} />;
+  return <AuthScreen mode="signup" initialRole={parseRole(sp.as)} next={sp.next} shopTypes={shopTypes} sponsor={sp.sponsor?.slice(0, 50)} prefill={prefill} />;
 }

@@ -1,11 +1,14 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, Building2, CheckCircle2, LifeBuoy, Lock, Pencil, Plus, ShieldCheck, Sparkles, X } from "lucide-react";
 import { media } from "@/lib/media";
 import { discountPercent, formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { GoogleButton } from "@/features/auth/components/AuthForms";
+import { ProgramNotice } from "@/features/programs/components/ProgramNotice";
+import { checkProgramAction, type ProgramCheck } from "@/features/programs/actions";
 import { useWizard } from "./WizardProvider";
 import { ChoiceCard, StepHeader, TextField, UploadDrop } from "./Pieces";
 import { COUNTRIES, DOCS, LEGAL_ENTITIES, PLATFORMS, suggestionChips } from "../data";
@@ -235,6 +238,15 @@ export function StepAbout() {
 export function StepContact({ signedIn }: { signedIn: { name: string; email: string } | null }) {
   const { draft, update, go, password, setPassword } = useWizard();
   const country = COUNTRIES.find((c) => c.code === draft.country);
+  // Already in a program (any type)? Say so as soon as the email or mobile is typed.
+  const [existing, setExisting] = useState<Extract<ProgramCheck, { found: true }> | null>(null);
+  useEffect(() => {
+    if (signedIn) return;
+    const t = setTimeout(() => {
+      checkProgramAction(draft.email, draft.mobile).then((r) => setExisting(r.found ? r : null), () => setExisting(null));
+    }, 600);
+    return () => clearTimeout(t);
+  }, [draft.email, draft.mobile, signedIn]);
   const rows: [string, string, number][] = [
     ["Idea", draft.ideaName || draft.typeName || "—", 1],
     ["Brand", draft.brandName || "—", 2],
@@ -266,6 +278,7 @@ export function StepContact({ signedIn }: { signedIn: { name: string; email: str
             <TextField id="w-email" label="Email" type="email" value={draft.email} onChange={(v) => update({ email: v })} placeholder="you@yourbrand.in" autoComplete="email" maxLength={150} />
             <TextField id="w-pass" label="Create a password" type="password" value={password} onChange={setPassword} placeholder="8+ characters" autoComplete="new-password" maxLength={72} />
           </div>
+          {existing && <ProgramNotice message={existing.message} loginHref={existing.loginHref} switchHref={existing.role === "entrepreneur" ? undefined : "/programs"} />}
           <p className="flex items-center gap-2 text-[12px] text-muted">
             <Lock className="size-3.5" /> Encrypted. We never share your number. 2 months free, no card needed.
           </p>

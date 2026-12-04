@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: { default: "Franchise desk", template
 export default async function FranchiseLayout({ children }: { children: React.ReactNode }) {
   const s = await requireRole("franchise", "/franchise");
   return (
-    <PartnerShell label="Franchise" name={s.name}>
+    <PartnerShell label="Franchise" name={s.name} fundingHref="/franchise/funding">
       {children}
     </PartnerShell>
   );

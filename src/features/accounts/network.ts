@@ -1,4 +1,5 @@
 import "server-only";
+import { recordMembership } from "@/features/programs/queries";
 import { randomBytes } from "node:crypto";
 import { exec, one } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
@@ -96,5 +97,6 @@ export async function createNetworkMember(input: NewNetworkMember): Promise<numb
   } catch (e) {
     console.error("[mlm] placement failed for member", insertId, e); // signup still succeeds; ensureNode retries on first visit
   }
+  await recordMembership({ role: "network", accountId: insertId, email: input.email, mobile: input.mobile });
   return insertId;
 }

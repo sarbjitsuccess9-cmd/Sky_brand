@@ -21,6 +21,7 @@ const GOOGLE_ERRORS: Record<string, string> = {
   google_profile: "We couldn't read your Google profile. Please try again.",
   google_email: "Your Google email isn't verified yet.",
   google_blocked: "This account is paused right now. Talk to us at /support and we'll sort it out.",
+  google_program: "You're already registered with another Sky Brand program — please log in to continue. You can switch program from your account.",
   google_vendor_setup: "B2B seller sign-up opens as soon as our team adds seller categories. Talk to us at /support.",
 };
 
@@ -98,6 +99,7 @@ export function AuthScreen({
   shopTypes = [],
   sponsor,
   showDemo = false,
+  prefill,
 }: {
   mode: Mode;
   initialRole: PublicRole;
@@ -107,6 +109,8 @@ export function AuthScreen({
   shopTypes?: ShopTypeOption[];
   sponsor?: string;
   showDemo?: boolean;
+  /** Details carried over when someone switches program (see src/features/programs/actions.ts). */
+  prefill?: { name?: string; email?: string; mobile?: string };
 }) {
   const [role, setRole] = useState<PublicRole>(initialRole);
   const t = userType(role);
@@ -173,7 +177,7 @@ export function AuthScreen({
             <div className="mt-6">
               {notice && <p className="mb-4 rounded-xl bg-ok/10 px-4 py-3 text-[13.5px] font-medium text-ok">{notice}</p>}
               {mode === "login" && <LoginForm key={role} role={role} next={next} error={error} />}
-              {mode === "signup" && <SignupForm key={role} role={role} next={next} shopTypes={shopTypes} sponsor={sponsor} />}
+              {mode === "signup" && <SignupForm key={role} role={role} next={next} shopTypes={shopTypes} sponsor={sponsor} prefill={prefill} />}
               {mode === "forgot" && <ForgotForm key={role} role={role} />}
             </div>
             {showDemo && mode === "login" && (
@@ -242,9 +246,9 @@ export function LoginForm({ role, next, error }: { role: PublicRole; next?: stri
   );
 }
 
-export function SignupForm({ role, next, shopTypes = [], sponsor }: { role: PublicRole; next?: string; shopTypes?: ShopTypeOption[]; sponsor?: string }) {
+export function SignupForm({ role, next, shopTypes = [], sponsor, prefill }: { role: PublicRole; next?: string; shopTypes?: ShopTypeOption[]; sponsor?: string; prefill?: Record<string, string | undefined> }) {
   const [state, action, pending] = useActionState(signupAction, undefined);
-  const f = state?.fields ?? {};
+  const f = state?.fields ?? prefill ?? {};
   const [position, setPosition] = useState(f.position === "right" ? "right" : "left");
   return (
     <div className="space-y-4">

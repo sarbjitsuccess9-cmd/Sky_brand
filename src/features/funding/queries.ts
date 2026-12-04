@@ -63,6 +63,12 @@ export async function getFundingView(m: FundingMember): Promise<FundingView> {
     blockedUntil: block?.d ?? null,
     unread,
     prefill: m.prefill,
+    turnoverMonths: Array.from({ length: 6 }, (_, i) => {
+      const d = new Date();
+      d.setDate(1);
+      d.setMonth(d.getMonth() - (i + 1));
+      return d.toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+    }),
   };
 }
 

@@ -1,32 +1,27 @@
-import { CheckCircle2, Landmark, Megaphone, Store } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Landmark, Magnet, Megaphone, Store } from "lucide-react";
 import { getEngine } from "@/features/engine/shared/context";
 import { PageHeader, Panel, td, th } from "@/features/engine/shared/ui";
-import { listCampaigns, listFundingApps, listFundingOptions, listMarketplaces } from "@/features/engine/growth/queries";
-import { disconnectMarketplaceAction, setCampaignStatusAction } from "@/features/engine/growth/actions";
-import { ApplyFundingButton, ConnectButton, NewCampaignButton } from "@/features/engine/growth/GrowthUI";
+import { listCampaigns, listFundingApps, listFundingOptions } from "@/features/engine/growth/queries";
+import { listPlatforms } from "@/features/leadgen/queries";
+import { loadMember } from "@/features/leadgen/member";
+import { PlatformGrid } from "@/features/leadgen/components/PlatformsClient";
+import { setCampaignStatusAction } from "@/features/engine/growth/actions";
+import { ApplyFundingButton, NewCampaignButton } from "@/features/engine/growth/GrowthUI";
 import { Badge, EmptyState } from "@/components/ui/Bits";
 import { formatCompact, formatDate, formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Growth" };
 
-const MK_COLOR: Record<string, string> = {
-  amazon: "from-[#232f3e] to-[#ff9900]",
-  flipkart: "from-[#2874f0] to-[#ffe500]",
-  meesho: "from-[#570a57] to-[#f43397]",
-  ondc: "from-[#0b3d91] to-[#22d3ee]",
-  shopify: "from-[#5e8e3e] to-[#95bf47]",
-  woo: "from-[#7f54b3] to-[#a46497]",
-  instagram: "from-[#833ab4] via-[#fd1d1d] to-[#fcb045]",
-  jiomart: "from-[#0078ad] to-[#d71f26]",
-};
 const CAMP_TONE = { active: "ok", draft: "muted", paused: "warn", completed: "brand", cancelled: "sale" } as const;
 const FUND_TONE = { pending: "warn", approved: "ok", disbursed: "ok", rejected: "sale" } as const;
 
 export default async function GrowthPage() {
   const { me } = await getEngine();
-  const [markets, campaigns, options, apps] = await Promise.all([listMarketplaces(me.id), listCampaigns(me.id), listFundingOptions(), listFundingApps(me.id)]);
-  const connected = markets.filter((m) => m.connected).length;
+  const member = (await loadMember("entrepreneur", me.id))!;
+  const [markets, campaigns, options, apps] = await Promise.all([listPlatforms(member), listCampaigns(me.id), listFundingOptions(), listFundingApps(me.id)]);
+  const connected = markets.filter((m) => m.status === "connected").length;
   const activeBudget = campaigns.filter((c) => c.status === "active").reduce((n, c) => n + Number(c.budget), 0);
 
   return (
@@ -34,7 +29,7 @@ export default async function GrowthPage() {
       <PageHeader eyebrow="Grow" title="Sell more, everywhere" description="Put your catalogue on every marketplace, run ads without an agency, and get funding when you're ready to scale." />
       <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[
-          { icon: Store, label: "Marketplaces connected", v: `${connected} of ${markets.length}` },
+          { icon: Store, label: "Platforms connected", v: `${connected} of ${markets.length}` },
           { icon: Megaphone, label: "Active ad budget", v: formatINR(activeBudget) },
           { icon: Landmark, label: "Funding applications", v: String(apps.length) },
         ].map((k) => (
@@ -50,32 +45,17 @@ export default async function GrowthPage() {
         ))}
       </div>
 
-      <Panel title="Marketplaces" description="One catalogue, every channel. Stock and orders stay in sync." className="mb-5">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {markets.map((m) => (
-            <div key={m.id} className={cn("group relative overflow-hidden rounded-2xl border p-4 transition hover:-translate-y-0.5 hover:shadow-card", m.connected ? "border-ok/30 bg-ok/5" : "border-line bg-white")}>
-              <div className="flex items-start justify-between gap-2">
-                <span className={cn("grid size-11 place-items-center rounded-2xl bg-gradient-to-br font-display text-lg font-extrabold text-white", MK_COLOR[m.code] ?? "from-ink to-night-3")}>{m.name.slice(0, 1)}</span>
-                {m.connected ? (
-                  <Badge tone="ok"><CheckCircle2 className="size-3" /> Connected</Badge>
-                ) : (
-                  <Badge tone="muted">Not connected</Badge>
-                )}
-              </div>
-              <p className="mt-3 font-semibold">{m.name}</p>
-              <p className="truncate text-[12px] text-muted">{m.connected ? (m.store_url ?? `Since ${formatDate(m.connected_at)}`) : "Reach millions of new buyers"}</p>
-              <div className="mt-3 flex items-center gap-2">
-                <ConnectButton m={m} />
-                {m.connected ? (
-                  <form action={disconnectMarketplaceAction}>
-                    <input type="hidden" name="marketplace_id" value={m.id} />
-                    <button className="text-[12px] font-semibold text-muted hover:text-sale">Disconnect</button>
-                  </form>
-                ) : null}
-              </div>
-            </div>
-          ))}
-        </div>
+      <Link href="/engine/leadgen" className="group mb-5 flex flex-wrap items-center gap-4 rounded-2xl bg-gradient-to-br from-brand to-[#0b4fe0] p-5 text-white">
+        <span className="grid size-11 place-items-center rounded-2xl bg-white/15"><Magnet className="size-5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-lg font-bold">Lead generator — free for your first month</span>
+          <span className="block text-[13px] text-white/80">Google, SEO, YouTube, Instagram and Facebook with our agents. Track your ad history for free.</span>
+        </span>
+        <ArrowRight className="size-5 transition group-hover:translate-x-1" />
+      </Link>
+
+      <Panel title="Platforms" description="Connect your store links. No store on a platform yet? A representative opens one with you." className="mb-5">
+        <PlatformGrid platforms={markets} skin="engine" phone={member.phone ?? ""} />
       </Panel>
 
       <Panel title="Ad campaigns" description="Plan, launch and pause ads from one place." action={<NewCampaignButton />} className="mb-5" bodyClass="p-0">

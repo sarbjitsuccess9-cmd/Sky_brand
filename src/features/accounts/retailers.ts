@@ -1,4 +1,5 @@
 import "server-only";
+import { recordMembership } from "@/features/programs/queries";
 import { randomBytes } from "node:crypto";
 import { exec, one } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
@@ -68,5 +69,6 @@ export async function createRetailer(input: NewRetailer): Promise<number> {
     ],
   );
   await exec("UPDATE b_vendor_list SET user_id = ? WHERE id = ?", [`BVEN${insertId}`, insertId]);
+  await recordMembership({ role: "retailer", accountId: insertId, email: input.email, mobile: input.mobile });
   return insertId;
 }

@@ -14,6 +14,8 @@ import { sendMail } from "./mail";
 import { findResetToken, sha256 } from "./reset";
 import { findByEmail, findForLogin, getAccount, setPassword, touchLogin, type Account } from "@/features/accounts/registry";
 import { createCustomer } from "@/features/accounts/customers";
+import { activeProgramFor } from "@/features/programs/lookup";
+import { alreadyRegistered } from "@/features/programs/programs";
 import { createEntrepreneur } from "@/features/accounts/entrepreneurs";
 import { createVendor } from "@/features/accounts/vendors";
 import { createRetailer, RETAIL_BUSINESS_TYPES } from "@/features/accounts/retailers";
@@ -109,6 +111,12 @@ export async function signupAction(_prev: AuthState, fd: FormData): Promise<Auth
 
   if (await findByEmail(role, email)) {
     return { error: `There's already a ${inSentence(userType(role).label)} account with this email. Sign in instead.`, fields };
+  }
+
+  // One program at a time: someone who is already in another program switches from /programs instead of signing up again.
+  const current = await activeProgramFor(email, d.mobile);
+  if (current && current.role !== role) {
+    return { error: `${alreadyRegistered(current.role)} To join this program instead, sign in and use Switch program (/programs).`, fields };
   }
 
   let id: number;

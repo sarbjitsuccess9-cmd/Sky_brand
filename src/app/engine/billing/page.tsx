@@ -1,9 +1,11 @@
-import { CalendarClock, Check, Gift, Receipt, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { CalendarClock, Check, Gift, Lock, Receipt, ShieldCheck } from "lucide-react";
 import { getEngine } from "@/features/engine/shared/context";
 import { PageHeader, ProgressBar } from "@/features/engine/shared/ui";
 import { listPlans, planName } from "@/features/engine/billing/queries";
 import { FreePlanButton } from "@/features/engine/billing/PlanButton";
-import { freeMonthsAvailable, getSalePlan, inFreePeriod, PLAN_GST } from "@/features/engine/billing/plan";
+import { CYCLES, cyclePrice, freeMonthsAvailable, getSalePlan, inFreePeriod, isCycle, PLAN_GST, type CycleKey } from "@/features/engine/billing/plan";
+import { planAtLeast, PLAN_LABEL, type PlanTier } from "@/features/home/planRank";
 import { planDaysLeft } from "@/features/accounts/entrepreneurs";
 import { PayButton } from "@/features/payments/components/PayButton";
 import { myPayments } from "@/features/payments/server";
@@ -23,7 +25,24 @@ const STATUS: Record<string, { label: string; tone: "ok" | "warn" | "muted" | "s
   refunded: { label: "Refunded", tone: "muted" },
 };
 
-export default async function BillingPage() {
+// What each plan unlocks (matches sky_plan_details.matrix; change both together).
+const UNLOCKS: { label: string; min: PlanTier; note: string }[] = [
+  { label: "Lead generator", min: "summit", note: "Free for your first month on any plan; then Summit or above (or buy leads by impressions)." },
+  { label: "MLM business builder", min: "summit", note: "Build and grow your own network." },
+  { label: "Supply-chain pipeline builder", min: "ascend", note: "Custom supplier-to-customer chains and automation." },
+  { label: "Android + iOS apps", min: "titan", note: "Store-ready apps for your brand (web app on lower plans)." },
+  { label: "4 documents filed for you", min: "summit", note: "Titan files 5, Empire 6 or more." },
+];
+
+const addMonths = (from: Date, n: number) => {
+  const d = new Date(from);
+  d.setMonth(d.getMonth() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ cycle?: string }> }) {
+  const sp = await searchParams;
+  const cycle: CycleKey = isCycle(sp.cycle) ? sp.cycle : "monthly";
   const { me } = await getEngine();
   const [plans, currentName, payments] = await Promise.all([listPlans(), planName(me.subscription_plan), myPayments("entrepreneur", me.id, 20)]);
   const free = inFreePeriod(me);
@@ -65,7 +84,7 @@ export default async function BillingPage() {
                   <b className="text-white">{formatDate(me.subscription_end_date)}</b>. Pay early — your days carry over.
                 </p>
                 <PayButton
-                  input={{ purpose: "plan", refId: currentSale.plan_id, amount: currentSale.plan_price, gstPercent: PLAN_GST, description: `${currentSale.plan_name} plan — 1 month` }}
+                  input={{ purpose: "subscription_cycle", refId: `${currentSale.plan_id}:monthly`, amount: currentSale.plan_price, gstPercent: PLAN_GST, description: `${currentSale.plan_name} plan — 1 month` }}
                   label={`Pay ${formatINR(gstTotal(currentSale.plan_price))}`}
                   variant="light"
                   size="sm"
@@ -95,13 +114,28 @@ export default async function BillingPage() {
         </div>
       </section>
 
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div role="tablist" aria-label="Billing cycle" className="inline-flex rounded-full bg-white p-1 ring-1 ring-line">
+          {(Object.keys(CYCLES) as CycleKey[]).map((k) => (
+            <Link key={k} href={k === "monthly" ? "/engine/billing" : `/engine/billing?cycle=${k}`} scroll={false} role="tab" aria-selected={cycle === k} className={cn("rounded-full px-4 py-2 text-[13px] font-semibold transition", cycle === k ? "bg-ink text-white" : "text-muted hover:text-ink")}>
+              {CYCLES[k].label}
+              {CYCLES[k].freeMonths > 0 && <span className={cn("ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold", cycle === k ? "bg-glow text-ink" : "bg-ok/10 text-ok")}>{CYCLES[k].blurb}</span>}
+            </Link>
+          ))}
+        </div>
+        <p className="text-[12.5px] text-muted">Prices below are for the {CYCLES[cycle].label.toLowerCase()} cycle, GST included at checkout.</p>
+      </div>
+
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p, i) => {
           const s = sale[i];
           const isCurrent = p.plan_id === me.subscription_plan;
           const freeN = freeAvail[i] ?? 0;
-          const total = gstTotal(p.plan_price);
-          const payInput = { purpose: "plan" as const, refId: p.plan_id, amount: p.plan_price, gstPercent: PLAN_GST, description: `${p.plan_name} plan — 1 month` };
+          const cp = cyclePrice(p.plan_price, cycle);
+          const total = cp.total;
+          const sameActive = isCurrent && !free && days !== null && days >= 0;
+          const renews = addMonths(sameActive && me.subscription_end_date ? new Date(`${me.subscription_end_date}T00:00:00`) : new Date(), cp.months);
+          const payInput = { purpose: "subscription_cycle" as const, refId: `${p.plan_id}:${cycle}`, amount: cp.amount, gstPercent: PLAN_GST, description: `${p.plan_name} plan — ${cp.months === 1 ? "1 month" : `${cp.months} months`}` };
           return (
             <article
               key={p.plan_id}
@@ -119,10 +153,20 @@ export default async function BillingPage() {
               <p className="font-display text-xl font-bold">{p.plan_name}</p>
               <p className="mt-1 text-[13px] text-muted">{p.tagline}</p>
               <p className="mt-3 flex items-baseline gap-1">
-                <span className="font-display text-3xl font-bold tabular-nums">{p.contact_only ? "Let's talk" : formatINR(p.plan_price)}</span>
+                <span className="font-display text-3xl font-bold tabular-nums">{p.contact_only ? "Let's talk" : formatINR(cp.perMonth)}</span>
                 {!p.contact_only && <span className="text-[13px] text-muted">/ month + GST</span>}
               </p>
-              {!p.contact_only && <p className="text-[12px] text-faint">{formatINR(total)} incl. {PLAN_GST}% GST</p>}
+              {!p.contact_only && (
+                <div className="mt-1 space-y-0.5 text-[12px] text-faint">
+                  {cp.months > 1 && (
+                    <p>
+                      <b className="text-ink">{formatINR(cp.amount)}</b> for {cp.months} months{cp.saves > 0 && <span className="font-semibold text-ok"> · you save {formatINR(cp.saves)}</span>}
+                    </p>
+                  )}
+                  <p>{formatINR(total)} incl. {PLAN_GST}% GST (GST {formatINR(cp.gst)})</p>
+                  <p>{freeN > 0 && cycle === "monthly" ? "After your free months" : sameActive ? "Renews" : "Active until"} {formatDate(renews)}</p>
+                </div>
+              )}
               <ul className="mt-4 flex-1 space-y-2 text-[13px]">
                 {p.features.map((f) => (
                   <li key={f} className="flex items-start gap-2"><Check className="mt-0.5 size-4 shrink-0 text-ok" /> {f}</li>
@@ -135,19 +179,37 @@ export default async function BillingPage() {
                   <p className="rounded-full bg-mist py-2.5 text-center text-[13px] font-semibold text-muted">
                     {free ? `Free until ${formatDate(me.subscription_end_date)}` : "Your current plan"}
                   </p>
-                ) : freeN > 0 ? (
+                ) : freeN > 0 && cycle === "monthly" ? (
                   <>
                     <FreePlanButton planId={p.plan_id} label={`Start ${p.plan_name} — ${freeN} ${freeN === 1 ? "month" : "months"} free`} variant={p.is_featured ? "primary" : "outline"} />
                     <p className="text-center text-[11.5px] text-muted">Then {formatINR(total)}/month incl. GST, paid when the free months end.</p>
                   </>
                 ) : (
-                  <PayButton input={payInput} label={`Pay ${formatINR(total)} & activate`} variant={p.is_featured ? "primary" : "dark"} className="w-full" />
+                  <PayButton input={payInput} label={`Pay ${formatINR(total)} & ${sameActive ? "renew" : "activate"}`} variant={p.is_featured ? "primary" : "dark"} className="w-full" />
                 )}
               </div>
             </article>
           );
         })}
       </div>
+
+      <section className="mt-8 rounded-3xl border border-line bg-white p-5 sm:p-6">
+        <h2 className="font-display text-lg font-bold">What your plan unlocks</h2>
+        <ul className="mt-3 grid gap-2 md:grid-cols-2">
+          {UNLOCKS.map((u) => {
+            const on = planAtLeast(me.subscription_plan, u.min);
+            return (
+              <li key={u.label} className={cn("flex items-start gap-3 rounded-2xl p-3 text-[13.5px]", on ? "bg-ok/5" : "bg-mist")}>
+                <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full", on ? "bg-ok text-white" : "bg-white text-faint ring-1 ring-line")}>{on ? <Check className="size-3.5" /> : <Lock className="size-3" />}</span>
+                <span>
+                  <b>{u.label}</b> <span className="text-muted">· {on ? "included in your plan" : `from ${PLAN_LABEL[u.min]}`}</span>
+                  <span className="block text-[12.5px] text-muted">{u.note}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       {payments.length > 0 && (
         <section className="mt-8 rounded-3xl border border-line bg-white p-5 sm:p-6">

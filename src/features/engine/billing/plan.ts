@@ -6,6 +6,23 @@ import { legacyPlanEnum } from "@/features/home/plans";
 // Free months (Ignite 2, Ascend 1) can be claimed once per plan; the sign-up trial counts as the trial plan's free months.
 export const PLAN_GST = 18;
 
+// Billing cycles: pay for N months up front, get some free. Change the numbers here (one place) to change every price shown.
+export type CycleKey = "monthly" | "halfyearly" | "yearly";
+export const CYCLES: Record<CycleKey, { label: string; months: number; freeMonths: number; blurb: string }> = {
+  monthly: { label: "Monthly", months: 1, freeMonths: 0, blurb: "Pay month by month" },
+  halfyearly: { label: "6 months", months: 6, freeMonths: 1, blurb: "1 month free" },
+  yearly: { label: "Yearly", months: 12, freeMonths: 2, blurb: "2 months free" },
+};
+export const isCycle = (v: unknown): v is CycleKey => v === "monthly" || v === "halfyearly" || v === "yearly";
+
+/** What the member pays for a plan on a cycle (before GST), the months they get, and the effective monthly price. */
+export function cyclePrice(monthlyPrice: number, cycle: CycleKey) {
+  const c = CYCLES[cycle];
+  const amount = Math.round(monthlyPrice * (c.months - c.freeMonths) * 100) / 100;
+  const total = Math.round(amount * (1 + PLAN_GST / 100) * 100) / 100;
+  return { months: c.months, amount, total, gst: Math.round((total - amount) * 100) / 100, perMonth: Math.round((amount / c.months) * 100) / 100, saves: Math.round(monthlyPrice * c.freeMonths * 100) / 100 };
+}
+
 export type SalePlan = { plan_id: string; plan_name: string; plan_price: number; plan_duration_months: number; free_months: number; contact_only: number };
 
 export async function getSalePlan(planId: string): Promise<SalePlan | null> {
@@ -52,9 +69,10 @@ export async function activateFree(me: Me, plan: SalePlan): Promise<{ ok: boolea
 }
 
 /** Paid month(s): renewing the same plan extends from the current end date (so paying during free months starts after them). */
-export async function activatePaid(entrepreneurId: number, planId: string, paymentId: number): Promise<void> {
+export async function activatePaid(entrepreneurId: number, planId: string, paymentId: number, monthsOverride?: number): Promise<void> {
   const plan = await getSalePlan(planId);
   if (!plan) throw new Error(`Plan ${planId} is not on sale`);
+  const months = monthsOverride ?? plan.plan_duration_months;
   await transaction(async (conn) => {
     const me = await one<{ sky_plan: string | null; subscription_plan: string; end_ok: number; end_date: string | null }>(
       "SELECT sky_plan, subscription_plan, (subscription_end_date >= CURDATE()) AS end_ok, subscription_end_date AS end_date FROM eb_vendor_list WHERE id = ? FOR UPDATE",
@@ -68,7 +86,7 @@ export async function activatePaid(entrepreneurId: number, planId: string, payme
       `UPDATE eb_vendor_list SET sky_plan = ?, subscription_plan = ?, subscription_id = ?,
          subscription_start_date = IF(?, COALESCE(subscription_start_date, CURDATE()), CURDATE()),
          subscription_end_date = ${from} + INTERVAL ? MONTH WHERE id = ?`,
-      [plan.plan_id, legacyPlanEnum(plan.plan_id), `PAID-EBUS${entrepreneurId}`, same ? 1 : 0, plan.plan_duration_months, entrepreneurId],
+      [plan.plan_id, legacyPlanEnum(plan.plan_id), `PAID-EBUS${entrepreneurId}`, same ? 1 : 0, months, entrepreneurId],
       conn,
     );
     await exec(
@@ -77,6 +95,6 @@ export async function activatePaid(entrepreneurId: number, planId: string, payme
       same ? [entrepreneurId, plan.plan_id, me.end_date, entrepreneurId, paymentId] : [entrepreneurId, plan.plan_id, entrepreneurId, paymentId],
       conn,
     );
-    await exec("INSERT INTO eb_messages (user_id, sender, body) VALUES (?, 'team', ?)", [entrepreneurId, `Payment received — ${plan.plan_name} is active. Thank you for growing with Sky Brand!`], conn);
+    await exec("INSERT INTO eb_messages (user_id, sender, body) VALUES (?, 'team', ?)", [entrepreneurId, `Payment received — ${plan.plan_name} is active for ${months === 1 ? "1 month" : `${months} months`}. Thank you for growing with Sky Brand!`], conn);
   });
 }

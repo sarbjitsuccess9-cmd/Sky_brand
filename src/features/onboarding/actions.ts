@@ -9,6 +9,8 @@ import { allow, clientIp } from "@/lib/rateLimit";
 import { slugify } from "@/lib/format";
 import { field } from "@/lib/utils";
 import { createEntrepreneur, findEntrepreneurByEmail } from "@/features/accounts/entrepreneurs";
+import { activeProgramFor } from "@/features/programs/lookup";
+import { alreadyRegistered } from "@/features/programs/programs";
 import { DEFAULT_SECTIONS, type StorefrontSettings } from "@/features/storefront/types";
 import { COUNTRIES, DOCS, PLATFORMS, pickTemplate } from "./data";
 import { moduleImage } from "./images";
@@ -167,11 +169,14 @@ export async function submitWizardAction(input: WizardDraft, password: string): 
     if (await findEntrepreneurByEmail(email)) {
       return {
         ok: false,
-        error: "There's already a business account with this email. Sign in and your answers will be waiting.",
+        error: `${alreadyRegistered("entrepreneur")} Your answers will be waiting.`,
         step: 7,
         loginHref: `/login?as=business&next=${encodeURIComponent("/start?resume=1")}`,
       };
     }
+    // One program at a time: a seller, network member, franchise or shopper uses Switch program instead.
+    const other = await activeProgramFor(email, d.mobile);
+    if (other && other.role !== "entrepreneur") return { ok: false, error: alreadyRegistered(other.role), step: 7, loginHref: `/login?as=${other.role}` };
   }
 
   const legal = LEGAL.includes(d.legal) ? d.legal : null;

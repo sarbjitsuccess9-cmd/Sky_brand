@@ -121,5 +121,7 @@ export type FundingView = {
   blockedUntil: string | null; // YYYY-MM-DD when a rejected / not-eligible application blocks re-applying
   unread: number;
   prefill: Prefill;
+  /** The last 6 full months, newest first, for the turnover fields (e.g. "Nov 2026"). */
+  turnoverMonths: string[];
 };
 export type FundingActionResult = { ok?: boolean; error?: string; message?: string; at?: number } | undefined;

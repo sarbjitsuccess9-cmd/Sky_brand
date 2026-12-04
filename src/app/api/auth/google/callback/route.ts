@@ -5,6 +5,7 @@ import { env } from "@/lib/env";
 import { clientIp } from "@/lib/rateLimit";
 import { createSession, getSession } from "@/lib/session";
 import { parseRole, type PublicRole } from "@/features/auth/userTypes";
+import { activeProgramFor } from "@/features/programs/lookup";
 import { createFromGoogle, findByEmail, findByGoogle, getAccount, linkGoogle, touchLogin } from "@/features/accounts/registry";
 
 type GoogleUser = { sub: string; email: string; email_verified?: boolean; name?: string; given_name?: string; family_name?: string; picture?: string };
@@ -65,6 +66,9 @@ export async function GET(req: Request) {
   if (account && !account.active) return fail("google_blocked");
   if (account && !account.google_id) await linkGoogle(role, account.id, g.sub);
   if (!account) {
+    // One program at a time (see src/features/programs).
+    const current = await activeProgramFor(email);
+    if (current && current.role !== role) return NextResponse.redirect(new URL(`/login?as=${current.role}&error=google_program`, env.appUrl));
     try {
       const id = await createFromGoogle(role, { sub: g.sub, email, name, givenName: g.given_name, familyName: g.family_name, picture: g.picture });
       account = await getAccount(role, id);

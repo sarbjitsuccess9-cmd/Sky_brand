@@ -8,7 +8,9 @@ export type PaymentPurpose =
   | "lead_pack" // lead impressions bought outside the plan (refId = pack/order id)
   | "automation_service" // Sky / partner automation service paid up-front (refId = service order id)
   | "warehouse" // warehousing booking (refId = booking id)
-  | "mlm_order"; // MLM shop order (refId = order_list.id)
+  | "mlm_order" // MLM shop order (refId = order_list.id)
+  | "mlm_plan" // joining / upgrading an MLM plan (handler owned by the MLM workstream, src/features/payments/handlers/mlm_plan.ts)
+  | "subscription_cycle"; // Business Engine plan for a billing cycle (refId = "<plan_id>:<monthly|halfyearly|yearly>")
 
 export type PayInput = {
   purpose: PaymentPurpose;

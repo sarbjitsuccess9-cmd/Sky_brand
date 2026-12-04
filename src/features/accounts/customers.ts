@@ -1,4 +1,5 @@
 import "server-only";
+import { recordMembership } from "@/features/programs/queries";
 import { randomBytes } from "node:crypto";
 import { exec, one } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
@@ -54,5 +55,6 @@ export async function createCustomer(input: {
     ],
   );
   await exec("UPDATE client_list SET code = ? WHERE id = ?", [`CL${1000 + insertId}`, insertId]);
+  await recordMembership({ role: "customer", accountId: insertId, email: input.email, mobile: input.contact });
   return insertId;
 }

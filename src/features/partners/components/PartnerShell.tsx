@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { HelpCircle, LogOut } from "lucide-react";
+import { HelpCircle, Landmark, LogOut } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import { logoutAction } from "@/features/auth/actions";
 
 /** Slim app frame for network partners and franchise owners (no shop header, app-like on phones). */
-export function PartnerShell({ label, name, children }: { label: string; name: string; children: React.ReactNode }) {
+export function PartnerShell({ label, name, fundingHref, children }: { label: string; name: string; fundingHref?: string; children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-mist/50">
       <header className="sticky top-0 z-40 border-b border-line bg-white/85 pt-safe backdrop-blur-xl">
@@ -12,6 +12,11 @@ export function PartnerShell({ label, name, children }: { label: string; name: s
           <Logo href="/" compact />
           <span className="rounded-full bg-ink px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-white">{label}</span>
           <div className="ml-auto flex items-center gap-1">
+            {fundingHref && (
+              <Link href={fundingHref} className="flex h-10 items-center gap-2 rounded-full bg-brand px-3.5 text-[13px] font-semibold text-white shadow-glow transition hover:bg-brand-600">
+                <Landmark className="size-4" /> <span><span className="hidden sm:inline">Funding &amp; loans</span><span className="sm:hidden">Funding</span></span>
+              </Link>
+            )}
             <Link href="/support" className="hidden h-10 items-center gap-2 rounded-full px-3 text-[13px] font-semibold text-muted transition hover:bg-mist hover:text-ink sm:flex">
               <HelpCircle className="size-4" /> Help
             </Link>

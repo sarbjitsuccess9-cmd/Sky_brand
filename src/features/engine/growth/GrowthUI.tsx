@@ -6,37 +6,8 @@ import { Sheet } from "@/components/ui/Interactive";
 import { Button } from "@/components/ui/Button";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/Form";
 import { formatINR } from "@/lib/format";
-import { applyFundingAction, connectMarketplaceAction, createCampaignAction } from "./actions";
+import { applyFundingAction, createCampaignAction } from "./actions";
 import { SubmitButton, useActionToast } from "../shared/client";
-
-export function ConnectButton({ m }: { m: { id: number; name: string; store_url: string | null; connected: number } }) {
-  const [open, setOpen] = useState(false);
-  const [state, action] = useActionState(connectMarketplaceAction, undefined);
-  useActionToast(state, () => setOpen(false));
-  return (
-    <>
-      <Button size="sm" variant={m.connected ? "outline" : "dark"} onClick={() => setOpen(true)}>
-        {m.connected ? "Manage" : "Connect"}
-      </Button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={`Connect ${m.name}`}>
-        <form action={action} className="space-y-4 p-5">
-          <input type="hidden" name="marketplace_id" value={m.id} />
-          <p className="text-[14px] text-muted">Link your {m.name} seller account. Your Sky catalogue and stock levels sync both ways, and every order lands in one inbox.</p>
-          <FormError message={state?.error} />
-          <Field label="Your store link" htmlFor="mk-url" hint="The public link to your shop on this marketplace.">
-            <Input id="mk-url" name="store_url" defaultValue={m.store_url ?? ""} placeholder="https://…" />
-          </Field>
-          <Field label="Seller API key (optional)" htmlFor="mk-key" hint="Your advisor can set this up with you on a call.">
-            <Input id="mk-key" name="api_key" type="password" autoComplete="off" placeholder="Paste key" />
-          </Field>
-          <SubmitButton className="w-full" arrow>
-            {m.connected ? "Update connection" : `Connect ${m.name}`}
-          </SubmitButton>
-        </form>
-      </Sheet>
-    </>
-  );
-}
 
 export function NewCampaignButton() {
   const [open, setOpen] = useState(false);

@@ -79,11 +79,13 @@ export async function getSector(slug: string): Promise<Sector | null> {
 }
 
 const CARD = `SELECT t.id, t.slug, t.name, t.sector, s.name AS sector_name, t.tagline, t.image, t.mode, t.investment_min, t.investment_max,
-                     t.time_to_launch, t.is_featured, t.keywords
+                     t.time_to_launch, t.is_featured, t.keywords, t.synonyms
               FROM sky_business_types t JOIN sky_business_sectors s ON s.slug = t.sector AND s.is_active = 1`;
 
-const card = (r: BusinessTypeCard): BusinessTypeCard => ({
+// `keywords` on a card = hand-written keywords + the synonyms column (migration 053), so one field feeds the suggestions.
+const card = (r: BusinessTypeCard & { synonyms?: string | null }): BusinessTypeCard => ({
   ...r,
+  keywords: [r.keywords, r.synonyms].filter(Boolean).join(" ") || null,
   image: resolveImage(r.image),
   investment_min: num(r.investment_min),
   investment_max: num(r.investment_max),

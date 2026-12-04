@@ -20,6 +20,7 @@ const DEMO_SEEDS = new Set([
   "020_storefront_demo_polish.sql",
   "065_demo_seller.sql",
   "078_demo_mlm.sql",
+  "085_demo_supply.sql",
   "079_demo_enquiries.sql",
 ]);
 

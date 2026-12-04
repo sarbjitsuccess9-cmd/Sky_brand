@@ -7,6 +7,7 @@ import { ArrowRight, Globe2, Layers, Lightbulb, Search, Store, X } from "lucide-
 import { Img } from "@/components/ui/Bits";
 import { cn } from "@/lib/utils";
 import { TypeCard, type TypeCardData } from "./TypeCard";
+import { buildIndex, suggest } from "../suggest";
 
 export type DirectorySector = { slug: string; name: string; tagline: string | null; image: string; type_count: number };
 export type DirectoryType = TypeCardData & { sector: string; keywords: string | null };
@@ -35,15 +36,15 @@ export function BusinessDirectory({ sectors, types, initial }: { sectors: Direct
     window.history.replaceState(null, "", s ? `/business?${s}` : "/business");
   }, [q, sector, mode]);
 
-  const list = useMemo(() => {
-    const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return types.filter(
-      (t) =>
-        (sector === "all" || t.sector === sector) &&
-        (mode === "all" || t.mode === mode) &&
-        words.every((w) => `${t.name} ${t.tagline ?? ""} ${t.sector_name} ${t.keywords ?? ""}`.toLowerCase().includes(w)),
-    );
-  }, [types, q, sector, mode]);
+  // Weighted, typo-tolerant search: name > keywords/synonyms > sector > description (src/features/business/suggest.ts).
+  const index = useMemo(() => buildIndex(types.map((t) => ({ key: t.slug, name: t.name, sector: t.sector_name, keywords: t.keywords, tagline: t.tagline }))), [types]);
+  const bySlug = useMemo(() => new Map(types.map((t) => [t.slug, t])), [types]);
+  const [focus, setFocus] = useState(false);
+  const ranked = useMemo(() => (q.trim() ? suggest(index, q, 300).map((r) => bySlug.get(r.item.key)!).filter(Boolean) : null), [index, bySlug, q]);
+  const list = useMemo(
+    () => (ranked ?? types).filter((t) => (sector === "all" || t.sector === sector) && (mode === "all" || t.mode === mode)),
+    [ranked, types, sector, mode],
+  );
 
   const grouped = sector === "all" && !q.trim();
   const counts = useMemo(() => {
@@ -58,11 +59,14 @@ export function BusinessDirectory({ sectors, types, initial }: { sectors: Direct
       {/* Search + mode switch */}
       <div className="sticky top-[64px] z-20 -mx-4 border-b border-line bg-white/85 px-4 py-3 backdrop-blur-xl sm:mx-0 sm:rounded-2xl sm:border sm:px-3 lg:top-[120px]">
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
-          <label className="flex h-12 flex-1 items-center gap-2 rounded-xl border border-line bg-white px-4 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10">
+          <label className="relative flex h-12 flex-1 items-center gap-2 rounded-xl border border-line bg-white px-4 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10">
             <Search className="size-4 text-faint" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
+              onFocus={() => setFocus(true)}
+              onBlur={() => setFocus(false)}
+              autoComplete="off"
               placeholder="Try “cloud kitchen”, “GST filing”, “server building”, “solar”…"
               className="h-full flex-1 bg-transparent text-[15px] outline-none"
               aria-label="Search business types"
@@ -73,6 +77,21 @@ export function BusinessDirectory({ sectors, types, initial }: { sectors: Direct
               </button>
             )}
             <span className="font-mono text-[11px] text-faint">{list.length}</span>
+            {focus && q.trim() && list.length > 0 && (
+              <ul className="absolute inset-x-0 top-[calc(100%+6px)] z-30 overflow-hidden rounded-2xl border border-line bg-white shadow-lift" role="listbox">
+                {list.slice(0, 5).map((t) => (
+                  <li key={t.slug} role="option" aria-selected={false}>
+                    <Link href={`/business/${t.slug}`} onMouseDown={(e) => e.preventDefault()} className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-mist">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] font-semibold">{t.name}</span>
+                        <span className="block truncate text-[12px] text-muted">{t.sector_name}</span>
+                      </span>
+                      <ArrowRight className="size-4 text-brand" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </label>
           <div className="relative grid grid-cols-4 rounded-xl bg-mist p-1" role="radiogroup" aria-label="Online or offline">
             {MODES.map(({ value, label, icon: Icon }) => (

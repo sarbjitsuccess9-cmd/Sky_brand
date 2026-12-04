@@ -7,37 +7,6 @@ import { field } from "@/lib/utils";
 import { engineUid, fail, ok, type ActionResult } from "../shared/context";
 import { AD_PLATFORMS } from "./queries";
 
-export async function connectMarketplaceAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
-  const uid = await engineUid();
-  const mid = Number(field(fd, "marketplace_id"));
-  const m = await one<{ id: number; name: string }>("SELECT id, name FROM marketplace_integrations WHERE id = ? AND is_active = 1", [mid]);
-  if (!m) return fail("Choose a marketplace.");
-  let url = field(fd, "store_url");
-  if (url && !/^https?:\/\//i.test(url)) url = `https://${url}`;
-  if (url) {
-    try {
-      new URL(url);
-    } catch {
-      return fail("That store link doesn't look like a web address.");
-    }
-  }
-  const key = field(fd, "api_key").slice(0, 255);
-  const existing = await one<{ id: number }>("SELECT id FROM user_marketplace WHERE user_id = ? AND marketplace_id = ?", [uid, mid]);
-  if (existing) {
-    await exec("UPDATE user_marketplace SET store_url = ?, api_key = COALESCE(NULLIF(?, ''), api_key), is_connected = 1, connected_at = NOW() WHERE id = ?", [url || null, key, existing.id]);
-  } else {
-    await exec("INSERT INTO user_marketplace (user_id, marketplace_id, api_key, store_url, is_connected, connected_at) VALUES (?, ?, ?, ?, 1, NOW())", [uid, mid, key || null, url || null]);
-  }
-  revalidatePath("/engine", "layout");
-  return ok(`${m.name} connected — we'll start syncing your catalogue`);
-}
-
-export async function disconnectMarketplaceAction(fd: FormData) {
-  const uid = await engineUid();
-  await exec("UPDATE user_marketplace SET is_connected = 0 WHERE user_id = ? AND marketplace_id = ?", [uid, Number(field(fd, "marketplace_id"))]);
-  revalidatePath("/engine", "layout");
-}
-
 export async function createCampaignAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   const uid = await engineUid();
   const name = field(fd, "name").slice(0, 255);

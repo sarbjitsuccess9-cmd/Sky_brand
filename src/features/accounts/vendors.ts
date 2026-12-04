@@ -1,4 +1,5 @@
 import "server-only";
+import { recordMembership } from "@/features/programs/queries";
 import { randomBytes, randomInt } from "node:crypto";
 import { exec, one, query } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
@@ -84,6 +85,7 @@ export async function createVendor(input: NewVendor): Promise<number> {
           input.googleId ?? null,
         ],
       );
+      await recordMembership({ role: "vendor", accountId: insertId, email, mobile: input.mobile });
       return insertId;
     } catch (err) {
       if ((err as { code?: string }).code !== "ER_DUP_ENTRY" || attempt === 3) throw err;

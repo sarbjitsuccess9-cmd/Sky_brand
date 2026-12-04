@@ -10,7 +10,12 @@ import { COUNTRIES, PLATFORMS, pickTemplate } from "../data";
 import { moduleImage } from "../images";
 import { logoDataUri } from "../logo";
 
-const TEMPLATE_NAMES: Record<string, string> = { aurora: "Aurora", midnight: "Midnight", atelier: "Atelier", verde: "Verde", volt: "Volt", bazaar: "Bazaar" };
+const TEMPLATE_NAMES: Record<string, string> = {
+  aurora: "Aurora", midnight: "Midnight", atelier: "Atelier", verde: "Verde", volt: "Volt", bazaar: "Bazaar",
+  ledger: "Ledger", forge: "Forge", saffron: "Saffron", counsel: "Counsel", cloudline: "Cloudline", apothecary: "Apothecary",
+  mono: "Mono", editorial: "Editorial", luxe: "Luxe Noir", swiss: "Swiss Grid", pastel: "Soft Pastel", brutal: "Brutalist",
+  nordic: "Nordic Air", gallery: "Gallery", kraft: "Handmade", neon: "Neon Future",
+};
 
 /** A mini storefront that redraws as the founder answers — so they see their business appear. */
 export function LivePreview({ categoryName }: { categoryName?: string | null }) {
@@ -104,7 +109,7 @@ export function LivePreview({ categoryName }: { categoryName?: string | null }) 
       </div>
       <div className="flex items-center justify-between border-t border-line bg-white px-4 py-2.5 text-[12px]">
         <span className="text-muted">Design picked for you</span>
-        <span className="font-semibold">{TEMPLATE_NAMES[tpl]} · change it after launch</span>
+        <span className="font-semibold">{TEMPLATE_NAMES[tpl] ?? tpl} · change it after launch</span>
       </div>
     </div>
   );
