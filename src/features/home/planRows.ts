@@ -12,6 +12,9 @@ export const PLAN_ROWS: { key: string; label: string }[] = [
   { key: "adCredits", label: "Advertising credits on us" },
   { key: "leads", label: "Guaranteed leads in under 1 week" },
   { key: "customerCare", label: "Customer care for your own business" },
+  { key: "leadgen", label: "Lead generator" },
+  { key: "pipeline", label: "Supply-chain pipeline builder" },
+  { key: "mlmBuilder", label: "MLM business builder" },
 ];
 
 export type PlanMatrix = Record<string, string | boolean>;

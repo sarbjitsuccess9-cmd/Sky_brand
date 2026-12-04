@@ -120,7 +120,7 @@ export default async function ProductPage({ params }: Props) {
           </div>
 
           <div className="mt-5">
-            <BuyBox p={{ id: p.id, name: p.name, price, regular, image: p.image_path, seller: p.seller_name, stock }} />
+            <BuyBox p={{ id: p.id, name: p.name, price, regular, image: p.image_path, seller: p.seller_name, stock, moq: p.moq == null ? undefined : Number(p.moq), channel: p.channel }} />
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -169,7 +169,7 @@ export default async function ProductPage({ params }: Props) {
           <p className="mt-5 max-w-[68ch] text-[15px] leading-relaxed text-ink/80">{p.description}</p>
           {p.tags && (
             <div className="mt-5 flex flex-wrap gap-2">
-              {p.tags.split(",").map((t) => t.trim()).filter(Boolean).map((t) => (
+              {[...new Set(p.tags.split(",").map((t) => t.trim()).filter(Boolean))].map((t) => (
                 <Link key={t} href={`/shop?q=${encodeURIComponent(t)}`} className="rounded-full border border-line px-3 py-1 text-[12px] text-muted hover:border-ink hover:text-ink">
                   #{t}
                 </Link>
