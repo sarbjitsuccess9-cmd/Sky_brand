@@ -13,7 +13,7 @@ export default async function NetworkLayout({ children }: { children: React.Reac
   const m = await getNetworkMember(s.uid);
   if (!m) redirect("/login?as=network");
   try {
-    await ensureNode(m.id); // members who joined through the PHP system get their seat on first visit
+    await ensureNode(m.id, undefined, 0, { deferIfManual: true }); // members who joined through the PHP system get their seat on first visit
   } catch (e) {
     console.error("[mlm] ensureNode", e);
   }

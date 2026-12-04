@@ -92,7 +92,7 @@ export async function createNetworkMember(input: NewNetworkMember): Promise<numb
   await exec("UPDATE m_vendor_list SET user_id = ? WHERE id = ?", [`MNET${insertId}`, insertId]);
   // Place them in the binary tree under their sponsor (outermost free slot on the chosen side).
   try {
-    await ensureNode(insertId);
+    await ensureNode(insertId, undefined, 0, { deferIfManual: true });
   } catch (e) {
     console.error("[mlm] placement failed for member", insertId, e); // signup still succeeds; ensureNode retries on first visit
   }

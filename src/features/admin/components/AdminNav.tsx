@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  BadgePercent,
   BookOpen,
   Boxes,
   Briefcase,
@@ -43,6 +44,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: "/admin/products", label: "Products", icon: Package },
       { href: "/admin/categories", label: "Categories", icon: FolderTree },
       { href: "/admin/banners", label: "Banners", icon: ImageIcon },
+      { href: "/admin/sales", label: "Upcoming sales", icon: BadgePercent },
     ],
   },
   {

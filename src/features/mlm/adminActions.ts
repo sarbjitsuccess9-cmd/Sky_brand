@@ -77,3 +77,33 @@ export async function adjustWalletAction(_p: ActionResult, fd: FormData): Promis
   await adjustWallet(m.id, Math.round(v.data.amount * 100) / 100, v.data.note, s.uid);
   return done(`Wallet of ${m.name} adjusted by ₹${v.data.amount}.`);
 }
+
+const PlanInput = z.object({
+  label: z.string().trim().min(3).max(80),
+  plan_type: z.enum(["binary", "unilevel", "matrix", "hybrid"]),
+  daily_cap: z.string().trim().optional(),
+  cap_rule: z.enum(["carry", "flush"]),
+  placement: z.enum(["auto", "manual"]),
+  example_left: z.coerce.number().min(1).max(10_000_000),
+  example_right: z.coerce.number().min(1).max(10_000_000),
+});
+
+/** Plan rules (mlm_plan_settings). The commission engine calculates binary 1:1 matching; caps, direct/spill eligibility and placement apply immediately. */
+export async function savePlanAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+  await requireRole("admin");
+  const v = PlanInput.safeParse({
+    label: fd.get("label"), plan_type: fd.get("plan_type"), daily_cap: fd.get("daily_cap") ?? "", cap_rule: fd.get("cap_rule"), placement: fd.get("placement"),
+    example_left: fd.get("example_left"), example_right: fd.get("example_right"),
+  });
+  if (!v.success) return res(false, "Check the plan fields.");
+  if (v.data.plan_type !== "binary") return res(false, "Only the binary plan is calculated today — the other types are reserved.");
+  const cap = v.data.daily_cap ? Number(v.data.daily_cap) : null;
+  if (cap !== null && (!Number.isFinite(cap) || cap <= 0)) return res(false, "Daily cap must be a positive amount, or empty for no cap.");
+  await exec(
+    `UPDATE mlm_plan_settings SET label = ?, plan_type = ?, daily_cap = ?, cap_rule = ?, direct_eligible = ?, spill_eligible = ?, placement = ?, example_left = ?, example_right = ?
+     WHERE plan_key = 'sky_binary'`,
+    [v.data.label, v.data.plan_type, cap, v.data.cap_rule, fd.get("direct_eligible") ? 1 : 0, fd.get("spill_eligible") ? 1 : 0, v.data.placement, v.data.example_left, v.data.example_right],
+  );
+  revalidatePath("/network", "layout");
+  return done("Plan rules saved — new commissions use them straight away.");
+}

@@ -85,3 +85,20 @@ existing-email error; welcome toast → "Love it" → `/engine`; change design �
 the PHP `business_modules`. `?type=` accepts a directory slug or a legacy `module_key`, and overrides an older saved draft
 (except when resuming after Google sign-in). `submitWizardAction` resolves the slug with `businessTypeForWizard()` — the type's
 `module_key` still links `user_modules`, its sector's `legacy_category` drives copy, its template drives the storefront.
+
+
+## Storefront design system (themes, tokens, fonts, live editor)
+Final look of `/store/<slug>` = `TEMPLATE_DEFAULTS[slug]` ← `website_templates.config` (JSON) ← the owner's **tokens**
+(`sky_storefront_themes.tokens`) — merged in `themeFor()` (`src/features/storefront/theme.ts`).
+
+| Table | Purpose |
+|---|---|
+| `website_templates` (legacy, insert-only) | Template name/slug/preview/`config` JSON. 10 premium minimal designs added by `db/seeds/076_storefront_themes.sql`: mono, editorial, luxe, swiss, pastel, brutal, nordic, gallery, kraft, neon (on top of the 12 earlier ones). |
+| `sky_storefront_themes` (migration 056) | One row per storefront (`website_id` = `user_websites.id`): `tokens` JSON, copies of `heading_font`/`body_font`. No row = template defaults. |
+| `sky_fonts` (056 + seed 076) | Google Fonts the editor offers (34, categories sans/serif/display/mono/script). Add a row to offer a new font — no code change. |
+
+- **Tokens** (`tokens.ts`, validated by `parseTokens()` — unknown keys/values dropped): `bg ink accent soft`, `radius`, `density`, `button` (solid/pill/outline/underline/brutal), `imageRatio`, `header` (6 styles), `hero` (12 styles), `productLayout` (grid/list/masonry/carousel/index/bleed), `headingFont`, `bodyFont`, `headingCase`, `storyStyle`, `testimonialStyle`, `faqStyle`, `contactStyle`. `PALETTES` = 12 colour presets (plus free colour pickers).
+- **Fonts** (`fonts.ts`): 34-font list + 14 heading/body pairings. Only the fonts in use are loaded, via one `<link>` built by `googleFontsHref()` (rendered in `StoreFrame`).
+- **Rendering:** `components/Variants.tsx` has `StoreHeader` (6 headers), `NewHero` (8 new heroes), `ProductsVariant`, `StoryVariant`, `TestimonialsVariant`, `FaqColumns`, `ContactVariant`; `StoreSections` picks them from the theme. Industry kits (`TemplateKits.tsx`) keep priority for their own templates. `storefront.css` turns `data-btn / data-density / data-ratio / data-case` on `.s-root` into button, spacing, image-ratio and heading-case styles.
+- **Editor** (`/engine/storefront`, `StorefrontEditor.tsx`): tabs Designs · Style · Fonts · Text & hero · Sections · Contact; right side is an iframe of `/store/<slug>/preview` (owner-only) fed by `postMessage` — same `StoreFrame`/`StoreSections` as the public store, desktop/tablet/phone widths, nothing saved until **Save**. *Reset to template* deletes the tokens row; picking another design also clears tokens (content stays). Save is `saveStorefrontAction` (tokens validated server-side).
+- Quick design switch on the store itself (`changeDesignAction`) also clears the tokens row.

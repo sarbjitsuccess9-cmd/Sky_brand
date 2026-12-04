@@ -7,7 +7,8 @@ import { formatDate, formatINR } from "@/lib/format";
 import { statusLabel } from "@/features/orders/status";
 import { query } from "@/lib/db";
 import { adminMlmOrders, adminNetworkStats, adminPendingProducts, adminWithdrawals, findMemberByCode, getMemberSummary, getTree, myLedger, type TreeNode } from "@/features/mlm/queries";
-import { adjustWalletAction, confirmMlmOrderAction, reviewMlmProductAction, settleWithdrawalAction, updateServiceStepAction } from "@/features/mlm/adminActions";
+import { adjustWalletAction, confirmMlmOrderAction, reviewMlmProductAction, savePlanAction, settleWithdrawalAction, updateServiceStepAction } from "@/features/mlm/adminActions";
+import { loadPlan } from "@/features/mlm/plan";
 
 export const metadata = { title: "MLM network" };
 
@@ -15,7 +16,8 @@ const input = "h-8 rounded-lg border border-line bg-white px-2 text-[12px] outli
 
 export default async function AdminMlmPage({ searchParams }: { searchParams: Promise<{ member?: string }> }) {
   const { member } = await searchParams;
-  const [stats, withdrawals, products, orders, services] = await Promise.all([
+  const [plan, stats, withdrawals, products, orders, services] = await Promise.all([
+    loadPlan(),
     adminNetworkStats(),
     adminWithdrawals(),
     adminPendingProducts(),
@@ -37,6 +39,40 @@ export default async function AdminMlmPage({ searchParams }: { searchParams: Pro
         <StatCard label="Withdrawals waiting" value={stats?.pending ?? 0} hint={formatINR(Number(stats?.pending_amount ?? 0))} tone="warn" />
         <StatCard label="Paid out" value={formatINR(Number(stats?.paid_out ?? 0))} tone="dark" />
       </div>
+
+      <Panel title="Plan rules (shown to every member on /network)">
+        <ActionForm action={savePlanAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-[12px] font-semibold text-muted">Plan name<input name="label" defaultValue={plan.label} className={`${input} mt-1 h-10 w-full`} /></label>
+          <label className="text-[12px] font-semibold text-muted">Plan type
+            <select name="plan_type" defaultValue={plan.plan_type} className={`${input} mt-1 h-10 w-full`}>
+              <option value="binary">Binary (1:1 matching)</option>
+              <option value="unilevel" disabled>Unilevel (reserved)</option>
+              <option value="matrix" disabled>Matrix (reserved)</option>
+              <option value="hybrid" disabled>Hybrid (reserved)</option>
+            </select>
+          </label>
+          <label className="text-[12px] font-semibold text-muted">Daily income cap ₹ (empty = unlimited)<input name="daily_cap" type="number" min={1} defaultValue={plan.daily_cap ?? ""} className={`${input} mt-1 h-10 w-full`} /></label>
+          <label className="text-[12px] font-semibold text-muted">Over the cap
+            <select name="cap_rule" defaultValue={plan.cap_rule} className={`${input} mt-1 h-10 w-full`}>
+              <option value="carry">Carry to the next day</option>
+              <option value="flush">Flush (lose it)</option>
+            </select>
+          </label>
+          <label className="text-[12px] font-semibold text-muted">Placement
+            <select name="placement" defaultValue={plan.placement} className={`${input} mt-1 h-10 w-full`}>
+              <option value="auto">Automatic (outermost seat)</option>
+              <option value="manual">Manual (sponsor drags directs in)</option>
+            </select>
+          </label>
+          <label className="text-[12px] font-semibold text-muted">Example: left ₹<input name="example_left" type="number" defaultValue={plan.example_left} className={`${input} mt-1 h-10 w-full`} /></label>
+          <label className="text-[12px] font-semibold text-muted">Example: right ₹<input name="example_right" type="number" defaultValue={plan.example_right} className={`${input} mt-1 h-10 w-full`} /></label>
+          <div className="flex flex-col justify-end gap-1.5 text-[13px]">
+            <label className="flex items-center gap-2"><input type="checkbox" name="direct_eligible" defaultChecked={plan.direct_eligible} className="size-4 accent-brand" /> Direct payout eligible</label>
+            <label className="flex items-center gap-2"><input type="checkbox" name="spill_eligible" defaultChecked={plan.spill_eligible} className="size-4 accent-brand" /> Spill income eligible</label>
+          </div>
+          <div className="sm:col-span-2 lg:col-span-4"><SubmitButton size="sm" variant="dark">Save plan rules</SubmitButton></div>
+        </ActionForm>
+      </Panel>
 
       <Panel title="Withdrawals">
         <Table head={<><th className={th}>Member</th><th className={th}>Amount</th><th className={th}>Pay to</th><th className={th}>Status</th><th className={`${th} text-right`}>Action</th></>}>

@@ -3,7 +3,9 @@ import { ArrowRight, GitFork, MapPin, ShoppingBag, Sparkles, Wallet } from "luci
 import { requireRole } from "@/lib/session";
 import { env } from "@/lib/env";
 import { formatDate, formatINR } from "@/lib/format";
-import { getMemberSummary, recentJoins, statesCovered } from "@/features/mlm/queries";
+import { getMemberSummary, recentJoins, statesCovered, waitingDirects } from "@/features/mlm/queries";
+import { loadPlan } from "@/features/mlm/plan";
+import { PlanCard } from "@/features/mlm/components/PlanCard";
 import { stateName } from "@/features/mlm/states";
 import { CopyLink } from "@/features/partners/components/CopyLink";
 import { Glass, GlassStat } from "@/features/mlm/components/ui";
@@ -11,7 +13,7 @@ import { StatesMap } from "@/features/mlm/components/StatesMap";
 
 export default async function NetworkHome() {
   const s = await requireRole("network", "/network");
-  const [m, joins, states] = await Promise.all([getMemberSummary(s.uid), recentJoins(s.uid, 6), statesCovered(s.uid)]);
+  const [m, joins, states, plan, waiting] = await Promise.all([getMemberSummary(s.uid), recentJoins(s.uid, 6), statesCovered(s.uid), loadPlan(), waitingDirects(s.uid)]);
   if (!m) return null;
   const invite = `${env.appUrl}/signup?as=network&sponsor=${encodeURIComponent(m.code)}`;
   const legMax = Math.max(1, m.legs.leftTotal, m.legs.rightTotal);
@@ -49,6 +51,13 @@ export default async function NetworkHome() {
         </div>
       </section>
 
+      {waiting.length > 0 && (
+        <Link href="/network/tree" className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300/40 bg-amber-300/10 p-4 text-[14px] font-semibold transition hover:bg-amber-300/15">
+          <span>{waiting.length} {waiting.length === 1 ? "person is" : "people are"} waiting for a seat — drag {waiting.length === 1 ? "them" : "each"} into your network</span>
+          <ArrowRight className="size-4" />
+        </Link>
+      )}
+      <PlanCard plan={plan} m={m} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <GlassStat accent="glow" label="Left leg" value={formatINR(m.legs.leftTotal)} hint={`${m.team.left} people · carry ${formatINR(m.legs.leftCarry)}`} />
         <GlassStat accent="violet" label="Right leg" value={formatINR(m.legs.rightTotal)} hint={`${m.team.right} people · carry ${formatINR(m.legs.rightCarry)}`} />

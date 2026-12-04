@@ -1,0 +1,5 @@
+-- Reference upcoming sales (dates are relative to the day the seed runs). INSERT IGNORE on the unique slug.
+INSERT IGNORE INTO sky_sales (slug, name, tagline, description, banner_image, starts_at, ends_at, min_discount, auto_approve, status) VALUES
+('new-year-fresh-start', 'New Year Fresh Start', 'Begin the year with brilliant deals', 'Our biggest sale to kick off the year. Put your best products in front of thousands of shoppers — we promote the sale on the home page, in emails and in ads.', NULL, DATE_ADD(CURDATE(), INTERVAL 14 DAY), DATE_ADD(CURDATE(), INTERVAL 21 DAY), 15, 0, 'published'),
+('republic-day-mega-sale', 'Republic Day Mega Sale', 'Celebrate with up to 50% off', 'A long-weekend sale with free-delivery badges for every approved product.', NULL, DATE_ADD(CURDATE(), INTERVAL 45 DAY), DATE_ADD(CURDATE(), INTERVAL 49 DAY), 20, 0, 'published'),
+('weekend-flash-deals', 'Weekend Flash Deals', 'Two days. Sharp prices.', 'A quick opt-in flash sale. Entries that meet the minimum discount are approved automatically.', NULL, DATE_ADD(CURDATE(), INTERVAL 5 DAY), DATE_ADD(CURDATE(), INTERVAL 7 DAY), 10, 1, 'published');

@@ -434,6 +434,7 @@ INSERT IGNORE INTO mlm_wallets (member_id, balance, total_earned, withdrawn) VAL
   (9025, 0, 0, 0),
   (9026, 0, 0, 0),
   (9027, 0, 0, 0);
+DELETE FROM mlm_ledger WHERE source_order_id BETWEEN 98001 AND 98999;
 INSERT INTO mlm_ledger (member_id, kind, leg, amount, source_order_id, source_member_id, note) VALUES
   (9001, 'leg_credit', 'L', 900, 98002, 9002, 'Left leg +₹900'),
   (9001, 'direct_bonus', NULL, 400, 98002, 9002, 'Direct referral bonus'),
@@ -674,3 +675,8 @@ INSERT INTO mlm_ledger (member_id, kind, leg, amount, source_order_id, source_me
   (9003, 'direct_bonus', NULL, 200, 98036, 9027, 'Direct referral bonus')
 ON DUPLICATE KEY UPDATE amount = VALUES(amount);
 INSERT IGNORE INTO mlm_service_tracking (order_id, item_name, step, status) SELECT 0, 'demo', 'demo', 'done' FROM DUAL WHERE 1 = 0;
+
+-- WAITING directs of the demo root: joined with its referral ID, no seat yet (drag them into /network/tree).
+INSERT IGNORE INTO m_vendor_list (id, user_id, password, name, mobile, email, sponsor_id, position_id, city, state, country, is_kyc_verified, is_active, registration_date) VALUES
+  (9050, 'MNET9050', '$2b$10$xCLmv2ho3n8RLbkiA9tFYuJyTSW9J7ASOWwknoas1sS8NAgRt.VhS', 'Waiting Wasim', '9800009050', 'wasim.mlm@example.in', 'MNET9001', 'left', 'Lucknow', 'Uttar Pradesh', 'India', 0, 1, NOW() - INTERVAL 1 DAY),
+  (9051, 'MNET9051', '$2b$10$xCLmv2ho3n8RLbkiA9tFYuJyTSW9J7ASOWwknoas1sS8NAgRt.VhS', 'Waiting Warsha', '9800009051', 'warsha.mlm@example.in', 'MNET9001', 'right', 'Nagpur', 'Maharashtra', 'India', 0, 1, NOW() - INTERVAL 2 DAY);

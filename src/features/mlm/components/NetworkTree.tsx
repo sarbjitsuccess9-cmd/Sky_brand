@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useRef, useState, useTransition } from "react";
+import { DndContext, DragOverlay, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { AnimatePresence, motion } from "motion/react";
 import { Copy, Crosshair, MapPin, Minus, Plus, UserPlus, X } from "lucide-react";
 import { formatDate, formatINR } from "@/lib/format";
 import { stateName } from "../states";
-import type { TreeNode } from "../queries";
+import { placeMemberAction } from "../actions";
+import type { TreeNode, WaitingMember } from "../queries";
 
 /*
  * The "upside-down pyramid": the member sits at the BOTTOM and every level of their team grows UPWARD and wider.
@@ -17,7 +20,47 @@ type Slot = { key: string; level: number; index: number; node: TreeNode | null; 
 const COL = 96; // px per slot on the widest (top) level
 const ROW = 118;
 
-export function NetworkTree({ tree, levels, viewerCode, inviteBase, isViewerRoot }: { tree: TreeNode; levels: number; viewerCode: string; inviteBase: string; isViewerRoot: boolean }) {
+function Chip({ m }: { m: WaitingMember }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `member:${m.id}` });
+  return (
+    <button ref={setNodeRef} {...listeners} {...attributes} type="button" className={`flex touch-none items-center gap-2 rounded-full border border-amber-300/50 bg-amber-300/10 py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold ${isDragging ? "opacity-40" : "hover:bg-amber-300/20"}`}>
+      <span className="grid size-7 place-items-center rounded-full bg-amber-300 text-[12px] font-bold text-ink">{m.name.slice(0, 1)}</span>
+      {m.name}
+    </button>
+  );
+}
+
+/** An open seat is a drop target for waiting members (dnd-kit measures the SVG circle like any element). */
+function OpenSeat({ x, y, parentId, side }: { x: number; y: number; parentId: number; side: "L" | "R" }) {
+  const { setNodeRef, isOver } = useDroppable({ id: `seat:${parentId}:${side}` });
+  return (
+    <>
+      <circle ref={setNodeRef as unknown as React.Ref<SVGCircleElement>} cx={x} cy={y} r={32} fill={isOver ? "rgba(34,211,238,0.28)" : "transparent"} stroke={isOver ? "#22d3ee" : "none"} strokeWidth={2.5} />
+      <motion.circle cx={x} cy={y} r={20} fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.45)" strokeDasharray="4 4" animate={{ r: [19, 22, 19] }} transition={{ duration: 2.4, repeat: Infinity }} />
+      <text x={x} y={y + 5} textAnchor="middle" fill="rgba(255,255,255,0.6)" fontSize={16} fontWeight={700}>+</text>
+    </>
+  );
+}
+
+export function NetworkTree({ tree, levels, viewerCode, inviteBase, isViewerRoot, waiting = [] }: { tree: TreeNode; levels: number; viewerCode: string; inviteBase: string; isViewerRoot: boolean; waiting?: WaitingMember[] }) {
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [dragging, setDragging] = useState<WaitingMember | null>(null);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }));
+  const place = (memberId: number, parentId: number, side: "L" | "R") =>
+    startTransition(async () => {
+      const r = await placeMemberAction({ memberId, parentId, side });
+      setNote({ ok: r.ok, text: r.message });
+      setPicked(null);
+      if (r.ok) router.refresh();
+    });
+  const onDragEnd = (e: DragEndEvent) => {
+    setDragging(null);
+    const m = String(e.active.id).match(/^member:(\d+)$/);
+    const t = e.over ? String(e.over.id).match(/^seat:(\d+):([LR])$/) : null;
+    if (m && t) place(Number(m[1]), Number(t[1]), t[2] as "L" | "R");
+  };
   const slots = useMemo(() => {
     const out: Slot[] = [];
     const walk = (node: TreeNode | null, parent: TreeNode | null, side: "L" | "R" | null, level: number, index: number) => {
@@ -44,6 +87,18 @@ export function NetworkTree({ tree, levels, viewerCode, inviteBase, isViewerRoot
   const invite = (s: Slot) => `${inviteBase}&sponsor=${encodeURIComponent(s.parent?.code ?? viewerCode)}&position=${s.side === "R" ? "right" : "left"}`;
 
   return (
+    <DndContext sensors={sensors} onDragStart={(e) => setDragging(waiting.find((w) => `member:${w.id}` === e.active.id) ?? null)} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
+    {(waiting.length > 0 || note) && (
+      <div className="mb-3 rounded-2xl border border-amber-300/30 bg-amber-300/5 p-4">
+        {waiting.length > 0 && (
+          <>
+            <p className="text-[13px] font-semibold">Waiting for a seat — drag onto an open seat <span className="text-white/50">(or tap a seat)</span></p>
+            <div className="mt-2.5 flex flex-wrap gap-2">{waiting.map((w) => <Chip key={w.id} m={w} />)}</div>
+          </>
+        )}
+        {note && <p className={`mt-2 text-[13px] font-semibold ${note.ok ? "text-emerald-300" : "text-red-300"}`}>{note.text}</p>}
+      </div>
+    )}
     <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-[#0b1430] via-[#070d1d] to-[#050913]">
       <div className="absolute left-4 top-4 z-10 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
         <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 backdrop-blur"><span className="size-2 rounded-full bg-glow" /> Left leg</span>
@@ -149,12 +204,7 @@ export function NetworkTree({ tree, levels, viewerCode, inviteBase, isViewerRoot
                       </text>
                     </>
                   ) : (
-                    <>
-                      <motion.circle cx={p.x} cy={p.y} r={20} fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.45)" strokeDasharray="4 4" animate={{ r: [19, 22, 19] }} transition={{ duration: 2.4, repeat: Infinity }} />
-                      <text x={p.x} y={p.y + 5} textAnchor="middle" fill="rgba(255,255,255,0.6)" fontSize={16} fontWeight={700}>
-                        +
-                      </text>
-                    </>
+                    s.parent && s.side ? <OpenSeat x={p.x} y={p.y} parentId={s.parent.id} side={s.side} /> : null
                   )}
                 </motion.g>
               );
@@ -222,12 +272,24 @@ export function NetworkTree({ tree, levels, viewerCode, inviteBase, isViewerRoot
                 >
                   <Copy className="size-4" /> {copied ? "Link copied" : "Copy invite link for this seat"}
                 </button>
+                {waiting.length > 0 && picked.parent && picked.side && (
+                  <div className="mt-3 space-y-1.5">
+                    <p className="text-[12px] font-semibold text-amber-200">Or place someone here now:</p>
+                    {waiting.map((w) => (
+                      <button key={w.id} onClick={() => place(w.id, picked.parent!.id, picked.side!)} className="flex h-9 w-full items-center justify-between rounded-full bg-amber-300/15 px-4 text-[13px] font-semibold hover:bg-amber-300/25">
+                        {w.name} <span className="text-[11px] text-white/50">{w.code}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </>
             )}
           </motion.aside>
         )}
       </AnimatePresence>
     </div>
+    <DragOverlay>{dragging ? <div className="flex items-center gap-2 rounded-full bg-amber-300 px-4 py-2 text-[13px] font-bold text-ink shadow-xl">{dragging.name}</div> : null}</DragOverlay>
+    </DndContext>
   );
 }
 

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { exec, one, transaction } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 import { getSetting } from "@/lib/settings";
-import { holdWithdrawal } from "./engine";
+import { holdWithdrawal, placeWaitingMember } from "./engine";
 import { productsForCheckout } from "./queries";
 
 // Member actions for /network. Every action reads the member id from the session (role "network").
@@ -149,4 +149,16 @@ export async function requestWithdrawalAction(_prev: MlmFormState, fd: FormData)
     if (e instanceof Error && e.message === "INSUFFICIENT") return { error: "That's more than your available balance." };
     throw e;
   }
+}
+
+const Place = z.object({ memberId: z.number().int().positive(), parentId: z.number().int().positive(), side: z.enum(["L", "R"]) });
+
+/** Drag-and-drop (or tap) placement of a waiting direct into an open seat. Ownership, downline and free-slot checks live in placeWaitingMember. */
+export async function placeMemberAction(input: { memberId: number; parentId: number; side: "L" | "R" }): Promise<{ ok: boolean; message: string }> {
+  const s = await requireRole("network", "/network/tree");
+  const v = Place.safeParse(input);
+  if (!v.success) return { ok: false, message: "Choose a person and an open seat." };
+  const r = await placeWaitingMember(s.uid, v.data.memberId, v.data.parentId, v.data.side);
+  if (r.ok) revalidatePath("/network", "layout");
+  return r;
 }

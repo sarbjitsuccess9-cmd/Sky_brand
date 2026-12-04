@@ -360,3 +360,15 @@ export async function adminNetworkStats() {
 export async function findMemberByCode(code: string) {
   return one<{ id: number; user_id: string; name: string }>("SELECT id, user_id, name FROM m_vendor_list WHERE user_id = ? OR email = ? LIMIT 1", [code.trim(), code.trim()]);
 }
+
+/** Members who joined with this member's referral ID but haven't been given a seat yet (shown above the tree to drag in). */
+export type WaitingMember = { id: number; code: string; name: string; city: string | null };
+export async function waitingDirects(memberId: number): Promise<WaitingMember[]> {
+  const rows = await query<Record<string, unknown>>(
+    `SELECT m.id, m.user_id, m.name, m.city FROM m_vendor_list m JOIN m_vendor_list s ON s.id = ?
+     WHERE m.sponsor_id = s.user_id AND m.id <> s.id AND NOT EXISTS (SELECT 1 FROM mlm_nodes n WHERE n.member_id = m.id)
+     ORDER BY m.registration_date LIMIT 50`,
+    [memberId],
+  );
+  return rows.map((r) => ({ id: num(r.id), code: String(r.user_id), name: String(r.name ?? ""), city: (r.city as string) ?? null }));
+}
