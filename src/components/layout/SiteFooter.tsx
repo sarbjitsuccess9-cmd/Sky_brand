@@ -23,6 +23,7 @@ const COLS = [
       ["/business", "Start any business — 300+ types"],
       ["/you#plans", "Plans from ₹1,299"],
       ["/stores", "Storefronts"],
+      ["/mlm", "MLM & network business"],
       ["/warehousing", "Warehousing"],
       ["/sales", "Upcoming sales"],
       ["/signup?as=vendor", "Sell in bulk (B2B)"],

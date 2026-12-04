@@ -14,6 +14,7 @@ const NAV = [
   { href: "/you#plans", label: "Plans" },
   { href: "/learn", label: "Academy" },
   { href: "/stores", label: "Stores" },
+  { href: "/mlm", label: "MLM" },
   { href: "/sales", label: "Sales" },
   { href: "/shop?b2b=1", label: "B2B & Bulk" },
   { href: "/support", label: "Support" },
