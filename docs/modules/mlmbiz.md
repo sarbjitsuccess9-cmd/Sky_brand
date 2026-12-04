@@ -7,11 +7,11 @@ Lower plans see a preview (gallery with real examples) + upgrade / call CTA.
 ## Routes
 | Route | What |
 |---|---|
-| `/engine/mlm` | Builder (9 steps) until live, then the brand dashboard. Tabs `?tab=overview|members|orders|payouts|products|suppliers|plan` |
+| `/engine/mlm` | Builder (9 colourful steps) until live, then the brand dashboard. Tabs `?tab=overview|members|orders|payouts|products|suppliers|plan` |
 | `/m/[slug]` · `/m/[slug]/login` · `/m/[slug]/panel?tab=overview|team|shop|orders|wallet` | Member site for one programme (own cookie `mlmbiz_member`, path `/m`) |
 | `/admin/mlm-programs` | All programmes, bills, status override |
 
-Builder steps: ① products & goal ② structure gallery (26 templates) ③ tune ④ qualification & spill ⑤ caps/carry/ranks ⑥ custom bonuses ⑦ simulator (dnd-kit) ⑧ compliance ⑨ bill + `PayButton` (`purpose "mlm_plan"`, `refId` = `mlmbiz_bills.id`). Support topic `mlm-business` (`CallbackButton` + `LiveChatButton`).
+Builder steps (UI in `src/features/mlmbiz/ui/` + `components/`): ① your business model (paid joining pack / subscription / buy products / free joining / mix → offers with price + PV, minimum join amount, expected members, payout settings) ② how it grows (16 building blocks + ready plans ranked by model) ③ set the earnings (presets, colour-coded Earn/Qualify/Limits controls from `PARAM_DEFS`, per-pack payouts, worked examples from `workedExamples`) ④ qualify ⑤ limits & ranks ⑥ custom bonuses ⑦ try it (dnd-kit simulator) ⑧ compliance ⑨ bill + `PayButton` (`purpose "mlm_plan"`, `refId` = `mlmbiz_bills.id`). Support topic `mlm-business` (`CallbackButton` + `LiveChatButton`). Known gap: the chosen business model + expected members live in localStorage (`mlmbiz:intake:<id>`); offers and rules are saved in `plan_json`.
 
 ## Code
 - `engine/` **pure** (no server imports; runs in the browser simulator, server and plain Node): `types.ts`, `params.ts` (parameter catalogue = builder forms + defaults), `evaluate.ts` (tree, `evaluateEvent`, `closeCycle`, `simulate`), `templates.ts` (source of seed 079), `describe.ts` (plain-language sentences + worked examples computed by the engine), `bill.ts` (resource-based quote). `persist.ts` = SQL side over a tiny `Q` interface (used by `runtime.ts` in Next and by `scripts/mlmbiz-cycle.mjs`).

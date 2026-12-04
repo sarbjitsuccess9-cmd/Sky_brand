@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DndContext, DragOverlay, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { GripVertical, Pencil, Plus, RotateCcw, Sparkles, Trash2, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -39,15 +39,17 @@ function Chip({ n, r, onRemove, onPatch, all }: { n: SNode; r?: SimMember; onRem
   const [edit, setEdit] = useState(false);
   const s = SIDE[n.id === 1 ? "T" : n.side ?? "N"];
   return (
-    <div ref={drag.setNodeRef} className={cn("w-[164px] shrink-0 overflow-hidden rounded-2xl border-2 bg-white text-left shadow-card transition", s.ring, drag.isDragging && "opacity-40")}>
-      <div className={cn("flex items-center gap-1.5 bg-gradient-to-r px-2 py-1.5 text-white", s.bg)}>
-        {n.id !== 1 && (
-          <button type="button" aria-label={`Drag ${n.name}`} {...drag.listeners} {...drag.attributes} className="grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-lg bg-white/20 active:cursor-grabbing"><GripVertical className="size-4" /></button>
-        )}
-        <b className="min-w-0 flex-1 truncate text-[14px]">{n.name}</b>
-        {r && r.rankNo > 0 && <span className="rounded-full bg-white/90 px-1.5 text-[10px] font-extrabold text-ink">R{r.rankNo}</span>}
-        <button type="button" aria-label={`Edit ${n.name}`} onClick={() => setEdit((e) => !e)} className="grid size-7 place-items-center rounded-full bg-white/20"><Pencil className="size-3.5" /></button>
-        {n.id !== 1 && onRemove && <button type="button" aria-label={`Remove ${n.name}`} onClick={onRemove} className="grid size-7 place-items-center rounded-full bg-white/20"><Trash2 className="size-3.5" /></button>}
+    <div ref={drag.setNodeRef} className={cn("w-[150px] shrink-0 overflow-hidden rounded-2xl border-2 bg-white text-left shadow-card transition", s.ring, drag.isDragging && "opacity-40")}>
+      <div className={cn("bg-gradient-to-r px-2 py-1.5 text-white", s.bg)}>
+        <div className="flex items-center gap-1.5">
+          <b className="min-w-0 flex-1 truncate text-[15px]">{n.name}</b>
+          {r && r.rankNo > 0 && <span className="rounded-full bg-white/90 px-1.5 text-[10px] font-extrabold text-ink">R{r.rankNo}</span>}
+        </div>
+        <div className="mt-1 flex items-center gap-1.5">
+          {n.id !== 1 && <button type="button" aria-label={`Drag ${n.name}`} {...drag.listeners} {...drag.attributes} className="grid h-8 flex-1 cursor-grab touch-none place-items-center rounded-lg bg-white/25 active:cursor-grabbing"><GripVertical className="size-4" /></button>}
+          <button type="button" aria-label={`Edit ${n.name}`} onClick={() => setEdit((e) => !e)} className="grid size-8 place-items-center rounded-lg bg-white/25"><Pencil className="size-3.5" /></button>
+          {n.id !== 1 && onRemove && <button type="button" aria-label={`Remove ${n.name}`} onClick={onRemove} className="grid size-8 place-items-center rounded-lg bg-white/25"><Trash2 className="size-3.5" /></button>}
+        </div>
       </div>
       <div className="p-2">
         {r && (
@@ -78,8 +80,8 @@ function Slot({ id, tag }: { id: string; tag: Side | null }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   const s = SIDE[tag ?? "N"];
   return (
-    <div ref={setNodeRef} className={cn("grid h-[84px] w-[164px] shrink-0 place-items-center rounded-2xl border-2 border-dashed text-[12.5px] font-bold transition", isOver ? cn(s.ring, "bg-brand/10 text-brand") : "border-slate-300 text-faint")}>
-      Drop a member here
+    <div ref={setNodeRef} className={cn("grid h-[76px] w-[76px] shrink-0 place-items-center rounded-2xl border-2 border-dashed px-1 text-center text-[11px] font-bold leading-tight transition", isOver ? cn(s.ring, "bg-brand/10 text-brand") : "border-slate-300 text-faint")}>
+      Drop here
     </div>
   );
 }
@@ -87,16 +89,29 @@ function Slot({ id, tag }: { id: string; tag: Side | null }) {
 export function Simulator({ plan, offer }: { plan: Plan; offer: { price: number; pv: number } }) {
   const st = structureOf(plan);
   const basePV = Math.max(1, offer.pv || offer.price || Math.max(1000, plan.rules.activePV * 2));
-  const [nodes, setNodes] = useState<SNode[]>(() => sampleNodes(plan, st === "binary" || st === "trinary" ? 14 : 12, basePV, Math.round(basePV / 2)));
+  const [nodes, setNodes] = useState<SNode[]>(() => sampleNodes(plan, st === "binary" || st === "trinary" ? 9 : 10, basePV, Math.round(basePV / 2)));
   const [active, setActive] = useState<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }));
   const placed = useMemo(() => nodes.filter((n) => n.placed), [nodes]);
   const res = useMemo(() => simulate(plan, placed), [plan, placed]);
   const health = useMemo(() => healthFromResult(plan, res), [plan, res]);
   const tray = nodes.filter((n) => !n.placed);
+  const shape = placed.map((n) => `${n.id}:${n.parentId}`).join(",");
+  // shrink a wide tree to fit its box (CSS zoom keeps drag-and-drop hit boxes correct)
+  useLayoutEffect(() => {
+    const b = box.current;
+    const i = inner.current;
+    if (!b || !i) return;
+    i.style.zoom = "1";
+    const sc = Math.max(0.3, Math.min(1, (b.clientWidth - 32) / Math.max(1, i.scrollWidth)));
+    i.style.zoom = String(sc);
+    b.scrollLeft = Math.max(0, (b.scrollWidth - b.clientWidth) / 2);
+  }, [shape]);
   const fixed = SLOTS[st];
   const width = st === "matrix" ? matrixWidth(plan) : 99;
-  const fresh = () => sampleNodes(plan, st === "binary" || st === "trinary" ? 14 : 12, basePV, Math.round(basePV / 2));
+  const fresh = () => sampleNodes(plan, st === "binary" || st === "trinary" ? 9 : 10, basePV, Math.round(basePV / 2));
   const patch = (id: number, p: Partial<SNode>) => setNodes((ns) => ns.map((n) => (n.id === id ? { ...n, ...p } : n)));
   const kids = (id: number) => placed.filter((n) => n.parentId === id).sort((a, b) => a.seq - b.seq);
   const subtree = (id: number): number[] => [id, ...kids(id).flatMap((k) => subtree(k.id))];
@@ -164,8 +179,8 @@ export function Simulator({ plan, offer }: { plan: Plan; offer: { price: number;
               <div className="flex flex-wrap gap-3">{tray.map((n) => <Chip key={n.id} n={n} onPatch={(p) => patch(n.id, p)} onRemove={() => remove(n.id)} all={nodes} />)}</div>
             </div>
           )}
-          <div className="overflow-x-auto rounded-3xl border-2 border-line bg-gradient-to-b from-sky-50/60 to-white p-4 pb-6">
-            <div className="mx-auto w-max min-w-full"><div className="flex justify-center">{renderNode(nodes.find((n) => n.id === 1)!)}</div></div>
+          <div ref={box} className="overflow-x-auto rounded-3xl border-2 border-line bg-gradient-to-b from-sky-50/60 to-white p-4 pb-6">
+            <div ref={inner} className="mx-auto w-max min-w-full"><div className="flex justify-center">{renderNode(nodes.find((n) => n.id === 1)!)}</div></div>
           </div>
 
           <div className="overflow-hidden rounded-3xl border-2 border-line bg-white">

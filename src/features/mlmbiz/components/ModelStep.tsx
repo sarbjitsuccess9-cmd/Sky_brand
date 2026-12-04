@@ -82,7 +82,7 @@ export function ModelStep({ intake, setIntake, name, setName, goal, setGoal, pro
       <div>
         <h3 className="font-display text-2xl font-extrabold tracking-tight sm:text-[28px]">How do people get in and earn?</h3>
         <p className="mt-1 text-[14.5px] text-muted">Pick the one that sounds most like your business. You can change it any time.</p>
-        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-5">
           {MODELS.map((x) => {
             const t = tone(x.tone);
             const on = intake.model === x.key;

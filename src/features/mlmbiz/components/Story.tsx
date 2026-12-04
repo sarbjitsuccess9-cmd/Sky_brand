@@ -18,12 +18,12 @@ export function StoryCard({ plan, offer, only, title }: { plan: Plan; offer: Par
   const s = useMemo(() => buildStory(plan, offer, only), [plan, offer, only]);
   if (!s) return null;
   return (
-    <div className="mlb-pop overflow-hidden rounded-3xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 to-white">
+    <div className="mlb-pop @container overflow-hidden rounded-3xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 to-white">
       <div className="flex items-center gap-2 bg-amber-400 px-4 py-2 text-[13px] font-extrabold text-amber-950">
         <span aria-hidden>🪙</span> {title ?? "See it with real numbers"}
         <button type="button" onClick={() => setRun((r) => r + 1)} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-white/60 px-3 text-[12px] font-bold hover:bg-white"><RotateCcw className="size-3.5" /> Replay</button>
       </div>
-      <div className="grid items-center gap-4 p-4 md:grid-cols-[minmax(0,420px)_1fr]">
+      <div className="grid items-center gap-4 p-4 @2xl:grid-cols-[minmax(0,380px)_1fr]">
         <div key={run} className="mx-auto w-full"><CoinTree story={s} /></div>
         <div>
           <p className="font-display text-[19px] font-extrabold leading-snug">{s.headline}</p>
@@ -63,8 +63,8 @@ export function PlanWords({ plan, extra }: { plan: Plan; extra?: React.ReactNode
             A member is <b>active</b> with {r.activePV.toLocaleString("en-IN")} points each {r.cycle === "daily" ? "day" : r.cycle === "weekly" ? "week" : "month"}. {r.spillEligible ? "People placed under you by others also earn you income." : "You earn only from people you invited yourself."}
           </p>
         )}
-        {extra}
       </div>
+      {extra && <div className="space-y-2.5 border-t border-line p-3.5">{extra}</div>}
     </div>
   );
 }

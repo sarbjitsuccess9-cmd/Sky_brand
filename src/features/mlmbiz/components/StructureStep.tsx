@@ -35,7 +35,7 @@ export function StructureStep({ plan, setPlan, model, templates, slug, pickTempl
           {plan.components.length > 0 && <span className="rounded-full bg-brand px-3 py-1 text-[12.5px] font-bold text-white">{plan.components.length} chosen</span>}
         </div>
         <p className="mb-4 text-[14px] text-muted">Tap a card to add it. Mix as many as you like. Most good plans use two or three.</p>
-        <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2">
           {blocks.map((b) => {
             const on = has(b.type);
             const t = tone(b.tone);
@@ -67,7 +67,7 @@ export function StructureStep({ plan, setPlan, model, templates, slug, pickTempl
             <button key={k} type="button" onClick={() => setFam(k)} className={cn("h-10 shrink-0 rounded-full border-2 px-4 text-[13.5px] font-bold", fam === k ? "border-ink bg-ink text-white" : "border-line bg-white")}>{l}</button>
           ))}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {shown.map((t) => {
             const on = slug === t.slug;
             const ex = exampleForPlan(t.plan)[0];

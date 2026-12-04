@@ -164,7 +164,7 @@ export function buildStory(plan: Plan, offer: { id?: string; name: string; price
   const lines: string[] = [];
   const group = new Map<string, typeof flows>();
   for (const f of flows) group.set(f.name, [...(group.get(f.name) ?? []), f]);
-  for (const [name, fs] of group) lines.push(`${name} earns ${inr(fs.reduce((t, f) => t + f.amount, 0))} (${[...new Set(fs.map((f) => f.label))].join(" + ")}).`);
+  for (const [name, fs] of group) lines.push(`${name} ${name === "You" ? "earn" : "earns"} ${inr(fs.reduce((t, f) => t + f.amount, 0))} (${[...new Set(fs.map((f) => f.label))].join(" + ")}).`);
   const root = state[1];
   if (root && (root.L || root.R || root.M) && comps.some((c) => c.type === "binary" || c.type === "trinary")) {
     lines.push(`You now have ${[root.L && `${root.L.toLocaleString("en-IN")} on the left`, root.M && `${root.M.toLocaleString("en-IN")} in the middle`, root.R && `${root.R.toLocaleString("en-IN")} on the right`].filter(Boolean).join(" and ")} points saved for later (carry).`);
