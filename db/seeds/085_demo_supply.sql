@@ -1,8 +1,8 @@
 -- DEMO supply network (SEED_DEMO=1 only — also guarded: every statement needs the demo account Halo Decor (eb_vendor_list 201 meera@halodecor.in),
 -- so it does nothing on a live database even if it is run by mistake). Register in scripts/db-migrate.mjs DEMO_SEEDS.
 -- Plans for the demo: Halo Decor = Ascend (pipeline builder), Kabir Exports = Summit (pay-after on Sky services).
-UPDATE eb_vendor_list SET sky_plan = 'ascend', subscription_plan = 'accelerator' WHERE id = 201 AND email = 'meera@halodecor.in';
-UPDATE eb_vendor_list SET sky_plan = 'summit', subscription_plan = 'enterprise' WHERE id = 204 AND email = 'kabir@kabirexports.com';
+UPDATE eb_vendor_list SET sky_plan = 'ascend', subscription_plan = 'accelerator' WHERE id = 201 AND email = 'meera@halodecor.in' AND (sky_plan IS NULL OR sky_plan IN ('starter','growth','spark','ignite'));
+UPDATE eb_vendor_list SET sky_plan = 'summit', subscription_plan = 'enterprise' WHERE id = 204 AND email = 'kabir@kabirexports.com' AND (sky_plan IS NULL OR sky_plan IN ('starter','growth','spark','ignite','ascend','accelerator'));
 
 -- Bulk (B2B, MOQ) products of the demo B2B seller Kraft & Bulk Traders (vendor_list 501), if the Seller Hub demo is loaded.
 INSERT IGNORE INTO sky_product_channels (product_id, channel, moq, listed_by_role, listed_by_id)
