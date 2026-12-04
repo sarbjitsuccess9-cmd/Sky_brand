@@ -53,8 +53,12 @@ export async function productCounts(uid: number) {
 export async function getMyProduct(uid: number, id: number) {
   const p = await one<MyProduct>(`${BASE} WHERE p.id = ? AND p.eb_vendor_id = ? AND p.delete_flag = 0`, [id, uid]);
   if (!p) return null;
-  const images = await query<{ id: number; image_url: string }>("SELECT id, image_url FROM product_image WHERE product_id = ? ORDER BY image_order, id", [String(id)]);
-  return { ...p, images };
+  const [images, ch] = await Promise.all([
+    query<{ id: number; image_url: string }>("SELECT id, image_url FROM product_image WHERE product_id = ? ORDER BY image_order, id", [String(id)]),
+    one<{ channel: string; moq: number | null }>("SELECT channel, moq FROM sky_product_channels WHERE product_id = ?", [id]),
+  ]);
+  // Where it sells (sky_product_channels): retail, or b2b with an MOQ. No row = retail.
+  return { ...p, images, channel: ch?.channel === "b2b" ? ("b2b" as const) : ("retail" as const), moq: ch?.moq ?? null };
 }
 
 export const TAX_RATES = ["0", "5", "12", "18", "28"];

@@ -332,7 +332,7 @@ export function SignupForm({ role, next, shopTypes = [], sponsor }: { role: Publ
         )}
         {role === "network" && (
           <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-            <Field label="Sponsor ID (optional)" htmlFor="su-sponsor" hint="The member ID of the person who invited you.">
+            <Field label="Referral (sponsor) ID" htmlFor="su-sponsor" hint="The member ID of the person who invited you — every member joins through a sponsor.">
               <Input id="su-sponsor" name="sponsor" defaultValue={f.sponsor ?? sponsor} placeholder="MNET25" />
             </Field>
             <fieldset>

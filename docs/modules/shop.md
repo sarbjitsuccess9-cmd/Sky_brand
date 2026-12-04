@@ -44,3 +44,13 @@ Writes:
 - Never trust browser prices: the cart in localStorage is display-only; `placeOrderAction` re-prices inside a transaction with `SELECT … FOR UPDATE` and aborts if stock changed.
 - Express slot adds ₹99 at order time (added in `placeOrderAction`, shown as an extra line in `OrderSummary`).
 - No migrations were needed.
+
+
+## Product channels, checkout rules & returns (round 2)
+- **Channels** (`sky_product_channels`, migration 050; helpers in `src/features/catalog/channels.ts`): `retail`, `b2b` (MOQ) or `mlm_special` (kit/combo/single/service; commission mandatory, joining bonus optional, `approved=0` until staff approve it in Admin → MLM). No row = `b2b` when tags contain wholesale/b2b/private label, else `retail`. Visibility (`VISIBLE_IN`): marketplace (home, shop, categories, search) = retail + approved mlm_special; `/shop?b2b=1` = b2b only (MOQ badge); MLM shop = mlm_special; MLM repurchase = b2b. `listProducts({ view })` defaults to the marketplace view, and to every channel for a store (`ebVendorId`) or Engine/Admin (`includeHidden`).
+- **Seller of a product**: `SELLER_*_SQL` in channels.ts — retailer `b_vendor_id`, entrepreneur `eb_vendor_id`, vendor `vendor_id`, else Sky.
+- **Listing**: Seller Hub (B2B sellers) picks B2B + MOQ or MLM special; Engine (entrepreneurs) picks Retail or B2B + MOQ. Retail sellers are always retail.
+- **Checkout pricing** (`orders/pricing.ts`, address-aware via `priceCart(items, coupon, conn, lock, dest)`): one parcel per Seller Hub seller on their `seller_shipping_rates` (product+city → product+state → product default → store+city → store+state → store default → `seller_profiles`; highest charge in a parcel; free over `free_over`; `delivery_free` products ship free); Sky and entrepreneur products share one parcel on the site rule. `seller_product_regions` blocks undeliverable items (message + Remove); MOQ blocks below-minimum quantities (message + "Make it N"). The order saves one `sky_order_shipping` row per parcel and notifies Seller Hub sellers (`seller_notifications`).
+- **Deliver to someone else**: `order_list.recipient_*` = receiver, `customer_*` = buyer, `is_self_order = 0`.
+- **Returns**: buyers return delivered items from `/account/orders/[code]` inside each seller's `return_window_days` (site setting `return_window_days`, default 7, for Sky products) → `seller_returns` (`requested_by='buyer'`, `client_id`, `photos` JSON; migration 052) + seller notification. Status shows on the order page and `/track`.
+- Cart lines hold up to 9,999 units (bulk); stock still caps them at checkout.

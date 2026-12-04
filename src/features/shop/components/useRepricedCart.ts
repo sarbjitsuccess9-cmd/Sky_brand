@@ -23,8 +23,9 @@ export function saveCoupon(code: string) {
   }
 }
 
-/** Keeps a server-priced copy of the browser cart (live prices, stock, coupon, shipping). */
-export function useRepricedCart() {
+/** Keeps a server-priced copy of the browser cart (live prices, stock, coupon, shipping).
+ *  Pass the checkout address (`dest`) to apply seller courier rules and delivery areas. */
+export function useRepricedCart(dest?: { state: string; city: string } | null) {
   const cart = useCart();
   const [coupon, setCouponState] = useState("");
   const [priced, setPriced] = useState<PricedCart | null>(null);
@@ -33,19 +34,19 @@ export function useRepricedCart() {
 
   useEffect(() => setCouponState(readCoupon()), []);
 
-  const key = JSON.stringify(cart.items.map((i) => [i.id, i.qty])) + "|" + coupon;
+  const key = JSON.stringify(cart.items.map((i) => [i.id, i.qty])) + "|" + coupon + "|" + (dest?.state ?? "") + "|" + (dest?.city ?? "").trim().toLowerCase();
   useEffect(() => {
     if (!cart.ready) return;
     const my = ++seq.current;
     setLoading(true);
     const t = setTimeout(async () => {
       try {
-        const res = await repriceCartAction(cart.items.map((i) => ({ id: i.id, qty: i.qty })), coupon || null);
+        const res = await repriceCartAction(cart.items.map((i) => ({ id: i.id, qty: i.qty })), coupon || null, dest?.state ? dest : null);
         if (my === seq.current) setPriced(res);
       } finally {
         if (my === seq.current) setLoading(false);
       }
-    }, 180);
+    }, dest ? 350 : 180);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, cart.ready]);

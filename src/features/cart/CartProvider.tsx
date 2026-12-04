@@ -5,6 +5,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 // Cart + wishlist live in the browser (localStorage) so guests can shop without an account.
 // Checkout re-reads every price from MySQL before creating the order, so these numbers are display-only.
 
+// Bulk (B2B) products have minimum order quantities, so a line can hold up to 9,999 units; stock still caps it at checkout.
+const MAX_QTY = 9999;
+
 export type CartItem = { id: number; name: string; price: number; image: string; qty: number; seller?: string };
 
 type CartCtx = {
@@ -63,12 +66,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const add = useCallback((item: Omit<CartItem, "qty">, qty = 1) => {
     setItems((xs) => {
       const hit = xs.find((x) => x.id === item.id);
-      if (hit) return xs.map((x) => (x.id === item.id ? { ...x, qty: Math.min(99, x.qty + qty) } : x));
-      return [...xs, { ...item, qty }];
+      if (hit) return xs.map((x) => (x.id === item.id ? { ...x, qty: Math.min(MAX_QTY, x.qty + qty) } : x));
+      return [...xs, { ...item, qty: Math.min(MAX_QTY, Math.max(1, qty)) }];
     });
   }, []);
   const setQty = useCallback((id: number, qty: number) => {
-    setItems((xs) => (qty <= 0 ? xs.filter((x) => x.id !== id) : xs.map((x) => (x.id === id ? { ...x, qty: Math.min(99, qty) } : x))));
+    setItems((xs) => (qty <= 0 ? xs.filter((x) => x.id !== id) : xs.map((x) => (x.id === id ? { ...x, qty: Math.min(MAX_QTY, qty) } : x))));
   }, []);
   const remove = useCallback((id: number) => setItems((xs) => xs.filter((x) => x.id !== id)), []);
   const clear = useCallback(() => setItems([]), []);

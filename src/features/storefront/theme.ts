@@ -1,5 +1,7 @@
-// Turns website_templates.config into the look used by /store/[slug] and the wizard preview.
-// Safe on server and client.
+// Turns website_templates.config (+ the owner's design tokens) into the look used by /store/[slug],
+// the editor preview and the wizard preview. Safe on server and client.
+import { fontStack, FONTS, googleFontsHref } from "./fonts";
+import type { ButtonStyle, ContactStyleT, Density, FaqStyleT, HeaderStyle, ImageRatio, ProductLayout, StoryStyleT, TestimonialStyleT, ThemeTokens } from "./tokens";
 
 export type TemplateConfig = {
   bg: string;
@@ -7,23 +9,63 @@ export type TemplateConfig = {
   accent: string;
   soft: string;
   font: "sans" | "display" | "serif";
-  hero: "split" | "full" | "editorial" | "banner" | "catalogue" | "industrial" | "menu" | "services" | "tech" | "pharmacy";
+  hero:
+    | "split"
+    | "full"
+    | "editorial"
+    | "banner"
+    | "catalogue"
+    | "industrial"
+    | "menu"
+    | "services"
+    | "tech"
+    | "pharmacy"
+    | "minimal"
+    | "cover"
+    | "fullbleed"
+    | "swiss"
+    | "blob"
+    | "brutal"
+    | "airy"
+    | "gallery";
   radius: "none" | "sm" | "md" | "lg" | "xl";
-  /** How the products section renders: cards, a price/MOQ table, a restaurant menu, service packages or pricing plans. */
+  /** Industry kits: how the products section renders (price/MOQ table, menu, service packages, pricing plans). */
   layout?: "grid" | "table" | "menu" | "services" | "plans";
   /** Which enquiry form the contact section shows (saved to sky_store_enquiries). */
   enquiry?: "quote" | "table" | "booking" | "demo" | "prescription";
+  // Design tokens (also settable per store — see tokens.ts)
+  header?: HeaderStyle;
+  productLayout?: ProductLayout;
+  button?: ButtonStyle;
+  density?: Density;
+  imageRatio?: ImageRatio;
+  headingFont?: string;
+  bodyFont?: string;
+  headingCase?: "normal" | "upper";
+  storyStyle?: StoryStyleT;
+  testimonialStyle?: TestimonialStyleT;
+  faqStyle?: FaqStyleT;
+  contactStyle?: ContactStyleT;
 };
 
-export type StoreTheme = TemplateConfig & {
+export type StoreTheme = Omit<TemplateConfig, "header" | "productLayout" | "button" | "density" | "imageRatio" | "headingCase"> & {
   slug: string;
   dark: boolean;
   onAccent: string; // text colour that reads on the accent
   vars: Record<string, string>;
+  /** data-* attributes on the store root: button style, density, image ratio, heading case (see storefront.css). */
+  attrs: Record<string, string>;
   fontClass: string;
   headingClass: string;
   card: string; // rounded class for cards
   pill: string; // rounded class for buttons
+  header: HeaderStyle;
+  productLayout: ProductLayout;
+  button: ButtonStyle;
+  density: Density;
+  imageRatio: ImageRatio;
+  headingCase: "normal" | "upper";
+  fontHref: string | null; // Google Fonts stylesheet for the fonts in use
 };
 
 export const TEMPLATE_DEFAULTS: Record<string, TemplateConfig> = {
@@ -39,9 +81,60 @@ export const TEMPLATE_DEFAULTS: Record<string, TemplateConfig> = {
   counsel: { bg: "#ffffff", ink: "#111827", accent: "#4f46e5", soft: "#eef0ff", font: "sans", hero: "services", radius: "xl", layout: "services", enquiry: "booking" },
   cloudline: { bg: "#060b18", ink: "#e8eefc", accent: "#38bdf8", soft: "#0d1630", font: "display", hero: "tech", radius: "md", layout: "plans", enquiry: "demo" },
   apothecary: { bg: "#f4fbfb", ink: "#0b2b2e", accent: "#0d9488", soft: "#dff3f1", font: "sans", hero: "pharmacy", radius: "lg", layout: "grid", enquiry: "prescription" },
+  // ── Premium minimal collection (db/seeds/076_storefront_themes.sql) ──
+  mono: {
+    bg: "#fafaf8", ink: "#0a0a0a", accent: "#0a0a0a", soft: "#efefec", font: "sans", hero: "minimal", radius: "none",
+    header: "minimal", productLayout: "grid", button: "underline", density: "airy", imageRatio: "portrait",
+    headingFont: "Inter Tight", bodyFont: "Inter", storyStyle: "quote", testimonialStyle: "spotlight", faqStyle: "columns", contactStyle: "minimal",
+  },
+  editorial: {
+    bg: "#f6f1e8", ink: "#1b1612", accent: "#8c3b2a", soft: "#ece4d6", font: "serif", hero: "cover", radius: "none",
+    header: "centered", productLayout: "list", button: "outline", density: "cozy", imageRatio: "portrait",
+    headingFont: "Playfair Display", bodyFont: "Source Serif 4", storyStyle: "quote", testimonialStyle: "spotlight", contactStyle: "split",
+  },
+  luxe: {
+    bg: "#0b0b0c", ink: "#f4f1ea", accent: "#c8a96a", soft: "#161618", font: "serif", hero: "fullbleed", radius: "none",
+    header: "centered", productLayout: "carousel", button: "outline", density: "airy", imageRatio: "tall", headingCase: "upper",
+    headingFont: "Cormorant Garamond", bodyFont: "Montserrat", storyStyle: "split", testimonialStyle: "spotlight", contactStyle: "minimal",
+  },
+  swiss: {
+    bg: "#ffffff", ink: "#111111", accent: "#e30613", soft: "#f2f2f2", font: "sans", hero: "swiss", radius: "none",
+    header: "split", productLayout: "index", button: "solid", density: "compact", imageRatio: "square",
+    headingFont: "Archivo", bodyFont: "Inter", storyStyle: "stats", testimonialStyle: "wall", faqStyle: "columns", contactStyle: "minimal",
+  },
+  pastel: {
+    bg: "#fff6f2", ink: "#2d2433", accent: "#e8857a", soft: "#ffe4da", font: "serif", hero: "blob", radius: "xl",
+    header: "classic", productLayout: "grid", button: "pill", density: "cozy", imageRatio: "square",
+    headingFont: "Fraunces", bodyFont: "Nunito", storyStyle: "split", testimonialStyle: "cards", contactStyle: "cards",
+  },
+  brutal: {
+    bg: "#f4f1ea", ink: "#000000", accent: "#ffde00", soft: "#ffffff", font: "display", hero: "brutal", radius: "none",
+    header: "brutal", productLayout: "grid", button: "brutal", density: "compact", imageRatio: "square", headingCase: "upper",
+    headingFont: "Archivo Black", bodyFont: "Space Mono", storyStyle: "stats", testimonialStyle: "wall", faqStyle: "columns", contactStyle: "split",
+  },
+  nordic: {
+    bg: "#f5f5f0", ink: "#2b2e2a", accent: "#6b8f71", soft: "#e9e9e2", font: "sans", hero: "airy", radius: "md",
+    header: "centered", productLayout: "masonry", button: "pill", density: "airy", imageRatio: "portrait",
+    headingFont: "Manrope", bodyFont: "Manrope", storyStyle: "quote", testimonialStyle: "spotlight", contactStyle: "split",
+  },
+  gallery: {
+    bg: "#ffffff", ink: "#111111", accent: "#111111", soft: "#f3f3f3", font: "display", hero: "gallery", radius: "none",
+    header: "transparent", productLayout: "bleed", button: "underline", density: "compact", imageRatio: "portrait",
+    headingFont: "Syne", bodyFont: "DM Sans", storyStyle: "split", testimonialStyle: "wall", contactStyle: "minimal",
+  },
+  kraft: {
+    bg: "#f7f0e3", ink: "#3b2a1a", accent: "#b5542c", soft: "#efe3cc", font: "sans", hero: "blob", radius: "lg",
+    header: "classic", productLayout: "masonry", button: "pill", density: "cozy", imageRatio: "portrait",
+    headingFont: "Caveat", bodyFont: "Outfit", storyStyle: "split", testimonialStyle: "cards", contactStyle: "cards",
+  },
+  neon: {
+    bg: "#07070d", ink: "#f2f2ff", accent: "#a855f7", soft: "#12121f", font: "display", hero: "minimal", radius: "lg",
+    header: "minimal", productLayout: "carousel", button: "pill", density: "cozy", imageRatio: "square",
+    headingFont: "Unbounded", bodyFont: "Sora", storyStyle: "stats", testimonialStyle: "wall", contactStyle: "split",
+  },
 };
 
-/** Words the storefront uses for its products section, per layout. */
+/** Words the storefront uses for its products section, per kit layout. */
 export const LAYOUT_COPY: Record<NonNullable<TemplateConfig["layout"]>, { nav: string; cta: string }> = {
   grid: { nav: "Shop", cta: "Shop the collection" },
   table: { nav: "Catalogue", cta: "Browse catalogue" },
@@ -77,18 +170,40 @@ export function parseTemplateConfig(raw: string | null | undefined, slug: string
   }
 }
 
+const CATEGORY = new Map(FONTS.map((f) => [f.family, f.category]));
+
+function headingWeight(family: string | undefined, font: TemplateConfig["font"]): string {
+  const cat = family ? CATEGORY.get(family) : font === "serif" ? "serif" : font === "display" ? "display" : "sans";
+  if (cat === "serif") return "font-normal tracking-[-0.015em]";
+  if (cat === "script") return "font-semibold tracking-normal";
+  if (cat === "mono") return "font-bold tracking-[-0.02em]";
+  if (cat === "display") return family ? "font-bold tracking-[-0.03em]" : "font-extrabold tracking-[-0.035em]";
+  return "font-bold tracking-[-0.03em]";
+}
+
 export function buildTheme(slug: string, config: TemplateConfig, accentOverride?: string): StoreTheme {
   const accent = accentOverride && /^#[0-9a-f]{3,8}$/i.test(accentOverride) ? accentOverride : config.accent;
   const dark = luminance(config.bg) < 0.2;
   const onAccent = luminance(accent) > 0.45 ? "#0b0b0b" : "#ffffff";
   const r = RADIUS[config.radius] ?? RADIUS.lg;
-  const fontClass = config.font === "serif" ? "font-serif" : config.font === "display" ? "font-display" : "font-sans";
-  const headingClass =
-    config.font === "serif"
-      ? "font-serif font-normal tracking-[-0.02em]"
-      : config.font === "display"
-        ? "font-display font-extrabold tracking-[-0.035em]"
-        : "font-display font-bold tracking-[-0.03em]";
+  const { headingFont, bodyFont } = config;
+  const fontClass = bodyFont ? "[font-family:var(--s-font-body)]" : config.font === "serif" ? "font-serif" : config.font === "display" ? "font-display" : "font-sans";
+  const family = headingFont ? "[font-family:var(--s-font-heading)]" : config.font === "serif" ? "font-serif" : "font-display";
+  const headingCase = config.headingCase ?? "normal";
+  const vars: Record<string, string> = {
+    "--s-bg": config.bg,
+    "--s-ink": config.ink,
+    "--s-accent": accent,
+    "--s-on-accent": onAccent,
+    "--s-soft": config.soft,
+    "--s-line": dark ? "rgb(255 255 255 / 0.12)" : "rgb(0 0 0 / 0.09)",
+    "--s-muted": dark ? "rgb(255 255 255 / 0.62)" : "rgb(0 0 0 / 0.58)",
+  };
+  if (headingFont) vars["--s-font-heading"] = fontStack(headingFont);
+  if (bodyFont) vars["--s-font-body"] = fontStack(bodyFont);
+  const button = config.button ?? (config.radius === "none" ? "solid" : "pill");
+  const density = config.density ?? "cozy";
+  const imageRatio = config.imageRatio ?? "square";
   return {
     ...config,
     accent,
@@ -96,21 +211,23 @@ export function buildTheme(slug: string, config: TemplateConfig, accentOverride?
     dark,
     onAccent,
     fontClass,
-    headingClass,
+    headingClass: `s-h ${family} ${headingWeight(headingFont, config.font)}`,
     card: r.card,
-    pill: r.pill,
-    vars: {
-      "--s-bg": config.bg,
-      "--s-ink": config.ink,
-      "--s-accent": accent,
-      "--s-on-accent": onAccent,
-      "--s-soft": config.soft,
-      "--s-line": dark ? "rgb(255 255 255 / 0.12)" : "rgb(0 0 0 / 0.09)",
-      "--s-muted": dark ? "rgb(255 255 255 / 0.62)" : "rgb(0 0 0 / 0.58)",
-    },
+    pill: button === "brutal" || button === "solid" ? (config.radius === "none" ? "rounded-none" : r.pill) : r.pill,
+    header: config.header ?? "classic",
+    productLayout: config.productLayout ?? "grid",
+    button,
+    density,
+    imageRatio,
+    headingCase,
+    fontHref: googleFontsHref([headingFont, bodyFont]),
+    attrs: { "data-btn": button, "data-density": density, "data-ratio": imageRatio, "data-case": headingCase },
+    vars,
   };
 }
 
-export function themeFor(slug: string, rawConfig?: string | null, accentOverride?: string): StoreTheme {
-  return buildTheme(slug, parseTemplateConfig(rawConfig, slug), accentOverride);
+/** Template defaults ← website_templates.config ← legacy settings.accent ← the owner's tokens. */
+export function themeFor(slug: string, rawConfig?: string | null, accentOverride?: string, tokens?: ThemeTokens): StoreTheme {
+  const cfg: TemplateConfig = { ...parseTemplateConfig(rawConfig, slug), ...(tokens ?? {}) } as TemplateConfig;
+  return buildTheme(slug, cfg, tokens?.accent ?? accentOverride);
 }

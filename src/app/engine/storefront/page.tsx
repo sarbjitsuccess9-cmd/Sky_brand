@@ -2,7 +2,8 @@ import { headers } from "next/headers";
 import { Store } from "lucide-react";
 import { getEngine } from "@/features/engine/shared/context";
 import { PageHeader } from "@/features/engine/shared/ui";
-import { listTemplates, templateConfig } from "@/features/engine/storefront/queries";
+import { listTemplates } from "@/features/engine/storefront/queries";
+import { getStoreTokens, listFonts } from "@/features/storefront/queries";
 import { StorefrontEditor } from "@/features/engine/storefront/StorefrontEditor";
 import { createStorefrontAction } from "@/features/engine/storefront/actions";
 import { parseSettings } from "@/features/storefront/types";
@@ -31,7 +32,7 @@ export default async function StorefrontPage() {
     );
   }
   const templates = await listTemplates();
-  const configs = Object.fromEntries(templates.map((t) => [t.slug, templateConfig(t)]));
+  const [initialTokens, fonts] = await Promise.all([getStoreTokens(site.id), listFonts()]);
   const settings = parseSettings(site.settings, { headline: me.business_name ?? "", template: templates.find((t) => t.id === site.template_id)?.slug });
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:3000"}`;
@@ -40,8 +41,9 @@ export default async function StorefrontPage() {
       <PageHeader eyebrow="Build · Storefront" title="Design your storefront" description="This is your Stage — the shop your customers see. Change the look, the words and the order of sections without touching code." />
       <StorefrontEditor
         initial={settings}
+        initialTokens={initialTokens}
         templates={templates}
-        configs={configs}
+        fonts={fonts}
         subdomain={site.subdomain}
         title={site.title || me.business_name || "My store"}
         published={site.is_published === 1}

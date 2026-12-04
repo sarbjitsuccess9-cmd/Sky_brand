@@ -1,6 +1,6 @@
 // Per-storefront design tokens (sky_storefront_themes.tokens JSON). Safe on server and client.
 // Final look = TEMPLATE_DEFAULTS[slug] ← website_templates.config ← these tokens (see theme.ts → themeFor()).
-import { isKnownFont } from "./fonts";
+import { isFontName } from "./fonts";
 
 export const HEADER_STYLES = ["classic", "centered", "minimal", "split", "transparent", "brutal"] as const;
 export const HERO_STYLES = [
@@ -34,6 +34,10 @@ export type ButtonStyle = (typeof BUTTON_STYLES)[number];
 export type Density = (typeof DENSITIES)[number];
 export type ImageRatio = (typeof IMAGE_RATIOS)[number];
 export type Radius = (typeof RADII)[number];
+export type StoryStyleT = (typeof STORY_STYLES)[number];
+export type TestimonialStyleT = (typeof TESTIMONIAL_STYLES)[number];
+export type FaqStyleT = (typeof FAQ_STYLES)[number];
+export type ContactStyleT = (typeof CONTACT_STYLES)[number];
 
 export type ThemeTokens = {
   bg?: string;
@@ -50,10 +54,10 @@ export type ThemeTokens = {
   headingFont?: string;
   bodyFont?: string;
   headingCase?: "normal" | "upper";
-  storyStyle?: (typeof STORY_STYLES)[number];
-  testimonialStyle?: (typeof TESTIMONIAL_STYLES)[number];
-  faqStyle?: (typeof FAQ_STYLES)[number];
-  contactStyle?: (typeof CONTACT_STYLES)[number];
+  storyStyle?: StoryStyleT;
+  testimonialStyle?: TestimonialStyleT;
+  faqStyle?: FaqStyleT;
+  contactStyle?: ContactStyleT;
 };
 
 /** Colour palettes owners can apply in one tap. */
@@ -99,8 +103,8 @@ export function parseTokens(raw: unknown): ThemeTokens {
     header: pick(HEADER_STYLES, o.header),
     hero: pick(HERO_STYLES, o.hero),
     productLayout: pick(PRODUCT_LAYOUTS, o.productLayout),
-    headingFont: isKnownFont(o.headingFont as string) ? (o.headingFont as string) : undefined,
-    bodyFont: isKnownFont(o.bodyFont as string) ? (o.bodyFont as string) : undefined,
+    headingFont: isFontName(o.headingFont) ? o.headingFont : undefined,
+    bodyFont: isFontName(o.bodyFont) ? o.bodyFont : undefined,
     headingCase: pick(["normal", "upper"] as const, o.headingCase),
     storyStyle: pick(STORY_STYLES, o.storyStyle),
     testimonialStyle: pick(TESTIMONIAL_STYLES, o.testimonialStyle),

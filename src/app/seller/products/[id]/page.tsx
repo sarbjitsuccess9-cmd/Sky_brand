@@ -52,6 +52,8 @@ export default async function EditSellerProduct({ params, searchParams }: { para
         initial={{ ...p, warranty: p.warranty ?? "" }}
         categories={categories}
         taxRates={TAX_RATES}
+        sellerRole={seller.role}
+        channel={p.channel}
       />
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <RegionEditor productId={p.id} initial={p.regions} />

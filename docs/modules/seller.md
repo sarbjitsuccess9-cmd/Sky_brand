@@ -56,8 +56,11 @@ All validate with zod and filter by the session's seller.
 because `vendor_list.shop_type_id` has a foreign key to it.
 
 ## Not wired yet
-- Shop checkout doesn't read `seller_shipping_rates` / `seller_product_regions` yet (the Seller Hub stores the rules; the shop still uses its flat delivery rule).
-- Buyers can't open returns from `/account` yet — sellers record them from the order page.
+- Checkout now applies `seller_shipping_rates` / `seller_product_regions` (see shop.md → Product channels, checkout rules & returns).
+- Buyers open returns from `/account/orders/[code]`; they land in `/seller/returns` with `requested_by = buyer`.
 
 ## Growth half (ads, leads, growth, design studio, compliance)
 See [seller-growth.md](seller-growth.md). Staff handle CA requests and compliance documents in Admin → Seller desk (`/admin/seller-desk`).
+
+## Product channel (B2B sellers)
+`/seller/products/new|[id]`: B2B sellers choose **B2B · bulk** (MOQ required; stock must cover it) or **MLM special** (kind, commission > 0 and below the price, optional joining bonus). Saved to `sky_product_channels` (`listed_by_role='vendor'`); MLM terms are `approved = 0` until staff approve, and re-approval is needed when the commission or bonus changes. Retail sellers' products are always retail.

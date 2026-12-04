@@ -64,6 +64,11 @@ export function CartView() {
                       <p className="text-[11px] uppercase tracking-wider text-faint">{l?.seller ?? it.seller}</p>
                       <Link href={`/shop/p/${idSlug(it.id, it.name)}`} className="line-clamp-2 font-semibold leading-snug hover:text-brand">{it.name}</Link>
                       {l?.issue && <span className="mt-1 inline-block rounded-md bg-warn/10 px-2 py-0.5 text-[11px] font-semibold text-[#9a5b00]">{l.issue}</span>}
+                      {l?.blocked === "moq" && l.stock >= l.moq && (
+                        <button onClick={() => cart.setQty(it.id, l.moq)} className="ml-2 mt-1 inline-block rounded-md bg-ink px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-brand">
+                          Make it {l.moq}
+                        </button>
+                      )}
                     </div>
                     <div className="text-right">
                       <p className="font-display text-lg font-bold tabular-nums">{formatINR(price * it.qty)}</p>

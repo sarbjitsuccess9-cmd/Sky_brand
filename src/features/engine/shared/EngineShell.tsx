@@ -24,7 +24,11 @@ import {
   Truck,
   X,
   type LucideIcon,
+  BadgePercent,
   CalendarDays,
+  CreditCard,
+  Landmark,
+  Share2,
   Inbox,
   Magnet,
   Network,
@@ -90,6 +94,8 @@ export function EngineShell({
       items: [
         { href: "/engine/growth", label: "Growth", icon: Rocket },
         { href: "/engine/leadgen", label: "Lead generator", icon: Magnet },
+        { href: "/engine/sales", label: "Upcoming sales", icon: BadgePercent },
+        { href: "/engine/mlm", label: "MLM business", icon: Share2 },
         { href: "/engine/events", label: "Meetings & events", icon: CalendarDays },
         { href: "/engine/team", label: "Team & chat", icon: MessageCircle, badge: unread },
         { href: "/engine/learn", label: "Learn", icon: BookOpen },
@@ -98,7 +104,9 @@ export function EngineShell({
     {
       title: "Account",
       items: [
+        { href: "/engine/funding", label: "Funding & loans", icon: Landmark },
         { href: "/engine/billing", label: "Plan & billing", icon: BadgeIndianRupee },
+        { href: "/engine/gateways", label: "Payment gateways", icon: CreditCard },
         { href: "/engine/settings", label: "Settings", icon: Settings },
       ],
     },

@@ -22,6 +22,11 @@ export async function saveProductAction(_prev: ActionResult, fd: FormData): Prom
   if (price <= 0) return fail("Set a selling price above ₹0.");
   if (mrp < price) return fail("MRP can't be lower than the selling price.");
   const tax = TAX_RATES.includes(field(fd, "tax")) ? field(fd, "tax") : "18";
+  // Retail or B2B (sky_product_channels). B2B needs a whole-number MOQ the stock can cover.
+  const bulk = field(fd, "channel") === "b2b";
+  const moq = bulk ? Math.floor(toNumber(field(fd, "moq"))) : 0;
+  if (bulk && (moq < 1 || moq > 100000)) return fail("Set a minimum order quantity of at least 1 for bulk products.");
+  if (bulk && stock > 0 && stock < moq) return fail(`Stock (${stock}) is below your MOQ (${moq}) — buyers couldn't order it.`);
 
   // Category: one of theirs / marketplace, or a new one of their own.
   let categoryId = Number(field(fd, "category_id")) || null;
@@ -104,6 +109,11 @@ export async function saveProductAction(_prev: ActionResult, fd: FormData): Prom
   }).catch((e: Error) => (e.message === "not-yours" ? 0 : Promise.reject(e)));
 
   if (!productId) return fail("That product isn't in your catalogue.");
+  await exec(
+    `INSERT INTO sky_product_channels (product_id, channel, moq, listed_by_role, listed_by_id, approved) VALUES (?, ?, ?, 'entrepreneur', ?, 1)
+     ON DUPLICATE KEY UPDATE channel = VALUES(channel), moq = VALUES(moq), listed_by_role = 'entrepreneur', listed_by_id = VALUES(listed_by_id), approved = 1`,
+    [productId, bulk ? "b2b" : "retail", bulk ? moq : null, uid],
+  );
   revalidatePath("/engine", "layout");
   if (!id) redirect(`/engine/products/${productId}?created=1`);
   return ok("Product saved", productId);

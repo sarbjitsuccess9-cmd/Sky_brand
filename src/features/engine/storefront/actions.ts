@@ -7,6 +7,7 @@ import { slugify } from "@/lib/format";
 import { field } from "@/lib/utils";
 import { engineUid, fail, ok, type ActionResult } from "../shared/context";
 import { DEFAULT_SECTIONS, parseSettings, type SectionType, type StorefrontSettings } from "@/features/storefront/types";
+import { parseTokens } from "@/features/storefront/tokens";
 
 const SECTION_TYPES: SectionType[] = ["hero", "products", "categories", "story", "gallery", "testimonials", "banner", "faq", "contact", "newsletter"];
 
@@ -76,6 +77,8 @@ export async function saveStorefrontAction(_prev: ActionResult, fd: FormData): P
   }
 
   const prev = parseSettings(site.settings);
+  // Design tokens (colours, fonts, layout variants) are validated against allow-lists — unknown keys/values are dropped.
+  const tokens = parseTokens(field(fd, "tokens"));
   const accent = typeof incoming.accent === "string" && /^#[0-9a-f]{6}$/i.test(incoming.accent) ? incoming.accent : undefined;
   const seen = new Set<string>();
   const sections = (Array.isArray(incoming.sections) ? incoming.sections : prev.sections)
@@ -107,6 +110,15 @@ export async function saveStorefrontAction(_prev: ActionResult, fd: FormData): P
      WHERE id = ? AND user_id = ?`,
     [tpl.id, sub, `${sub}.sky.brand`, clip(fd.get("title"), 255) || settings.headline, JSON.stringify(settings), published, published, site.id, uid],
   );
+  if (Object.keys(tokens).length) {
+    await exec(
+      `INSERT INTO sky_storefront_themes (website_id, tokens, heading_font, body_font) VALUES (?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE tokens = VALUES(tokens), heading_font = VALUES(heading_font), body_font = VALUES(body_font)`,
+      [site.id, JSON.stringify(tokens), tokens.headingFont ?? null, tokens.bodyFont ?? null],
+    );
+  } else {
+    await exec("DELETE FROM sky_storefront_themes WHERE website_id = ?", [site.id]); // "Reset to template"
+  }
   revalidatePath("/engine", "layout");
   revalidatePath(`/store/${sub}`);
   return ok(published ? "Storefront saved and live" : "Storefront saved as draft");

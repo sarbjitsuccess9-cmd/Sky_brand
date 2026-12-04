@@ -18,6 +18,7 @@ import { createEntrepreneur } from "@/features/accounts/entrepreneurs";
 import { createVendor } from "@/features/accounts/vendors";
 import { createRetailer, RETAIL_BUSINESS_TYPES } from "@/features/accounts/retailers";
 import { createNetworkMember, findSponsor } from "@/features/accounts/network";
+import { networkHasMembers } from "@/features/mlm/engine";
 import { createFranchise } from "@/features/accounts/franchise";
 
 export type AuthState = { error?: string; ok?: boolean; message?: string; fields?: Record<string, string> } | undefined;
@@ -137,8 +138,10 @@ export async function signupAction(_prev: AuthState, fd: FormData): Promise<Auth
         break;
       case "network": {
         const code = d.sponsor as string | undefined;
+        // A referral (sponsor) ID is required once the network has members; only the very first member can join without one.
+        if (!code && (await networkHasMembers())) return { error: "Enter the referral ID of the person who invited you — every member joins through a sponsor.", fields };
         const sponsor = code ? await findSponsor(code) : null;
-        if (code && !sponsor) return { error: "We couldn't find that sponsor ID. Check it with the person who invited you, or leave it empty.", fields };
+        if (code && !sponsor) return { error: "We couldn't find that sponsor ID. Check it with the person who invited you.", fields };
         id = await createNetworkMember({ name: d.name, email, mobile: d.mobile, password: d.password, sponsorCode: sponsor?.user_id ?? null, position: d.position as "left" | "right" | undefined, city: (d.city as string) ?? null });
         break;
       }

@@ -9,6 +9,8 @@ import { freeSessionStatus, myBookings } from "@/features/experts/queries";
 import { platformLabel } from "@/features/experts/types";
 import { CancelBooking } from "@/features/experts/components/CancelBooking";
 import { PlatformIcon } from "@/features/experts/components/PlatformIcon";
+import { PayButton } from "@/features/payments/components/PayButton";
+import { LiveChatButton } from "@/features/support/components/SupportActions";
 
 export const metadata: Metadata = { title: "My expert sessions" };
 
@@ -82,7 +84,16 @@ export default async function MyBookingsPage() {
                       </span>
                       <span className="font-semibold">{b.is_free ? "Free" : formatINR(b.price_quoted)}</span>
                       <Badge tone={TONE[b.status]}>{LABEL[b.status]}</Badge>
-                      {(b.status === "requested" || b.status === "confirmed") && <CancelBooking id={b.id} />}
+                      {b.paid_at && <Badge tone="ok">Paid</Badge>}
+                      {b.status === "confirmed" && !b.is_free && !b.paid_at && b.price_quoted > 0 && (
+                        <PayButton
+                          input={{ purpose: "expert_session", refId: String(b.id), amount: b.price_quoted, description: `Session with ${b.name}` }}
+                          label={`Pay ${formatINR(b.price_quoted)}`}
+                          size="sm"
+                        />
+                      )}
+                      {(b.status === "requested" || b.status === "confirmed") && !b.paid_at && <CancelBooking id={b.id} />}
+                      {b.paid_at && b.status === "confirmed" && <LiveChatButton topic="expert" context={`my paid session #${b.id}`} label="Reschedule" variant="ghost" className="h-8 px-3 text-[13px]" />}
                     </div>
                   </li>
                 ))}

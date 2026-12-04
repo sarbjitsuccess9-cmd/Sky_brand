@@ -159,8 +159,8 @@ export default async function ProductPage({ params }: Props) {
           <h2 className="font-display text-2xl font-bold tracking-tight">About this product</h2>
           {highlights.length > 0 && (
             <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-              {highlights.map((h) => (
-                <li key={h} className="flex items-start gap-2 rounded-xl bg-mist px-4 py-3 text-[14px]">
+              {highlights.map((h, hi) => (
+                <li key={`${hi}-${h}`} className="flex items-start gap-2 rounded-xl bg-mist px-4 py-3 text-[14px]">
                   <BadgeCheck className="mt-0.5 size-4 shrink-0 text-brand" /> {h}
                 </li>
               ))}

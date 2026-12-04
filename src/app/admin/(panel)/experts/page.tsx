@@ -8,6 +8,8 @@ import { adminBookingCounts, adminListBookings, adminListExperts, freeWindowDays
 import { BOOKING_STATUSES, platformLabel, typeLabel } from "@/features/experts/types";
 import { BookingAdminForm, ExpertFlagToggle, FreeWindowForm, PlatformPricesForm } from "@/features/experts/components/ExpertAdminForms";
 import { PlatformIcon } from "@/features/experts/components/PlatformIcon";
+import { ListingReview } from "@/features/experts/components/ListingReview";
+import { pendingListings } from "@/features/experts/listingQueries";
 
 export const metadata = { title: "Experts" };
 
@@ -25,7 +27,7 @@ export default async function AdminExpertsPage({ searchParams }: { searchParams:
   await requireRole("admin", "/admin/experts");
   const sp = await searchParams;
   const status = BOOKING_STATUSES.includes(sp.status as (typeof BOOKING_STATUSES)[number]) ? sp.status : undefined;
-  const [bookings, counts, experts, days] = await Promise.all([adminListBookings(status), adminBookingCounts(), adminListExperts(), freeWindowDays()]);
+  const [bookings, counts, experts, days, pending] = await Promise.all([adminListBookings(status), adminBookingCounts(), adminListExperts(), freeWindowDays(), pendingListings()]);
   const all = Object.values(counts).reduce((a, b) => a + b, 0);
 
   return (
@@ -40,6 +42,34 @@ export default async function AdminExpertsPage({ searchParams }: { searchParams:
           </Link>
         }
       />
+      {pending.length > 0 && (
+        <Panel title={`New consultancy listings to review (${pending.length})`} className="mb-5">
+          <ul className="divide-y divide-line">
+            {pending.map((l) => (
+              <li key={l.id} className="flex flex-col gap-3 py-4 first:pt-0 sm:flex-row">
+                <Img src={l.photo ?? undefined} alt="" className="size-16 shrink-0 rounded-2xl" />
+                <div className="min-w-0 flex-1 space-y-1 text-[13px]">
+                  <p className="text-[14px] font-semibold">
+                    {l.name} · <span className="font-normal text-muted">{l.title}</span>
+                  </p>
+                  <p className="text-muted">
+                    {typeLabel(l.type)} · {l.specialty} · {l.city ?? "—"} · {l.years_experience} yrs · {ROLE_LABEL[l.owner_role] ?? l.owner_role} #{l.owner_id} · {l.phone} · {l.email}
+                  </p>
+                  <p className="line-clamp-2">{l.bio}</p>
+                  <p className="flex flex-wrap gap-2">
+                    {l.platforms.map((p) => (
+                      <Badge key={p.platform} tone="muted">
+                        {platformLabel(p.platform)} · {formatINR(p.price_per_hour)}/hr
+                      </Badge>
+                    ))}
+                  </p>
+                  <ListingReview id={l.id} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Waiting for you" value={counts.requested ?? 0} icon={<Clock className="size-4" />} tone="warn" href="/admin/experts?status=requested" />
         <StatCard label="Confirmed" value={counts.confirmed ?? 0} icon={<CalendarClock className="size-4" />} href="/admin/experts?status=confirmed" />
@@ -78,6 +108,7 @@ export default async function AdminExpertsPage({ searchParams }: { searchParams:
                           </span>
                           <span>{formatDate(b.scheduled_at, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {b.duration_min} min</span>
                           <span className="font-semibold text-ink">{b.is_free ? "Free first session" : formatINR(b.price_quoted)}</span>
+                          {b.paid_at && <Badge tone="ok">Paid online</Badge>}
                         </p>
                         {b.notes && <p className="mt-1 text-[13px] text-muted">“{b.notes}”</p>}
                       </div>

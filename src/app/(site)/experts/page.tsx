@@ -104,9 +104,16 @@ export default async function ExpertsPage({ searchParams }: { searchParams: SP }
             </div>
             <div className="mt-7 flex flex-wrap gap-3">
               {session ? (
-                <Link href="/experts/bookings" className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-ink transition hover:bg-glow">
-                  <CalendarClock className="size-4" /> My sessions
-                </Link>
+                <>
+                  <Link href="/experts/bookings" className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-ink transition hover:bg-glow">
+                    <CalendarClock className="size-4" /> My sessions
+                  </Link>
+                  {session.role !== "admin" && (
+                    <Link href="/experts/apply" className="inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-5 text-sm font-semibold transition hover:bg-white/10">
+                      List your consultancy
+                    </Link>
+                  )}
+                </>
               ) : (
                 <>
                   <Link href={`/signup?next=${encodeURIComponent("/experts")}`} className="inline-flex h-12 items-center rounded-full bg-brand px-6 text-sm font-semibold shadow-glow transition hover:bg-brand-600">

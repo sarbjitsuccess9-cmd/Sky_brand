@@ -7,15 +7,16 @@ import { env } from "@/lib/env";
 import { exec, one, query, transaction } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { field } from "@/lib/utils";
-import { priceCart, sanitizeCart, type PricedCart } from "./pricing";
+import { saveUpload, UploadError } from "@/lib/storage";
+import { priceCart, sanitizeCart, sanitizeDest, type PricedCart } from "./pricing";
 import { createRazorpayOrder, razorpayEnabled, verifyRazorpaySignature } from "./razorpay";
-import { getOrderByCode, getOrderItems, getStatusLog, type OrderItemRow, type OrderRow, type StatusLogRow } from "./queries";
+import { getOrderByCode, getOrderItems, getStatusLog, listOrderReturns, returnEligibility, type OrderItemRow, type OrderReturnRow, type OrderRow, type StatusLogRow } from "./queries";
 
 /* ── Cart ─────────────────────────────────────────────────────────────────────────────── */
 
-/** Live prices/stock for the cart page and checkout summary. */
-export async function repriceCartAction(items: { id: number; qty: number }[], coupon?: string | null): Promise<PricedCart> {
-  return priceCart(sanitizeCart(items), coupon);
+/** Live prices/stock for the cart page and checkout summary. `dest` (checkout address) applies seller courier rules and delivery areas. */
+export async function repriceCartAction(items: { id: number; qty: number }[], coupon?: string | null, dest?: { state?: string; city?: string } | null): Promise<PricedCart> {
+  return priceCart(sanitizeCart(items), coupon, undefined, false, sanitizeDest(dest?.state, dest?.city));
 }
 
 /* ── Place order ──────────────────────────────────────────────────────────────────────── */
@@ -42,6 +43,12 @@ const addressSchema = z.object({
   payment: z.enum(["cod", "razorpay"]),
 });
 
+// "Deliver to someone else": the buyer stays the customer, the parcel goes to the recipient.
+const recipientSchema = z.object({
+  r_name: z.string().min(2, "Enter the recipient's full name.").max(100),
+  r_phone: z.string().regex(/^[6-9]\d{9}$/, "Enter the recipient's 10-digit mobile number."),
+});
+
 export async function placeOrderAction(_prev: PlaceOrderState, fd: FormData): Promise<PlaceOrderState> {
   let items: { id: number; qty: number }[];
   try {
@@ -51,15 +58,19 @@ export async function placeOrderAction(_prev: PlaceOrderState, fd: FormData): Pr
   }
   if (!items.length) return { error: "Your cart is empty. Add something you love first." };
 
-  const raw = Object.fromEntries(["name", "email", "phone", "line1", "line2", "city", "state", "pincode", "slot", "payment"].map((k) => [k, field(fd, k)]));
+  const raw = Object.fromEntries(["name", "email", "phone", "line1", "line2", "city", "state", "pincode", "slot", "payment", "gift", "r_name", "r_phone"].map((k) => [k, field(fd, k)]));
   raw.phone = (raw.phone ?? "").replace(/\D/g, "").slice(-10);
+  raw.r_phone = (raw.r_phone ?? "").replace(/\D/g, "").slice(-10);
   const parsed = addressSchema.safeParse(raw);
-  if (!parsed.success) {
+  const gift = raw.gift === "1";
+  const rec = gift ? recipientSchema.safeParse(raw) : null;
+  if (!parsed.success || (rec && !rec.success)) {
     const fieldErrors: Record<string, string> = {};
-    for (const i of parsed.error.issues) fieldErrors[String(i.path[0])] ??= i.message;
+    for (const i of [...(parsed.success ? [] : parsed.error.issues), ...(rec && !rec.success ? rec.error.issues : [])]) fieldErrors[String(i.path[0])] ??= i.message;
     return { error: "Please check the highlighted details.", fieldErrors, fields: raw };
   }
   const a = parsed.data;
+  const recipient = rec?.success ? { name: rec.data.r_name, phone: rec.data.r_phone } : { name: a.name, phone: a.phone };
   if (a.payment === "razorpay" && !razorpayEnabled()) return { error: "Online payment isn't available right now. Choose Cash on Delivery.", fields: raw };
 
   const session = await getSession();
@@ -71,9 +82,10 @@ export async function placeOrderAction(_prev: PlaceOrderState, fd: FormData): Pr
   let created: { id: number; code: string; total: number };
   try {
     created = await transaction(async (conn) => {
-      const priced = await priceCart(items, coupon, conn, true);
+      const priced = await priceCart(items, coupon, conn, true, { state: a.state, city: a.city });
       const lines = priced.lines.filter((l) => l.available);
       if (!lines.length) throw new UserError(priced.issues[0] ?? "Everything in your cart is out of stock.");
+      if (priced.blocked) throw new UserError(priced.issues.join(" "));
       const changed = priced.lines.some((l) => l.qty !== l.requestedQty);
       if (changed) throw new UserError(`${priced.issues.join(" ")} Review your cart and place the order again.`);
 
@@ -82,7 +94,8 @@ export async function placeOrderAction(_prev: PlaceOrderState, fd: FormData): Pr
       const expressFee = a.slot === "express" ? 99 : 0;
       const total = priced.total + expressFee;
       const itemsJson = JSON.stringify(lines.map((l) => ({ id: l.id, name: l.name, price: l.price, qty: l.qty })));
-      const notes = [slotLabel, priced.coupon ? `Coupon ${priced.coupon} −₹${priced.couponDiscount}` : null, priced.shipping ? `Shipping ₹${priced.shipping}` : "Free shipping", expressFee ? `Express ₹${expressFee}` : null]
+      const shipNote = priced.groups.length > 1 ? `Shipping ₹${priced.shipping} (${priced.groups.map((g) => `${g.seller} ₹${g.charge}`).join(", ")})` : priced.shipping ? `Shipping ₹${priced.shipping}` : "Free shipping";
+      const notes = [slotLabel, priced.coupon ? `Coupon ${priced.coupon} −₹${priced.couponDiscount}` : null, shipNote, expressFee ? `Express ₹${expressFee}` : null, gift ? `Gift / deliver to ${recipient.name}` : null]
         .filter(Boolean)
         .join(" · ");
 
@@ -92,23 +105,25 @@ export async function placeOrderAction(_prev: PlaceOrderState, fd: FormData): Pr
              (code, client_id, user_type, order_type, source, source_user_id, vendor_id, total_amount, delivery_address,
               recipient_name, recipient_email, recipient_phone, order_items, payment_method, payment_status,
               customer_name, customer_email, customer_mobile, notes, is_self_order, status, date_created)
-           VALUES (?, ?, 'customer', 'retail', ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, 1, 0, NOW())`,
+           VALUES (?, ?, 'customer', ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, 0, NOW())`,
           [
             `TMP-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
             clientId,
+            lines.some((l) => l.channel === "b2b") ? "b2b" : "retail",
             single ? "storefront" : "marketplace",
             single ? String(single) : null,
             total,
             address,
-            a.name,
+            recipient.name,
             a.email.toLowerCase(),
-            a.phone,
+            recipient.phone,
             itemsJson,
             a.payment,
             a.name,
             a.email.toLowerCase(),
             a.phone,
             notes,
+            gift ? 0 : 1,
           ],
         )
         .then(([r]) => r as { insertId: number });
@@ -119,9 +134,26 @@ export async function placeOrderAction(_prev: PlaceOrderState, fd: FormData): Pr
         await conn.query(
           `INSERT INTO order_items (order_id, product_id, product_name, product_price, subtotal, product_data, quantity, price, total, date_created)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-          [insertId, l.id, l.name, String(l.price), String(l.lineTotal), JSON.stringify({ eb_vendor_id: l.ebVendorId }), l.qty, l.price, l.lineTotal],
+          [insertId, l.id, l.name, String(l.price), String(l.lineTotal), JSON.stringify({ eb_vendor_id: l.ebVendorId, seller: `${l.sellerRole}:${l.sellerId}` }).slice(0, 155), l.qty, l.price, l.lineTotal],
         );
         await conn.query("UPDATE product_list SET stock = GREATEST(CAST(stock AS SIGNED) - ?, 0) WHERE id = ?", [l.qty, l.id]);
+      }
+      // One parcel row per seller (courier charge + rule) and a heads-up to Seller Hub sellers.
+      for (const g of priced.groups) {
+        await conn.query(
+          "INSERT INTO sky_order_shipping (order_id, seller_role, seller_id, seller_name, items_total, charge, eta_days, rule) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          [insertId, g.sellerRole, g.sellerId, g.seller.slice(0, 200), g.itemsTotal, g.charge, g.etaDays, g.rule.slice(0, 120)],
+        );
+        if (g.sellerRole === "vendor" || g.sellerRole === "retailer") {
+          const n = lines.filter((l) => g.lineIds.includes(l.id)).reduce((x, l) => x + l.qty, 0);
+          await conn.query("INSERT INTO seller_notifications (seller_role, seller_id, kind, title, body, link) VALUES (?, ?, 'order', ?, ?, ?)", [
+            g.sellerRole,
+            g.sellerId,
+            `New order ${code}`,
+            `${n} item${n === 1 ? "" : "s"} · ₹${Math.round(g.itemsTotal).toLocaleString("en-IN")} · ship to ${a.city}, ${a.state}`,
+            `/seller/orders/${code}`,
+          ]);
+        }
       }
       await conn.query("INSERT INTO order_status_log (order_id, status, notes, created_by) VALUES (?, '0', ?, NULL)", [
         insertId,
@@ -197,7 +229,14 @@ export async function cancelOrderAction(fd: FormData) {
 }
 
 export type TrackState =
-  | { error?: string; order?: Pick<OrderRow, "code" | "status" | "date_created" | "tracking_id" | "payment_method" | "payment_status" | "total_amount" | "notes">; items?: OrderItemRow[]; log?: StatusLogRow[]; city?: string }
+  | {
+      error?: string;
+      order?: Pick<OrderRow, "code" | "status" | "date_created" | "tracking_id" | "payment_method" | "payment_status" | "total_amount" | "notes">;
+      items?: OrderItemRow[];
+      log?: StatusLogRow[];
+      returns?: OrderReturnRow[];
+      city?: string;
+    }
   | undefined;
 
 /** Public tracking: order code + the email or phone used at checkout. */
@@ -212,7 +251,7 @@ export async function trackOrderAction(_prev: TrackState, fd: FormData): Promise
     ((order.customer_email ?? order.recipient_email ?? "").toLowerCase() === contact ||
       (digits.length === 10 && (order.customer_mobile ?? order.recipient_phone ?? "").replace(/\D/g, "").slice(-10) === digits));
   if (!order || !matches) return { error: "We couldn't find an order with those details. Check the order number (e.g. SKY-2701) and contact." };
-  const [items, log] = await Promise.all([getOrderItems(order.id), getStatusLog(order.id)]);
+  const [items, log, returns] = await Promise.all([getOrderItems(order.id), getStatusLog(order.id), listOrderReturns(order.id)]);
   const parts = order.delivery_address.split(",").map((s) => s.trim());
   return {
     order: {
@@ -227,6 +266,93 @@ export async function trackOrderAction(_prev: TrackState, fd: FormData): Promise
     },
     items,
     log,
+    returns,
     city: parts.length >= 2 ? parts[parts.length - 2] : undefined,
   };
+}
+
+/* ── Returns (buyer) ──────────────────────────────────────────────────────────────────── */
+
+export type ReturnState = { ok?: boolean; error?: string; message?: string } | undefined;
+
+const RETURN_REASONS = ["damaged", "wrong_item", "not_as_described", "size_fit", "quality", "changed_mind", "other"] as const;
+const returnSchema = z.object({
+  code: z.string().min(3).max(100),
+  reason: z.enum(RETURN_REASONS, { message: "Tell us why you're returning it." }),
+  details: z.string().trim().max(1000).optional().default(""),
+});
+
+/**
+ * A signed-in shopper asks to return delivered items (within each seller's return window).
+ * Creates one seller_returns row per item (requested_by = buyer) and notifies Seller Hub sellers.
+ */
+export async function requestReturnAction(_prev: ReturnState, fd: FormData): Promise<ReturnState> {
+  const session = await getSession();
+  const code = field(fd, "code");
+  if (!session || session.role !== "customer") return { error: "Sign in to the account you ordered with to start a return." };
+  const v = returnSchema.safeParse({ code, reason: field(fd, "reason"), details: field(fd, "details") });
+  if (!v.success) return { error: v.error.issues[0]?.message ?? "Check the return details." };
+  const order = await getOrderByCode(v.data.code);
+  if (!order || order.client_id !== session.uid) return { error: "We couldn't find that order in your account." };
+
+  const eligible = await returnEligibility(order);
+  const picked = eligible.filter((it) => fd.get(`item_${it.order_item_id}`) === "1");
+  if (!picked.length) return { error: "Pick at least one item to return." };
+  for (const it of picked) {
+    if (!it.can_return) return { error: `${it.product_name}: ${it.reason_blocked ?? "can't be returned."}` };
+  }
+
+  const files = fd.getAll("photos").filter((f): f is File => typeof f !== "string" && f.size > 0).slice(0, 4);
+  const photos: string[] = [];
+  try {
+    for (const f of files) {
+      const url = await saveUpload(f, `returns/${order.id}`);
+      if (url) photos.push(url);
+    }
+  } catch (e) {
+    return { error: e instanceof UploadError ? e.message : "A photo couldn't be uploaded — try a smaller JPG or PNG." };
+  }
+  if (["damaged", "wrong_item", "not_as_described"].includes(v.data.reason) && !photos.length) return { error: "Add a photo so the seller can approve this quickly." };
+
+  await transaction(async (conn) => {
+    for (const it of picked) {
+      const qty = Math.min(it.quantity, Math.max(1, Math.floor(Number(fd.get(`qty_${it.order_item_id}`)) || it.quantity)));
+      await conn.query(
+        `INSERT INTO seller_returns (seller_role, seller_id, order_id, order_item_id, product_id, product_name, customer_name, customer_email, quantity,
+           reason, details, refund_amount, status, requested_by, client_id, photos)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'requested', 'buyer', ?, ?)`,
+        [
+          it.seller_role,
+          it.seller_id,
+          order.id,
+          it.order_item_id,
+          it.product_id,
+          it.product_name.slice(0, 255),
+          (order.customer_name ?? order.recipient_name ?? "").slice(0, 150),
+          (order.customer_email ?? order.recipient_email ?? "").slice(0, 150),
+          qty,
+          v.data.reason,
+          v.data.details || null,
+          Math.round(it.price * qty * 100) / 100,
+          session.uid,
+          photos.length ? JSON.stringify(photos) : null,
+        ],
+      );
+      if (it.seller_role === "vendor" || it.seller_role === "retailer") {
+        await conn.query("INSERT INTO seller_notifications (seller_role, seller_id, kind, title, body, link) VALUES (?, ?, 'return', ?, ?, '/seller/returns')", [
+          it.seller_role,
+          it.seller_id,
+          `Return requested · ${order.code}`,
+          `${qty} × ${it.product_name} — ${v.data.reason.replace(/_/g, " ")}`,
+        ]);
+      }
+    }
+    await conn.query("INSERT INTO order_status_log (order_id, status, notes, created_by) VALUES (?, ?, ?, ?)", [
+      order.id,
+      String(order.status),
+      `Return requested for ${picked.length} item${picked.length === 1 ? "" : "s"}`,
+      session.uid,
+    ]);
+  });
+  return { ok: true, message: "Return requested — the seller usually replies within 48 hours. Keep the item and its packaging ready for pickup." };
 }

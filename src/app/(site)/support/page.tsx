@@ -4,6 +4,7 @@ import { ChevronDown, CreditCard, FileText, Headphones, Mail, MessageCircle, Pac
 import { getSettings } from "@/lib/settings";
 import { getSession } from "@/lib/session";
 import { SupportForm } from "@/features/shop/components/SupportForm";
+import { CallbackButton, LiveChatButton, SupportAnchors } from "@/features/support/components/SupportActions";
 import { Img } from "@/components/ui/Bits";
 import { media } from "@/lib/media";
 
@@ -66,6 +67,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
   const [{ order }, settings, session] = await Promise.all([searchParams, getSettings(), getSession()]);
   return (
     <div className="pb-16">
+      <SupportAnchors />
       <section className="wrap pt-4 sm:pt-6">
         <div className="relative overflow-hidden rounded-3xl bg-night text-white">
           <Img src={media.people.advisor1} alt="" className="absolute inset-y-0 right-0 hidden h-full w-[45%] object-cover opacity-70 lg:block" loading="eager" />
@@ -146,6 +148,10 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
                 <h2 className="font-display text-xl font-bold">Talk to a person</h2>
                 <p className="text-[13px] text-muted">Average reply: under 2 hours</p>
               </div>
+            </div>
+            <div id="chat" className="mt-4 grid grid-cols-2 gap-2 scroll-mt-32">
+              <LiveChatButton topic="general" label="Live chat" />
+              <CallbackButton topic="general" label="Call me" />
             </div>
             <div className="mt-5">
               <SupportForm order={order} name={session?.name} email={session?.email} />

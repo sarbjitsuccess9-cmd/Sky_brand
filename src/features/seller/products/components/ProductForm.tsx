@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { ImagePlus, IndianRupee, Percent, X } from "lucide-react";
+import { Boxes, Clock3, ImagePlus, IndianRupee, Percent, Sparkles, X } from "lucide-react";
 import { LiquidToggle } from "@/components/ui/LiquidGlass";
 import { resolveImage } from "@/lib/media";
 import { formatINR } from "@/lib/format";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Card, Field } from "../../ui/kit";
 import { SubmitBtn, useActionToast } from "../../ui/client";
 import { saveProductAction } from "../actions";
+import type { ProductChannel } from "../queries";
 
 type Initial = {
   id?: number;
@@ -32,8 +33,22 @@ type Initial = {
 };
 
 /** Create / edit a product. Photos preview instantly; profit and discount update as you type. */
-export function ProductForm({ initial = {}, categories, taxRates }: { initial?: Initial; categories: { id: number; name: string }[]; taxRates: string[] }) {
+export function ProductForm({
+  initial = {},
+  categories,
+  taxRates,
+  sellerRole = "retailer",
+  channel,
+}: {
+  initial?: Initial;
+  categories: { id: number; name: string }[];
+  taxRates: string[];
+  sellerRole?: "vendor" | "retailer";
+  channel?: ProductChannel | null;
+}) {
   const [state, action] = useActionState(saveProductAction, undefined);
+  // B2B sellers choose where it sells: B2B (MOQ) or an MLM special (commission mandatory). Retail sellers stay retail.
+  const [ch, setCh] = useState<"b2b" | "mlm_special">(channel?.channel === "mlm_special" ? "mlm_special" : "b2b");
   useActionToast(state);
   const [live, setLive] = useState(initial.status === undefined ? true : Number(initial.status) === 1);
   const [freeDelivery, setFreeDelivery] = useState(Number(initial.delivery_free ?? 0) === 1);
@@ -188,6 +203,58 @@ export function ProductForm({ initial = {}, categories, taxRates }: { initial?: 
             </div>
           </div>
         </Card>
+
+        {sellerRole === "vendor" && (
+          <Card title="Where it sells">
+            <input type="hidden" name="channel" value={ch} />
+            <div className="grid grid-cols-2 gap-2">
+              {([
+                ["b2b", "B2B · bulk", "Businesses buy in MOQ; also offered for MLM repurchase.", Boxes],
+                ["mlm_special", "MLM special", "Kits, combos or single items that pay network commission.", Sparkles],
+              ] as const).map(([v, label, hint, Icon]) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setCh(v)}
+                  aria-pressed={ch === v}
+                  className={cn("rounded-2xl border p-3 text-left transition", ch === v ? "border-[var(--phoenix-primary)] ring-2 ring-[rgba(var(--phoenix-primary-rgb),.2)]" : "ph-border")}
+                >
+                  <Icon className="size-4 text-[var(--phoenix-primary)]" />
+                  <span className="ph-strong mt-1.5 block text-[13px] font-bold">{label}</span>
+                  <span className="ph-muted block text-[11.5px] leading-snug">{hint}</span>
+                </button>
+              ))}
+            </div>
+            {ch === "b2b" ? (
+              <Field label="Minimum order quantity (MOQ)" hint="Buyers can't order fewer units than this." className="mt-3">
+                <input name="moq" required inputMode="numeric" defaultValue={channel?.moq ?? 10} className="ph-input" placeholder="10" />
+              </Field>
+            ) : (
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <Field label="Type" className="col-span-2">
+                  <select name="mlm_kind" defaultValue={channel?.mlm_kind ?? "single"} className="ph-input">
+                    <option value="single">Single product</option>
+                    <option value="combo">Combo</option>
+                    <option value="kit">Kit / starter pack</option>
+                    <option value="service">Service</option>
+                  </select>
+                </Field>
+                <Field label="Commission (₹)" hint="Required — paid into the network's 1:1 legs.">
+                  <input name="mlm_commission" required inputMode="decimal" defaultValue={channel?.mlm_commission ?? ""} className="ph-input" placeholder="800" />
+                </Field>
+                <Field label="Joining bonus (₹)" hint="Optional — to the buyer's sponsor.">
+                  <input name="mlm_direct_bonus" inputMode="decimal" defaultValue={channel?.mlm_direct_bonus ?? ""} className="ph-input" placeholder="0" />
+                </Field>
+                <p className="ph-muted col-span-2 flex items-start gap-1.5 text-[12px]">
+                  <Clock3 className="mt-0.5 size-3.5 shrink-0" />
+                  {channel?.channel === "mlm_special" && Number(channel.approved) === 1
+                    ? "Approved — live in the marketplace and the network shop. Changing the commission sends it for approval again."
+                    : "Sky Brand approves MLM specials before they go live (usually within a day). No MOQ — sold as single units, combos or kits."}
+                </p>
+              </div>
+            )}
+          </Card>
+        )}
 
         <Card title="Visibility">
           <div className="space-y-4 [--lq-checked:var(--phoenix-success)]">

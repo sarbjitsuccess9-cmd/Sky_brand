@@ -3,10 +3,10 @@ import { Suspense } from "react";
 import { AtSign, Mail, MapPin, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Mark } from "@/components/layout/Logo";
-import { initials } from "@/lib/format";
-import { OwnerTools, StoreCartButton, type TemplateLite } from "./StoreClient";
+import { OwnerTools, type TemplateLite } from "./StoreClient";
 import type { Store } from "../queries";
 import { LAYOUT_COPY } from "../theme";
+import { StoreHeader } from "./Variants";
 
 /** Header + footer + theme wrapper shared by every storefront page. */
 export function StoreFrame({ store, isOwner, templates, children }: { store: Store; isOwner: boolean; templates: TemplateLite[]; children: React.ReactNode }) {
@@ -14,10 +14,15 @@ export function StoreFrame({ store, isOwner, templates, children }: { store: Sto
   const s = store.settings;
   const b = store.business;
   const base = `/store/${store.slug}`;
-  const upper = t.slug === "volt" || t.slug === "bazaar" || t.slug === "forge";
+  const upper = t.slug === "volt" || t.slug === "bazaar" || t.slug === "forge" || t.headingCase === "upper";
   const shopLabel = LAYOUT_COPY[t.layout ?? "grid"].nav;
   return (
-    <div style={t.vars as React.CSSProperties} className={cn("min-h-dvh bg-[var(--s-bg)] text-[var(--s-ink)] antialiased", t.fontClass, t.dark && "[color-scheme:dark]")}>
+    <div
+      style={t.vars as React.CSSProperties}
+      {...t.attrs}
+      className={cn("s-root relative min-h-dvh bg-[var(--s-bg)] text-[var(--s-ink)] antialiased", t.fontClass, t.dark && "[color-scheme:dark]")}
+    >
+      {t.fontHref && <link rel="stylesheet" href={t.fontHref} precedence="default" />}
       {isOwner && (
         <Suspense fallback={null}>
           <OwnerTools slug={store.slug} current={s.template} templates={templates} />
@@ -29,34 +34,17 @@ export function StoreFrame({ store, isOwner, templates, children }: { store: Sto
         </div>
       )}
 
-      <header className={cn("sticky top-0 z-20 border-b border-[var(--s-line)] backdrop-blur-xl", t.dark ? "bg-[color-mix(in_srgb,var(--s-bg)_82%,transparent)]" : "bg-[color-mix(in_srgb,var(--s-bg)_88%,transparent)]")}>
-        <div className="mx-auto flex h-16 max-w-[1560px] items-center gap-4 px-4 sm:px-6 lg:h-[72px] lg:px-8">
-          <Link href={base} className="flex min-w-0 items-center gap-3">
-            {b.logo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={b.logo} alt={`${b.name} logo`} className={cn("size-10 object-cover", t.radius === "none" ? "rounded-none" : "rounded-xl")} />
-            ) : (
-              <span className="grid size-10 place-items-center rounded-xl bg-[var(--s-accent)] font-bold text-[var(--s-on-accent)]">{initials(b.name)}</span>
-            )}
-            <span className={cn("truncate text-xl", t.headingClass, upper && "uppercase")}>{b.name}</span>
-          </Link>
-          <nav className="mx-auto hidden items-center gap-1 md:flex">
-            {[
-              ["#shop", shopLabel],
-              ["#story", "Our story"],
-              ["#reviews", "Reviews"],
-              ["#contact", "Contact"],
-            ].map(([href, label]) => (
-              <a key={href} href={`${base}${href}`} className={cn("rounded-full px-3.5 py-2 text-[14px] text-[var(--s-muted)] transition hover:text-[var(--s-ink)]", upper && "text-[12px] font-semibold uppercase tracking-[0.14em]")}>
-                {label}
-              </a>
-            ))}
-          </nav>
-          <div className="ml-auto md:ml-0">
-            <StoreCartButton pill={t.pill} />
-          </div>
-        </div>
-      </header>
+      <StoreHeader
+        store={store}
+        nav={[
+          ["#shop", shopLabel],
+          ["#story", "Our story"],
+          ["#reviews", "Reviews"],
+          ["#contact", "Contact"],
+        ]}
+        upper={upper}
+        overHero={s.sections.find((x) => x.enabled)?.type === "hero"}
+      />
 
       <main>{children}</main>
 

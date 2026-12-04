@@ -3,9 +3,11 @@ import { cache } from "react";
 import { one, query } from "@/lib/db";
 import { parseSettings, type StorefrontSettings } from "./types";
 import { themeFor, type StoreTheme } from "./theme";
+import { parseTokens, type ThemeTokens } from "./tokens";
 import { resolveImage } from "@/lib/media";
 
-// Storefront reads. Tables: user_websites, website_templates, eb_vendor_list, product_list, product_image, product_reviews.
+// Storefront reads. Tables: user_websites, website_templates, sky_storefront_themes, eb_vendor_list, product_list,
+// product_image, product_reviews.
 
 export type Template = { id: number; name: string; slug: string; description: string | null; preview_image: string | null; category: string | null; is_premium: number; config: string | null };
 
@@ -22,6 +24,8 @@ export type Store = {
   isActive: boolean;
   settings: StorefrontSettings;
   template: Template | null;
+  /** Owner's design tokens (sky_storefront_themes); {} = template defaults. */
+  tokens: ThemeTokens;
   theme: StoreTheme;
   business: {
     name: string;
@@ -80,6 +84,7 @@ export const getStoreBySlug = cache(async (slug: string): Promise<Store | null> 
   });
   const template = templates.find((t) => t.slug === settings.template) ?? templates.find((t) => t.id === r.template_id) ?? templates[0] ?? null;
   const tslug = template?.slug ?? "aurora";
+  const tokens = await getStoreTokens(r.website_id);
   return {
     websiteId: r.website_id,
     ownerId: r.user_id,
@@ -89,7 +94,8 @@ export const getStoreBySlug = cache(async (slug: string): Promise<Store | null> 
     isActive: r.is_active === 1,
     settings: { ...settings, template: tslug },
     template,
-    theme: themeFor(tslug, template?.config, settings.accent),
+    tokens,
+    theme: themeFor(tslug, template?.config, settings.accent, tokens),
     business: {
       name: r.business_name ?? r.title ?? "Store",
       owner: r.owner_name,
@@ -218,4 +224,28 @@ export async function listLiveStores(f: { template?: string; city?: string; q?: 
   });
   const filtered = f.template ? stores.filter((s) => s.template === f.template) : stores;
   return filtered.slice(0, f.limit ?? 300);
+}
+
+/** Design tokens saved in Engine → Storefront. Empty when the owner never customised (or before migration 056). */
+export async function getStoreTokens(websiteId: number): Promise<ThemeTokens> {
+  try {
+    const row = await one<{ tokens: string | null }>("SELECT tokens FROM sky_storefront_themes WHERE website_id = ?", [websiteId]);
+    return parseTokens(row?.tokens ?? null);
+  } catch {
+    return {};
+  }
+}
+
+export type FontRow = { family: string; category: "sans" | "serif" | "display" | "mono" | "script"; weights: string };
+
+/** Fonts the editor offers (sky_fonts), falling back to the code list. */
+export async function listFonts(): Promise<FontRow[]> {
+  try {
+    const rows = await query<FontRow>("SELECT family, category, weights FROM sky_fonts WHERE is_active = 1 ORDER BY sort_order, family");
+    if (rows.length) return rows;
+  } catch {
+    /* table not migrated yet */
+  }
+  const { FONTS } = await import("./fonts");
+  return FONTS;
 }

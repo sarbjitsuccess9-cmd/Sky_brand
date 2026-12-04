@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
-import { Banknote, CheckCircle2, Clock, CreditCard, Lock, MapPin, Moon, ShoppingBag, Sun, Zap } from "lucide-react";
+import { AlertTriangle, Banknote, CheckCircle2, Clock, CreditCard, Gift, Lock, MapPin, Moon, ShoppingBag, Sun, Trash2, Zap } from "lucide-react";
+import { LiquidToggle } from "@/components/ui/LiquidGlass";
 import { placeOrderAction, verifyRazorpayAction } from "@/features/orders/actions";
 import { useToast } from "@/components/ui/Toast";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -31,8 +32,11 @@ const SLOTS = [
 ] as const;
 
 export function CheckoutForm({ prefill, razorpay, signedIn }: { prefill: Prefill; razorpay: boolean; signedIn: boolean }) {
-  const { cart, priced, loading, coupon, setCoupon } = useRepricedCart();
   const [state, action, pending] = useActionState(placeOrderAction, undefined);
+  // The delivery city/state reprice the cart live: seller courier rules + delivery areas (see orders/pricing.ts).
+  const [addr, setAddr] = useState({ state: state?.fields?.state ?? "", city: state?.fields?.city ?? "" });
+  const { cart, priced, loading, coupon, setCoupon } = useRepricedCart(addr.state ? addr : null);
+  const [gift, setGift] = useState(state?.fields?.gift === "1");
   const [slot, setSlot] = useState<(typeof SLOTS)[number]["v"]>("standard");
   const [payment, setPayment] = useState<"cod" | "razorpay">("cod");
   const [paying, setPaying] = useState(false);
@@ -99,6 +103,7 @@ export function CheckoutForm({ prefill, razorpay, signedIn }: { prefill: Prefill
       <input type="hidden" name="coupon" value={coupon} />
       <input type="hidden" name="slot" value={slot} />
       <input type="hidden" name="payment" value={payment} />
+      <input type="hidden" name="gift" value={gift ? "1" : "0"} />
 
       <div className="space-y-5">
         <FormError message={state?.error} />
@@ -127,11 +132,11 @@ export function CheckoutForm({ prefill, razorpay, signedIn }: { prefill: Prefill
               <Input id="co-l2" name="line2" autoComplete="address-line2" defaultValue={v?.line2 ?? rest.slice(0, -2).join(", ")} />
             </Field>
             <Field label="City" htmlFor="co-city" error={fe.city}>
-              <Input id="co-city" name="city" autoComplete="address-level2" defaultValue={v?.city} required />
+              <Input id="co-city" name="city" autoComplete="address-level2" defaultValue={v?.city} required onChange={(e) => setAddr((a) => ({ ...a, city: e.target.value }))} />
             </Field>
             <div className="grid grid-cols-[1fr_120px] gap-3">
               <Field label="State" htmlFor="co-state" error={fe.state}>
-                <Select id="co-state" name="state" autoComplete="address-level1" required defaultValue={v?.state ?? ""} key={v?.state ?? "s"}>
+                <Select id="co-state" name="state" autoComplete="address-level1" required defaultValue={v?.state ?? ""} key={v?.state ?? "s"} onChange={(e) => setAddr((a) => ({ ...a, state: e.target.value }))}>
                   <option value="" disabled>Choose</option>
                   {INDIAN_STATES.map((s) => <option key={s}>{s}</option>)}
                 </Select>
@@ -140,6 +145,30 @@ export function CheckoutForm({ prefill, razorpay, signedIn }: { prefill: Prefill
                 <Input id="co-pin" name="pincode" inputMode="numeric" maxLength={6} autoComplete="postal-code" defaultValue={v?.pincode} required />
               </Field>
             </div>
+          </div>
+
+          <div className="mt-5 rounded-2xl border border-line p-4">
+            <label className="flex items-center justify-between gap-3">
+              <span className="flex items-center gap-3">
+                <span className="grid size-9 place-items-center rounded-xl bg-brand-50 text-brand"><Gift className="size-4" /></span>
+                <span>
+                  <span className="block text-[14px] font-semibold">Deliver to someone else</span>
+                  <span className="block text-[12px] text-muted">A gift, your shop or a customer — we&apos;ll call them for delivery, and send updates to you.</span>
+                </span>
+              </span>
+              <LiquidToggle checked={gift} onChange={setGift} label="Deliver to someone else" />
+            </label>
+            {gift && (
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <Field label="Recipient's name" htmlFor="co-rname" error={fe.r_name}>
+                  <Input id="co-rname" name="r_name" defaultValue={v?.r_name} placeholder="Who receives it" required />
+                </Field>
+                <Field label="Recipient's mobile" htmlFor="co-rphone" error={fe.r_phone}>
+                  <Input id="co-rphone" name="r_phone" type="tel" inputMode="numeric" defaultValue={v?.r_phone} placeholder="98xxxxxxxx" required />
+                </Field>
+                <p className="text-[12px] text-muted sm:col-span-2">The address above is where it will be delivered. Your name, email and number stay on the order and invoice.</p>
+              </div>
+            )}
           </div>
         </Section>
 
@@ -178,6 +207,31 @@ export function CheckoutForm({ prefill, razorpay, signedIn }: { prefill: Prefill
       </div>
 
       <div className="lg:sticky lg:top-[184px]">
+        {priced?.blocked && (
+          <div className="mb-4 rounded-3xl border border-sale/30 bg-sale/5 p-4">
+            <p className="flex items-center gap-2 text-[13px] font-semibold text-sale">
+              <AlertTriangle className="size-4" /> Fix these to place your order
+            </p>
+            <ul className="mt-3 space-y-2.5">
+              {priced.lines.filter((l) => l.blocked).map((l) => (
+                <li key={l.id} className="flex items-center gap-3 text-[13px]">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{l.name}</span>
+                    <span className="text-[12px] text-muted">{l.blocked === "region" ? `${l.seller} doesn't deliver to ${addr.city || addr.state}.` : `Bulk product · minimum ${l.moq} units.`}</span>
+                  </span>
+                  {l.blocked === "moq" && l.stock >= l.moq && (
+                    <button type="button" onClick={() => cart.setQty(l.id, l.moq)} className="shrink-0 rounded-full bg-ink px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-brand">
+                      Make it {l.moq}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => cart.remove(l.id)} className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-sale hover:bg-sale/10">
+                    <Trash2 className="size-3.5" /> Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <OrderSummary priced={priced} loading={loading} coupon={coupon} onCoupon={setCoupon} extra={extra} extraLabel="Express delivery">
           <ul className="mb-5 max-h-56 space-y-3 overflow-y-auto pr-1">
             {(priced?.lines ?? []).filter((l) => l.available).map((l) => (
@@ -192,7 +246,7 @@ export function CheckoutForm({ prefill, razorpay, signedIn }: { prefill: Prefill
               </li>
             ))}
           </ul>
-          <Button type="submit" size="lg" className="w-full" disabled={pending || paying || loading || !priced?.itemCount}>
+          <Button type="submit" size="lg" className="w-full" disabled={pending || paying || loading || !priced?.itemCount || priced.blocked}>
             <Lock className="size-4" />
             {pending ? "Placing your order…" : paying ? "Waiting for payment…" : `Place order · ${formatINR((priced?.total ?? 0) + extra)}`}
           </Button>

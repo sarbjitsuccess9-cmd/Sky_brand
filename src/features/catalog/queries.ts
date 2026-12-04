@@ -31,9 +31,9 @@ export type ProductCardData = {
   delivery_free: number;
   tags: string;
   pack_name: string;
-  channel: Channel; // retail | b2b | mlm_special (see channels.ts)
-  moq: number | null; // b2b minimum order quantity
-  mlm_commission: number | null; // mlm_special: commission credited on purchase
+  channel?: Channel; // retail | b2b | mlm_special (see channels.ts)
+  moq?: number | null; // b2b minimum order quantity
+  mlm_commission?: number | null; // mlm_special: commission credited on purchase
 };
 
 export type ProductFilters = {
@@ -109,7 +109,7 @@ export async function listProducts(f: ProductFilters = {}): Promise<ProductCardD
     f.limit ?? 24,
     f.offset ?? 0,
   ]);
-  return rows.map((r) => fixImage({ ...r, moq: r.moq === null ? null : Number(r.moq), mlm_commission: r.mlm_commission === null ? null : Number(r.mlm_commission) }));
+  return rows.map((r) => fixImage({ ...r, moq: r.moq == null ? null : Number(r.moq), mlm_commission: r.mlm_commission == null ? null : Number(r.mlm_commission) }));
 }
 
 export async function countProducts(f: ProductFilters = {}): Promise<number> {

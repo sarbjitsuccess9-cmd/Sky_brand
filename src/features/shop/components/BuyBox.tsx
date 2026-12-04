@@ -8,7 +8,7 @@ import { useToast } from "@/components/ui/Toast";
 import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-type P = { id: number; name: string; price: number; regular: number; image: string; seller: string; stock: number };
+type P = { id: number; name: string; price: number; regular: number; image: string; seller: string; stock: number; moq?: number; channel?: string };
 
 const METRO = ["11", "40", "41", "56", "60", "70", "50", "38", "30", "12", "20", "42"];
 
@@ -25,11 +25,13 @@ export function BuyBox({ p }: { p: P }) {
   const { add, wishlist, toggleWish } = useCart();
   const { toast } = useToast();
   const router = useRouter();
-  const [qty, setQty] = useState(1);
+  // Bulk (B2B) products start at — and can't go below — their minimum order quantity.
+  const moq = p.channel === "b2b" ? Math.max(1, p.moq ?? 1) : 1;
+  const [qty, setQty] = useState(moq);
   const [pin, setPin] = useState("");
   const [eta, setEta] = useState<{ ok: boolean; text: string } | null>(null);
-  const out = p.stock <= 0;
-  const max = Math.max(1, Math.min(10, p.stock));
+  const out = p.stock <= 0 || p.stock < moq;
+  const max = moq > 1 ? Math.max(moq, Math.min(9999, p.stock)) : Math.max(1, Math.min(10, p.stock));
   const wished = wishlist.includes(p.id);
 
   const addToCart = (go?: boolean) => {
@@ -64,10 +66,21 @@ export function BuyBox({ p }: { p: P }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex h-12 items-center rounded-full border border-line bg-white">
-          <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid size-12 place-items-center text-ink disabled:opacity-30" disabled={qty <= 1 || out} aria-label="Decrease quantity">
+          <button onClick={() => setQty((q) => Math.max(moq, q - 1))} className="grid size-12 place-items-center text-ink disabled:opacity-30" disabled={qty <= moq || out} aria-label="Decrease quantity">
             <Minus className="size-4" />
           </button>
-          <span className="w-8 text-center font-semibold tabular-nums" aria-live="polite">{qty}</span>
+          {moq > 1 ? (
+            <input
+              aria-label="Quantity"
+              inputMode="numeric"
+              value={qty}
+              onChange={(e) => setQty(Math.min(max, Math.max(0, Math.floor(Number(e.target.value.replace(/\D/g, "")) || 0))))}
+              onBlur={() => setQty((q) => Math.min(max, Math.max(moq, q)))}
+              className="w-16 bg-transparent text-center font-semibold tabular-nums outline-none"
+            />
+          ) : (
+            <span className="w-8 text-center font-semibold tabular-nums" aria-live="polite">{qty}</span>
+          )}
           <button onClick={() => setQty((q) => Math.min(max, q + 1))} className="grid size-12 place-items-center text-ink disabled:opacity-30" disabled={qty >= max || out} aria-label="Increase quantity">
             <Plus className="size-4" />
           </button>
@@ -76,6 +89,16 @@ export function BuyBox({ p }: { p: P }) {
           {out ? "Out of stock" : p.stock < 20 ? `Only ${p.stock} left — order soon` : "In stock · ready to ship"}
         </p>
       </div>
+      {moq > 1 && (
+        <p className="rounded-2xl bg-mist px-4 py-3 text-[13px]">
+          <b>Bulk product</b> · minimum order {moq} units. GST invoice for your business on every order.
+        </p>
+      )}
+      {p.channel === "mlm_special" && (
+        <p className="rounded-2xl bg-gradient-to-r from-brand-50 to-white px-4 py-3 text-[13px]">
+          <b className="text-brand">Earns MLM commission</b> · network members get commission on this product from their Sky Network account.
+        </p>
+      )}
 
       <div className="hidden gap-3 sm:grid sm:grid-cols-[1fr_1fr_auto_auto]">
         <button disabled={out} onClick={() => addToCart()} className="group flex h-13 items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-semibold text-white transition hover:bg-night-3 active:scale-[0.98] disabled:opacity-40">

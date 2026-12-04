@@ -1,132 +1,138 @@
-import { redirect } from "next/navigation";
-import { Crown, MapPin, Users } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, GitFork, MapPin, ShoppingBag, Sparkles, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/session";
 import { env } from "@/lib/env";
-import { formatDate, formatINR, toNumber } from "@/lib/format";
-import { Badge, Card, Img } from "@/components/ui/Bits";
-import { getNetworkMember } from "@/features/accounts/network";
-import { directReferralCount, directReferrals } from "@/features/partners/queries";
-import { Checklist, StatTile } from "@/features/partners/components/PartnerShell";
+import { formatDate, formatINR } from "@/lib/format";
+import { getMemberSummary, recentJoins, statesCovered } from "@/features/mlm/queries";
+import { stateName } from "@/features/mlm/states";
 import { CopyLink } from "@/features/partners/components/CopyLink";
-import { ProfileForm } from "@/features/partners/components/ProfileForm";
+import { Glass, GlassStat } from "@/features/mlm/components/ui";
+import { StatesMap } from "@/features/mlm/components/StatesMap";
 
 export default async function NetworkHome() {
   const s = await requireRole("network", "/network");
-  const m = await getNetworkMember(s.uid);
-  if (!m) redirect("/login?as=network");
-  const [team, directCount] = await Promise.all([directReferrals(m.user_id), directReferralCount(m.user_id)]);
-  const left = toNumber(m.total_left_count);
-  const right = toNumber(m.total_right_count);
-  const total = Math.max(toNumber(m.total_team_count), left + right);
-  const leftPct = left + right ? Math.round((left / (left + right)) * 100) : 50;
-  const invite = `${env.appUrl}/signup?as=network&sponsor=${encodeURIComponent(m.user_id)}`;
+  const [m, joins, states] = await Promise.all([getMemberSummary(s.uid), recentJoins(s.uid, 6), statesCovered(s.uid)]);
+  if (!m) return null;
+  const invite = `${env.appUrl}/signup?as=network&sponsor=${encodeURIComponent(m.code)}`;
+  const legMax = Math.max(1, m.legs.leftTotal, m.legs.rightTotal);
+  const covered = states.filter((x) => x.state).length;
 
   return (
-    <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-3xl bg-night p-6 text-white sm:p-8">
-        <Img src="/media/hero/hero-globe.jpg" alt="" className="absolute inset-0 size-full animate-pan opacity-35" />
-        <div className="absolute inset-0 bg-gradient-to-r from-night via-night/80 to-transparent" />
-        <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
+    <div className="space-y-5">
+      <section className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#0d1b46] via-[#0a1230] to-[#060a14] p-6 sm:p-8">
+        <div aria-hidden className="absolute -right-24 -top-24 size-80 rounded-full bg-glow/20 blur-[90px]" />
+        <div className="relative grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-end">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="glass">Member ID · {m.user_id}</Badge>
-              <Badge tone="gold">
-                <Crown className="size-3" /> {m.rank_name || "Starter rank"}
-              </Badge>
-              {m.is_kyc_verified ? <Badge tone="ok">KYC verified</Badge> : <Badge tone="warn">KYC pending</Badge>}
-            </div>
-            <h1 className="mt-4 font-display text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">
-              Hello, {m.name.split(" ")[0]}. <span className="font-serif font-normal italic text-gradient">Your network is growing.</span>
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em]">
+              <Sparkles className="size-3.5 text-glow" /> Member · {m.code} {m.sponsor && <span className="text-white/50">· sponsor {m.sponsor.code}</span>}
+            </p>
+            <h1 className="mt-4 font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-5xl">
+              Your network grows <span className="font-serif font-normal italic text-gradient">upward.</span>
             </h1>
-            <p className="mt-2 max-w-xl text-[14.5px] text-white/65">Share your invite link. Everyone who joins with it lands in your team, and your sponsor ID travels with them.</p>
+            <p className="mt-3 max-w-lg text-[15px] text-white/65">
+              Every seat above you is a person you helped start. Left and right pair up one-to-one — whatever matches lands in your wallet, the rest waits for its partner.
+            </p>
           </div>
-          <CopyLink url={invite} />
+          <div className="rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/55">Wallet balance</p>
+            <p className="mt-1 font-display text-5xl font-extrabold tracking-tight tabular-nums">{formatINR(m.wallet.balance)}</p>
+            <p className="mt-1 text-[13px] text-white/55">
+              Earned {formatINR(m.wallet.earned)} · withdrawn {formatINR(m.wallet.withdrawn)}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link href="/network/wallet" className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[14px] font-bold text-ink transition hover:bg-glow">
+                <Wallet className="size-4" /> Withdraw
+              </Link>
+              <CopyLink url={invite} label="Copy my referral link" />
+            </div>
+          </div>
         </div>
       </section>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile tone="brand" label="Total earnings" value={formatINR(m.total_earnings)} hint={m.achievement_date ? `Rank since ${formatDate(m.achievement_date)}` : undefined} />
-        <StatTile label="Available balance" value={formatINR(m.available_balance)} hint="Ready for payout" />
-        <StatTile label="Withdrawn" value={formatINR(m.withdrawn_amount)} />
-        <StatTile tone="dark" label="Team size" value={String(total)} hint={`${directCount} joined with your ID`} />
+        <GlassStat accent="glow" label="Left leg" value={formatINR(m.legs.leftTotal)} hint={`${m.team.left} people · carry ${formatINR(m.legs.leftCarry)}`} />
+        <GlassStat accent="violet" label="Right leg" value={formatINR(m.legs.rightTotal)} hint={`${m.team.right} people · carry ${formatINR(m.legs.rightCarry)}`} />
+        <GlassStat accent="brand" label="Matched 1:1" value={formatINR(m.legs.matched)} hint="Paid to your wallet" />
+        <GlassStat accent="gold" label="Joined with your ID" value={String(m.team.direct)} hint={`${covered} state${covered === 1 ? "" : "s"} covered`} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <Card className="p-5 sm:p-6">
+      <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
+        <Glass>
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold">Team balance</h2>
-            <span className="text-[12px] font-semibold text-muted">Level {m.mlm_level}</span>
+            <h2 className="font-display text-xl font-bold">How your legs pair up</h2>
+            <Link href="/network/tree" className="flex items-center gap-1 text-[13px] font-semibold text-glow">
+              <GitFork className="size-4" /> See the tree
+            </Link>
           </div>
-          <div className="mt-5 flex h-4 overflow-hidden rounded-full bg-mist">
-            <div className="bg-gradient-to-r from-brand to-glow transition-all" style={{ width: `${leftPct}%` }} />
-            <div className="flex-1 bg-night/80" />
-          </div>
-          <div className="mt-3 flex justify-between text-[13px]">
-            <span>
-              <b className="font-display text-lg">{left}</b> <span className="text-muted">on the left</span>
-            </span>
-            <span>
-              <span className="text-muted">on the right</span> <b className="font-display text-lg">{right}</b>
-            </span>
-          </div>
-          <h3 className="mt-7 text-[13px] font-bold uppercase tracking-[0.12em] text-muted">Joined with your ID</h3>
-          {team.length ? (
-            <ul className="mt-3 divide-y divide-line">
-              {team.map((r) => (
-                <li key={r.id} className="flex items-center gap-3 py-3">
-                  <span className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-brand to-night-3 text-[13px] font-bold text-white">{r.name.slice(0, 1).toUpperCase()}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-semibold">{r.name}</span>
-                    <span className="flex items-center gap-1 text-[12px] text-muted">
-                      {r.user_id} {r.city && (<><MapPin className="size-3" /> {r.city}</>)}
-                    </span>
+          <div className="mt-6 space-y-5">
+            {[
+              { label: "Left", total: m.legs.leftTotal, carry: m.legs.leftCarry, color: "from-cyan-400 to-glow" },
+              { label: "Right", total: m.legs.rightTotal, carry: m.legs.rightCarry, color: "from-violet-400 to-[#a78bfa]" },
+            ].map((l) => (
+              <div key={l.label}>
+                <div className="mb-1.5 flex justify-between text-[13px]">
+                  <span className="font-semibold">{l.label} leg</span>
+                  <span className="tabular-nums text-white/60">
+                    {formatINR(l.total)} · waiting {formatINR(l.carry)}
                   </span>
-                  <span className="text-right text-[12px] text-muted">
-                    {formatDate(r.registration_date)}
-                    <span className="block capitalize">{r.position_id ?? ""}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="mt-3 flex items-center gap-3 rounded-2xl bg-mist p-4 text-[14px] text-muted">
-              <Users className="size-5 text-brand" /> No one has joined with your ID yet — your invite link is the first step.
-            </div>
-          )}
-        </Card>
+                </div>
+                <div className="h-3 overflow-hidden rounded-full bg-white/10">
+                  <div className={`h-full rounded-full bg-gradient-to-r ${l.color}`} style={{ width: `${Math.max(3, (l.total / legMax) * 100)}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-5 rounded-2xl bg-white/5 p-4 text-[13px] leading-relaxed text-white/65">
+            Example: left brings ₹800, right brings ₹900 → you get <b className="text-white">₹800</b> now and ₹100 waits on the right. The next ₹100 on the left
+            matches it — <b className="text-white">₹100 more</b>. No limit on levels.
+          </p>
+        </Glass>
+        <Glass>
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-xl font-bold">Where your team is</h2>
+            <Link href="/network/team" className="text-[13px] font-semibold text-glow">
+              All states
+            </Link>
+          </div>
+          <div className="mt-4">
+            <StatesMap data={states} compact />
+          </div>
+        </Glass>
+      </div>
 
-        <div className="space-y-6">
-          <Card className="p-5 sm:p-6">
-            <h2 className="font-display text-xl font-bold">KYC & payouts</h2>
-            <p className="mt-1 text-[13px] text-muted">Payouts need all four. Upload documents with the network team.</p>
-            <div className="mt-4">
-              <Checklist
-                items={[
-                  { label: "PAN card", done: Boolean(m.pan_number) },
-                  { label: "Aadhaar", done: Boolean(m.aadhaar_number) },
-                  { label: "Bank account or UPI", done: Boolean(m.bank_account_number || m.upi_id) },
-                  { label: "KYC verified by Sky", done: Boolean(m.is_kyc_verified), hint: m.is_kyc_verified ? undefined : "Usually within 2 working days of upload" },
-                ]}
-              />
-            </div>
-          </Card>
-          <Card className="p-5 sm:p-6">
-            <h2 className="font-display text-xl font-bold">Your details</h2>
-            <p className="mb-4 mt-1 text-[13px] text-muted">
-              Sponsor: {m.sponsor_id || "—"} · Joined {formatDate(m.registration_date)}
-            </p>
-            <ProfileForm
-              kind="network"
-              fields={[
-                { name: "mobile", label: "Mobile", value: m.mobile, type: "tel" },
-                { name: "upi_id", label: "UPI for payouts", value: m.upi_id, placeholder: "name@bank" },
-                { name: "city", label: "City", value: m.city },
-                { name: "state", label: "State", value: m.state },
-                { name: "pincode", label: "Pincode", value: m.pincode },
-              ]}
-            />
-          </Card>
-        </div>
+      <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
+        <Glass>
+          <h2 className="font-display text-xl font-bold">Newest in your network</h2>
+          <ul className="mt-3 divide-y divide-white/10">
+            {joins.length === 0 && <li className="py-6 text-center text-[14px] text-white/55">Nobody yet — share your referral link to fill your first seats.</li>}
+            {joins.map((j) => (
+              <li key={j.id} className="flex items-center gap-3 py-3">
+                <span className={`grid size-10 place-items-center rounded-full text-[13px] font-bold ${j.side === "L" ? "bg-glow/20 text-glow" : "bg-[#a78bfa]/20 text-[#c4b5fd]"}`}>{j.name.slice(0, 1)}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-semibold">{j.name}</p>
+                  <p className="flex items-center gap-1 text-[12px] text-white/50">
+                    <MapPin className="size-3" /> {[j.city, stateName(j.state)].filter(Boolean).join(", ")} · level {j.depth}
+                  </p>
+                </div>
+                <span className="text-right text-[12px] text-white/50">
+                  {j.side === "L" ? "Left" : "Right"}
+                  <br />
+                  {formatDate(j.joinedAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Glass>
+        <Glass className="flex flex-col justify-between bg-gradient-to-br from-brand/25 to-transparent">
+          <div>
+            <ShoppingBag className="size-8 text-glow" />
+            <h2 className="mt-3 font-display text-2xl font-bold">Kits, combos & repurchase</h2>
+            <p className="mt-2 text-[14px] text-white/65">Every MLM product shows exactly what it adds to your uplines&apos; legs and any direct bonus. Order for yourself or send it to someone.</p>
+          </div>
+          <Link href="/network/shop" className="mt-5 inline-flex h-12 w-fit items-center gap-2 rounded-full bg-white px-6 text-[14px] font-bold text-ink transition hover:bg-glow">
+            Open the network shop <ArrowRight className="size-4" />
+          </Link>
+        </Glass>
       </div>
     </div>
   );

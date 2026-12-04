@@ -69,16 +69,20 @@ export async function productCounts(s: S, threshold = 10) {
   return { all: Number(r?.all ?? 0), live: Number(r?.live ?? 0), hidden: Number(r?.hidden ?? 0), low: Number(r?.low ?? 0), out: Number(r?.out_n ?? 0) };
 }
 
+/** Where the product sells (sky_product_channels). NULL = derived default (retail, or b2b by tags). */
+export type ProductChannel = { channel: "retail" | "b2b" | "mlm_special"; moq: number | null; mlm_kind: string | null; mlm_commission: string | null; mlm_direct_bonus: string | null; approved: number };
+
 export async function getProduct(s: S, id: number) {
   const b = base(s);
   const p = await one<SellerProduct>(`${b.sql} AND p.id = ?`, [...b.params, id]);
   if (!p) return null;
-  const [images, regions, rates] = await Promise.all([
+  const [images, regions, rates, channel] = await Promise.all([
     query<{ id: number; image_url: string }>("SELECT id, image_url FROM product_image WHERE product_id = ? ORDER BY image_order, id", [String(id)]),
     productRegions(s, id),
     productRates(s, id),
+    one<ProductChannel>("SELECT channel, moq, mlm_kind, mlm_commission, mlm_direct_bonus, approved FROM sky_product_channels WHERE product_id = ?", [id]),
   ]);
-  return { ...p, images, regions, rates };
+  return { ...p, images, regions, rates, channel };
 }
 
 /** Region rows for one product (or the store-wide default when productId is null). */

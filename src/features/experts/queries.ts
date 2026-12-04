@@ -116,7 +116,7 @@ export async function freeSessionStatus(s: Session, conn?: Exec): Promise<FreeSe
 /* ── Bookings ────────────────────────────────────────────────────────────────────────── */
 
 const BOOKING_COLS = `b.id, b.consultant_id, c.slug, c.name, c.photo, c.title, b.platform, b.scheduled_at, b.duration_min, b.topic, b.notes,
-  b.price_quoted, b.is_free, b.status, b.staff_note, b.created_at`;
+  b.price_quoted, b.is_free, b.status, b.staff_note, b.created_at, b.paid_at`;
 
 export async function myBookings(s: Session): Promise<Booking[]> {
   const rows = await query<Booking>(

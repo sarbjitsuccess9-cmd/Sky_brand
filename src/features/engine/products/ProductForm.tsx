@@ -26,6 +26,8 @@ type Initial = {
   sku?: string;
   status?: number;
   images?: { id: number; image_url: string }[];
+  channel?: "retail" | "b2b";
+  moq?: number | null;
 };
 
 export function ProductForm({ initial = {}, categories, taxRates }: { initial?: Initial; categories: MyCategory[]; taxRates: string[] }) {
@@ -36,6 +38,7 @@ export function ProductForm({ initial = {}, categories, taxRates }: { initial?: 
   const [name, setName] = useState(initial.name ?? "");
   const [newCat, setNewCat] = useState(false);
   const [live, setLive] = useState(initial.status !== 0);
+  const [bulk, setBulk] = useState(initial.channel === "b2b");
   const off = discountPercent(price, mrp);
 
   return (
@@ -115,6 +118,31 @@ export function ProductForm({ initial = {}, categories, taxRates }: { initial?: 
       </div>
 
       <div className="space-y-5 xl:sticky xl:top-24 xl:self-start">
+        <Box title="Who buys it">
+          <input type="hidden" name="channel" value={bulk ? "b2b" : "retail"} />
+          <div className="grid grid-cols-2 gap-2">
+            {([
+              [false, "Retail", "Shoppers buy one or a few — shown across the marketplace."],
+              [true, "B2B · bulk", "Businesses buy in a minimum order quantity (MOQ)."],
+            ] as const).map(([v, label, hint]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setBulk(v)}
+                aria-pressed={bulk === v}
+                className={`rounded-2xl border p-3 text-left transition ${bulk === v ? "border-brand bg-brand-50 ring-4 ring-brand/10" : "border-line hover:border-ink/30"}`}
+              >
+                <span className="block text-[14px] font-semibold">{label}</span>
+                <span className="block text-[12px] text-muted">{hint}</span>
+              </button>
+            ))}
+          </div>
+          {bulk && (
+            <Field label="Minimum order quantity (MOQ)" htmlFor="p-moq" className="mt-3">
+              <Input id="p-moq" name="moq" inputMode="numeric" required defaultValue={initial.moq ?? 10} />
+            </Field>
+          )}
+        </Box>
         <Box title="Price & stock">
           <div className="grid grid-cols-2 gap-3">
             <Field label="Selling price (₹)" htmlFor="p-price">

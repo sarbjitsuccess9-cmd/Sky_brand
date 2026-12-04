@@ -58,6 +58,8 @@ export default async function EditProductPage({ params, searchParams }: { params
           sku: p.sku,
           status: p.status,
           images: p.images,
+          channel: p.channel,
+          moq: p.moq,
         }}
       />
     </>

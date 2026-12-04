@@ -2,10 +2,11 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { exec, one } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
+import { ensureNode } from "@/features/mlm/engine";
 
 // MLM network members = m_vendor_list (PHP distributor/). user_id is the member ID people share as a referral code
-// (looks like MNET25). Binary-tree placement (left_id / right_id / parent_id) and payouts stay with the PHP system:
-// the new app records the sponsor and leaves placement to it.
+// (looks like MNET25). The PHP counters (left_id / right_id / available_balance …) are left alone; the new app's
+// binary tree, legs and wallet live in the mlm_* tables (src/features/mlm, docs/modules/mlm.md).
 
 export type NetworkMember = {
   id: number;
@@ -89,5 +90,11 @@ export async function createNetworkMember(input: NewNetworkMember): Promise<numb
     ],
   );
   await exec("UPDATE m_vendor_list SET user_id = ? WHERE id = ?", [`MNET${insertId}`, insertId]);
+  // Place them in the binary tree under their sponsor (outermost free slot on the chosen side).
+  try {
+    await ensureNode(insertId);
+  } catch (e) {
+    console.error("[mlm] placement failed for member", insertId, e); // signup still succeeds; ensureNode retries on first visit
+  }
   return insertId;
 }

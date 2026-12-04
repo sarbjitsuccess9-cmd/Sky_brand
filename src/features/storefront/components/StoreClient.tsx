@@ -36,12 +36,17 @@ export function StoreProductCard({
   card,
   pill,
   variant = "default",
+  index = 0,
+  tall = false,
 }: {
   p: ProductCardData;
   slug: string;
   card: string;
   pill: string;
-  variant?: "default" | "minimal" | "dense" | "dark";
+  /** row = editorial list, index = numbered Swiss row, overlay = edge-to-edge tile with caption. */
+  variant?: "default" | "minimal" | "dense" | "dark" | "row" | "index" | "overlay";
+  index?: number;
+  tall?: boolean; // masonry: alternate tall tiles
 }) {
   const { add } = useCart();
   const { toast } = useToast();
@@ -52,10 +57,92 @@ export function StoreProductCard({
     toast({ kind: "success", title: "Added to cart", body: p.name });
   };
 
+  const num = String(index + 1).padStart(2, "0");
+
+  if (variant === "row") {
+    const flip = index % 2 === 1;
+    return (
+      <article className="group grid items-center gap-6 border-t border-[var(--s-line)] py-8 sm:grid-cols-2 sm:gap-12">
+        <Link href={href} className={cn("s-img relative block aspect-[4/5] overflow-hidden bg-[var(--s-soft)]", card, flip && "sm:order-2")}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.image_path} alt={p.name} loading="lazy" className="size-full object-cover transition duration-[1.4s] ease-out group-hover:scale-105" />
+        </Link>
+        <div className={cn("max-w-md", flip && "sm:justify-self-end")}>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--s-accent)]">No. {num}{p.category_name ? ` · ${p.category_name}` : ""}</p>
+          <Link href={href} className="s-h mt-3 block text-3xl leading-tight sm:text-4xl [font-family:var(--s-font-heading,inherit)]">{p.name}</Link>
+          {p.headline && <p className="mt-3 text-[15px] leading-relaxed text-[var(--s-muted)]">{p.headline}</p>}
+          <div className="mt-6 flex items-center gap-5">
+            <span className="text-xl tabular-nums">{formatINR(p.price)}</span>
+            {off > 0 && <span className="text-[14px] text-[var(--s-muted)] line-through">{formatINR(p.reg_price)}</span>}
+          </div>
+          <button onClick={addIt} className={cn("s-btn mt-6 inline-flex h-12 items-center gap-2 bg-[var(--s-accent)] px-7 text-[14px] font-semibold text-[var(--s-on-accent)] transition hover:brightness-110", pill)}>
+            Add to bag <ShoppingBag className="size-4" />
+          </button>
+        </div>
+      </article>
+    );
+  }
+
+  if (variant === "index") {
+    return (
+      <article className="group grid grid-cols-[48px_72px_1fr_auto] items-center gap-4 border-t border-[var(--s-ink)] py-4 sm:grid-cols-[72px_96px_1fr_160px_auto] sm:gap-6">
+        <span className="font-mono text-[13px] tabular-nums text-[var(--s-muted)]">{num}</span>
+        <Link href={href} className="s-img relative block aspect-square overflow-hidden bg-[var(--s-soft)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.image_path} alt={p.name} loading="lazy" className="size-full object-cover grayscale transition duration-500 group-hover:grayscale-0" />
+        </Link>
+        <Link href={href} className="min-w-0">
+          <span className="s-h block truncate text-[17px] font-semibold sm:text-xl">{p.name}</span>
+          {p.category_name && <span className="block truncate text-[12px] uppercase tracking-[0.16em] text-[var(--s-muted)]">{p.category_name}</span>}
+        </Link>
+        <span className="hidden text-right text-[17px] tabular-nums sm:block">{formatINR(p.price)}</span>
+        <button onClick={addIt} className="grid size-11 place-items-center bg-[var(--s-ink)] text-[var(--s-bg)] transition group-hover:bg-[var(--s-accent)] group-hover:text-[var(--s-on-accent)]" aria-label={`Add ${p.name} to cart`}>
+          <Plus className="size-5" />
+        </button>
+      </article>
+    );
+  }
+
+  if (variant === "overlay") {
+    return (
+      <article className="group relative">
+        <Link href={href} className={cn("relative block overflow-hidden bg-[var(--s-soft)]", tall ? "aspect-[3/4]" : "aspect-[4/5]")}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.image_path} alt={p.name} loading="lazy" className="size-full object-cover transition duration-[1.2s] ease-out group-hover:scale-[1.04]" />
+          <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-transparent opacity-80 transition group-hover:opacity-100" />
+          <span className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 text-white">
+            <span className="min-w-0">
+              <span className="block truncate text-[15px] font-semibold">{p.name}</span>
+              <span className="text-[13px] tabular-nums opacity-80">{formatINR(p.price)}</span>
+            </span>
+            <span
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
+                e.preventDefault();
+                addIt();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addIt();
+                }
+              }}
+              className="grid size-10 shrink-0 translate-y-2 place-items-center rounded-full bg-white text-black opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100"
+              aria-label={`Add ${p.name} to cart`}
+            >
+              <Plus className="size-4" />
+            </span>
+          </span>
+        </Link>
+      </article>
+    );
+  }
+
   if (variant === "minimal") {
     return (
       <article className="group">
-        <Link href={href} className={cn("relative block aspect-[4/5] overflow-hidden bg-[var(--s-soft)]", card)}>
+        <Link href={href} className={cn("s-img relative block overflow-hidden bg-[var(--s-soft)]", tall ? "aspect-[2/3]" : "aspect-[4/5]", card)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={p.image_path} alt={p.name} loading="lazy" className="size-full object-cover transition duration-[1.2s] ease-out group-hover:scale-105" />
           <button
@@ -80,12 +167,12 @@ export function StoreProductCard({
   return (
     <article
       className={cn(
-        "group relative flex h-full flex-col overflow-hidden border transition duration-500 hover:-translate-y-1",
+        "s-card group relative flex h-full flex-col overflow-hidden border transition duration-500 hover:-translate-y-1",
         card,
         variant === "dark" ? "border-[var(--s-line)] bg-[var(--s-soft)] hover:border-[var(--s-accent)] hover:shadow-[0_0_0_1px_var(--s-accent),0_20px_50px_-20px_var(--s-accent)]" : "border-[var(--s-line)] bg-[var(--s-bg)] hover:shadow-lift",
       )}
     >
-      <Link href={href} className={cn("relative block overflow-hidden bg-[var(--s-soft)]", variant === "dense" ? "aspect-[4/3]" : "aspect-square")}>
+      <Link href={href} className={cn("relative block overflow-hidden bg-[var(--s-soft)]", variant === "dense" ? "aspect-[4/3]" : "s-img aspect-square")}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={p.image_path} alt={p.name} loading="lazy" className="size-full object-cover transition duration-700 group-hover:scale-110" />
         {off > 0 && <span className="absolute left-3 top-3 rounded-md bg-[var(--s-accent)] px-2 py-0.5 text-[11px] font-bold text-[var(--s-on-accent)]">-{off}%</span>}

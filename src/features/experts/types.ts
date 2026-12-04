@@ -70,6 +70,7 @@ export type Booking = {
   status: BookingStatus;
   staff_note: string | null;
   created_at: string;
+  paid_at: string | null; // set when paid online (sky_payments, purpose expert_session)
 };
 
 /** Same shape as the admin panel's ActionResult so admin forms (ActionForm) can use these actions. */

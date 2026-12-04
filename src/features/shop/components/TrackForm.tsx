@@ -1,5 +1,7 @@
 "use client";
 
+import { resolveImage } from "@/lib/media";
+
 import { useActionState } from "react";
 import { MapPin, PackageSearch } from "lucide-react";
 import { trackOrderAction } from "@/features/orders/actions";
@@ -55,11 +57,26 @@ export function TrackForm({ initialCode }: { initialCode?: string }) {
             {(state.items ?? []).map((i) => (
               <li key={i.id} className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 text-[12px]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={i.image_path ?? ""} alt="" className="size-7 rounded-full object-cover" />
+                <img src={resolveImage(i.image_path)} alt="" className="size-7 rounded-full object-cover" />
                 {i.product_name} × {i.quantity}
               </li>
             ))}
           </ul>
+          {(state.returns ?? []).length > 0 && (
+            <div className="mt-6 rounded-2xl border border-line p-4">
+              <p className="text-[13px] font-semibold">Returns on this order</p>
+              <ul className="mt-2 space-y-1.5">
+                {state.returns!.map((r) => (
+                  <li key={r.id} className="flex items-center justify-between gap-3 text-[13px]">
+                    <span className="min-w-0 truncate">{r.quantity} × {r.product_name}</span>
+                    <Badge tone={r.status === "refunded" ? "ok" : r.status === "rejected" ? "sale" : r.status === "requested" ? "warn" : "brand"}>
+                      {{ requested: "Requested", approved: "Approved", picked_up: "Picked up", refunded: "Refunded", rejected: "Declined" }[r.status]}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
     </div>

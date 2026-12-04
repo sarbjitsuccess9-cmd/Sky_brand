@@ -9,6 +9,7 @@ import type { ProductCardData } from "@/features/catalog/queries";
 import type { Store, StoreReview } from "../queries";
 import type { StorefrontSection } from "../types";
 import { KIT_HEROES, KitContact, KitHero, KitProducts } from "./TemplateKits";
+import { ContactVariant, FaqColumns, NEW_HEROES, NewHero, ProductsVariant, StoryVariant, TestimonialsVariant } from "./Variants";
 
 export type StoreData = {
   store: Store;
@@ -32,6 +33,16 @@ const FALLBACK_GALLERY: Record<string, string[]> = {
   counsel: ["/media/business/biz-legal-ca.jpg", media.banner.handshake, "/media/banners/banner-entrepreneur.jpg", media.banner.workspaceGlow],
   cloudline: [media.business.hosting, "/media/business/biz-it-software.jpg", media.banner.workspaceGlow, media.hero.city],
   apothecary: ["/media/business/biz-pharmacy-healthcare.jpg", media.banner.wellness, media.product.tea, media.product.plant],
+  mono: ["/media/products/p-sunglasses.jpg", "/media/products/p-handbag.jpg", "/media/products/p-wristwatch.jpg", "/media/products/p-leather-jacket.jpg"],
+  editorial: ["/media/banners/banner-studio-portrait.jpg", "/media/products/p-kurta.jpg", "/media/products/p-handbag.jpg", "/media/products/p-perfume.jpg"],
+  luxe: ["/media/products/p-perfume.jpg", "/media/products/p-wristwatch.jpg", "/media/banners/banner-product-pedestal.jpg", "/media/products/p-handbag.jpg"],
+  swiss: ["/media/products/p-desk-lamp.jpg", "/media/products/p-armchair.jpg", "/media/products/p-laptop.jpg", "/media/products/p-headphones.jpg"],
+  pastel: ["/media/products/p-skincare-serum.jpg", "/media/products/p-candle.jpg", "/media/products/p-plant-pot.jpg", "/media/banners/banner-wellness.jpg"],
+  brutal: ["/media/products/p-sneakers.jpg", "/media/products/p-backpack.jpg", "/media/products/p-leather-jacket.jpg", "/media/products/p-sunglasses.jpg"],
+  nordic: ["/media/products/p-armchair.jpg", "/media/products/p-plant-pot.jpg", "/media/products/p-candle.jpg", "/media/products/p-coffee-maker.jpg"],
+  gallery: ["/media/products/p-handbag.jpg", "/media/banners/banner-studio-portrait.jpg", "/media/products/p-perfume.jpg", "/media/products/p-sneakers.jpg"],
+  kraft: ["/media/products/p-candle.jpg", "/media/products/p-honey.jpg", "/media/products/p-tea.jpg", "/media/products/p-plant-pot.jpg"],
+  neon: ["/media/products/p-headphones.jpg", "/media/products/p-smartwatch.jpg", "/media/products/p-bluetooth-speaker.jpg", "/media/products/p-electric-scooter.jpg"],
 };
 
 const wrap = "mx-auto w-full max-w-[1560px] px-4 sm:px-6 lg:px-8";
@@ -62,7 +73,7 @@ function Hero({ d }: { d: StoreData }) {
   const place = [b.city, b.state].filter(Boolean).join(", ");
   const cta = (
     <div className="mt-8 flex flex-wrap gap-3">
-      <a href="#shop" className={cn("group inline-flex h-12 items-center gap-2 bg-[var(--s-accent)] px-6 text-[15px] font-semibold text-[var(--s-on-accent)] transition hover:brightness-110", t.pill)}>
+      <a href="#shop" className={cn("s-btn group inline-flex h-12 items-center gap-2 bg-[var(--s-accent)] px-6 text-[15px] font-semibold text-[var(--s-on-accent)] transition hover:brightness-110", t.pill)}>
         Shop the collection <ArrowRight className="size-4 transition group-hover:translate-x-1" />
       </a>
       {s.contact.whatsapp && waLink(s.contact.whatsapp) && (
@@ -247,7 +258,7 @@ function Hero({ d }: { d: StoreData }) {
 /* ── PRODUCTS ─────────────────────────────────────────────────────────────────────────── */
 function Products({ d, section }: { d: StoreData; section: StorefrontSection }) {
   const t = d.store.theme;
-  const variant = t.slug === "atelier" ? "minimal" : t.slug === "bazaar" ? "dense" : t.dark ? "dark" : "default";
+  const variant = t.slug === "atelier" || t.slug === "mono" ? "minimal" : t.slug === "bazaar" ? "dense" : t.dark ? "dark" : "default";
   const cols =
     t.slug === "bazaar" ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" : t.slug === "atelier" ? "grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10" : "grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
   return (
@@ -422,16 +433,21 @@ function Testimonials({ d, section }: { d: StoreData; section: StorefrontSection
 }
 
 /* ── FAQ ──────────────────────────────────────────────────────────────────────────────── */
-function Faq({ d, section }: { d: StoreData; section: StorefrontSection }) {
+/** The storefront FAQ (shared by the accordion and two-column variants). */
+export function faqItems(d: StoreData): [string, string][] {
   const t = d.store.theme;
   const b2b = t.slug === "bazaar" || t.slug === "ledger" || t.slug === "forge";
-  const items: [string, string][] = [
+  return [
     ["How fast do you deliver?", "Orders ship within 24 hours on working days. Metro cities usually receive them in 2–4 days, the rest of India in 4–7 days, with live tracking."],
     ["What is your return policy?", "Changed your mind? Return unused items within 7 days of delivery for a full refund to your original payment method."],
     ["Which payment methods can I use?", "UPI, all major cards, net-banking and cash on delivery on eligible orders. Every order comes with a GST invoice."],
     [b2b ? "Do you offer bulk and wholesale pricing?" : "Do you take bulk or corporate orders?", "Yes — message us with quantities and delivery city. Tiered pricing starts from 10 units and private label from 100 units."],
     ["How can I reach you?", `Call or WhatsApp ${d.store.settings.contact.phone ?? "us"}, or email ${d.store.settings.contact.email ?? "the store"}. We reply within a few hours.`],
   ];
+}
+
+function Faq({ d, section }: { d: StoreData; section: StorefrontSection }) {
+  const items = faqItems(d);
   return (
     <section id="faq" className={cn(wrap, "grid scroll-mt-24 gap-10 py-16 md:grid-cols-[0.8fr_1.2fr]")}>
       <Heading d={d} eyebrow="Help" title={section.title || "Questions"} />
@@ -520,6 +536,7 @@ function Newsletter({ d }: { d: StoreData }) {
 }
 
 export function StoreSections({ d }: { d: StoreData }) {
+  const t = d.store.theme;
   return (
     <>
       {d.store.settings.sections
@@ -527,25 +544,23 @@ export function StoreSections({ d }: { d: StoreData }) {
         .map((s) => {
           switch (s.type) {
             case "hero":
-              return KIT_HEROES.has(d.store.theme.hero) ? <KitHero key={s.id} d={d} /> : <Hero key={s.id} d={d} />;
+              return NEW_HEROES.has(t.hero) ? <NewHero key={s.id} d={d} /> : KIT_HEROES.has(t.hero) ? <KitHero key={s.id} d={d} /> : <Hero key={s.id} d={d} />;
             case "products":
-              return d.store.theme.layout && d.store.theme.layout !== "grid" && d.products.length ? (
-                <KitProducts key={s.id} d={d} section={s} />
-              ) : (
-                <Products key={s.id} d={d} section={s} />
-              );
+              if (t.layout && t.layout !== "grid" && d.products.length) return <KitProducts key={s.id} d={d} section={s} />;
+              return t.productLayout !== "grid" && d.products.length ? <ProductsVariant key={s.id} d={d} section={s} /> : <Products key={s.id} d={d} section={s} />;
             case "banner":
               return <Banner key={s.id} d={d} />;
             case "story":
-              return <Story key={s.id} d={d} section={s} />;
+              return t.storyStyle && t.storyStyle !== "split" ? <StoryVariant key={s.id} d={d} section={s} /> : <Story key={s.id} d={d} section={s} />;
             case "gallery":
               return <Gallery key={s.id} d={d} section={s} />;
             case "testimonials":
-              return <Testimonials key={s.id} d={d} section={s} />;
+              return t.testimonialStyle && t.testimonialStyle !== "cards" ? <TestimonialsVariant key={s.id} d={d} section={s} /> : <Testimonials key={s.id} d={d} section={s} />;
             case "faq":
-              return <Faq key={s.id} d={d} section={s} />;
+              return t.faqStyle === "columns" ? <FaqColumns key={s.id} d={d} section={s} items={faqItems(d)} /> : <Faq key={s.id} d={d} section={s} />;
             case "contact":
-              return d.store.theme.enquiry ? <KitContact key={s.id} d={d} section={s} /> : <Contact key={s.id} d={d} section={s} />;
+              if (t.enquiry) return <KitContact key={s.id} d={d} section={s} />;
+              return t.contactStyle === "split" || t.contactStyle === "minimal" ? <ContactVariant key={s.id} d={d} section={s} /> : <Contact key={s.id} d={d} section={s} />;
             case "newsletter":
               return <Newsletter key={s.id} d={d} />;
             case "categories":

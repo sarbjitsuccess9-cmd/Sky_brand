@@ -75,6 +75,8 @@ const FALLBACK: Record<FontCategory, string> = {
 const BY_FAMILY = new Map(FONTS.map((f) => [f.family, f]));
 
 export const isKnownFont = (family: string | undefined | null): family is string => !!family && BY_FAMILY.has(family);
+/** Any plausible Google Fonts family name (staff can add fonts to sky_fonts without a code change). */
+export const isFontName = (family: unknown): family is string => typeof family === "string" && /^[A-Za-z0-9][A-Za-z0-9 ]{1,59}$/.test(family);
 
 /** CSS font-family value with a sensible fallback. */
 export function fontStack(family: string): string {
@@ -83,9 +85,15 @@ export function fontStack(family: string): string {
 }
 
 /** One Google Fonts stylesheet for just the families in use (no global font bloat). */
-export function googleFontsHref(families: (string | undefined | null)[]): string | null {
-  const uniq = [...new Set(families.filter(isKnownFont))];
+export function googleFontsHref(families: (string | undefined | null)[], regularOnly = false): string | null {
+  const uniq = [...new Set(families.filter(isFontName))];
   if (!uniq.length) return null;
-  const q = uniq.map((fam) => `family=${encodeURIComponent(fam).replace(/%20/g, "+")}:wght@${BY_FAMILY.get(fam)!.weights}`).join("&");
+  const q = uniq
+    .map((fam) => {
+      const name = encodeURIComponent(fam).replace(/%20/g, "+");
+      const w = BY_FAMILY.get(fam)?.weights; // unknown (DB-only) fonts load their regular weight
+      return regularOnly || !w ? `family=${name}` : `family=${name}:wght@${w}`;
+    })
+    .join("&");
   return `https://fonts.googleapis.com/css2?${q}&display=swap`;
 }

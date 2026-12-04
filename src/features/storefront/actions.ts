@@ -18,6 +18,12 @@ export async function changeDesignAction(slug: string, templateSlug: string): Pr
   settings.template = t.slug;
   delete settings.accent; // an accent picked for the old design rarely suits the new one
   await exec("UPDATE user_websites SET template_id = ?, settings = ?, updated_at = NOW() WHERE id = ?", [t.id, JSON.stringify(settings), w.id]);
+  // Tokens customised for the old design (colours, fonts, layouts) don't carry over to the new one.
+  try {
+    await exec("DELETE FROM sky_storefront_themes WHERE website_id = ?", [w.id]);
+  } catch {
+    /* sky_storefront_themes not migrated yet */
+  }
   return { ok: true, name: t.name };
 }
 

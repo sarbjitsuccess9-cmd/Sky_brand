@@ -1,0 +1,107 @@
+/* Storefront design tokens → CSS. The store root (.s-root) carries data-btn / data-density / data-ratio / data-case
+   from buildTheme() in theme.ts. Rules here are unlayered on purpose so they win over Tailwind utilities. */
+
+/* Heading case */
+.s-root[data-case="upper"] .s-h {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* Section rhythm (only content sections with an id; heroes keep their own height) */
+.s-root[data-density="compact"] main > section[id] {
+  padding-top: 2.75rem;
+  padding-bottom: 2.75rem;
+}
+.s-root[data-density="airy"] main > section[id] {
+  padding-top: 4.5rem;
+  padding-bottom: 4.5rem;
+}
+@media (min-width: 768px) {
+  .s-root[data-density="airy"] main > section[id] {
+    padding-top: 7rem;
+    padding-bottom: 7rem;
+  }
+}
+
+/* Primary buttons (.s-btn) */
+.s-root[data-btn="pill"] .s-btn {
+  border-radius: 9999px;
+}
+.s-root[data-btn="outline"] .s-btn {
+  background: transparent;
+  color: var(--s-ink);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.s-root[data-btn="outline"] .s-btn:hover {
+  background: var(--s-ink);
+  color: var(--s-bg);
+}
+.s-root[data-btn="underline"] .s-btn {
+  background: transparent;
+  color: var(--s-ink);
+  height: auto;
+  padding: 0.35rem 0;
+  border-radius: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 7px;
+}
+.s-root[data-btn="underline"] .s-btn:hover {
+  color: var(--s-accent);
+}
+.s-root[data-btn="brutal"] .s-btn {
+  border-radius: 0;
+  border: 2px solid var(--s-ink);
+  box-shadow: 4px 4px 0 var(--s-ink);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.s-root[data-btn="brutal"] .s-btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--s-ink);
+}
+.s-root[data-btn="brutal"] .s-card {
+  border: 2px solid var(--s-ink);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--s-ink);
+}
+
+/* Product image ratio */
+.s-root[data-ratio="square"] .s-img {
+  aspect-ratio: 1 / 1;
+}
+.s-root[data-ratio="portrait"] .s-img {
+  aspect-ratio: 4 / 5;
+}
+.s-root[data-ratio="landscape"] .s-img {
+  aspect-ratio: 4 / 3;
+}
+.s-root[data-ratio="tall"] .s-img {
+  aspect-ratio: 2 / 3;
+}
+/* Masonry keeps its alternating heights */
+.s-root .s-masonry .s-img.s-img {
+  aspect-ratio: revert-layer;
+}
+
+@keyframes s-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes s-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.s-spin {
+  animation: s-spin 14s linear infinite;
+}
+.s-marquee {
+  animation: s-marquee 28s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .s-spin,
+  .s-marquee {
+    animation: none;
+  }
+}

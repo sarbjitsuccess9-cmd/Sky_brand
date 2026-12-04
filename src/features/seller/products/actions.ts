@@ -35,6 +35,17 @@ const ProductSchema = z.object({
   delivery_free: z.enum(["0", "1"]).catch("0"),
 });
 
+// Where a B2B seller's product sells (sky_product_channels). Retail sellers' products are always retail.
+const ChannelSchema = z.discriminatedUnion("channel", [
+  z.object({ channel: z.literal("b2b"), moq: z.coerce.number({ message: "Set a minimum order quantity." }).int("MOQ must be a whole number.").min(1, "MOQ must be at least 1.").max(100000) }),
+  z.object({
+    channel: z.literal("mlm_special"),
+    mlm_kind: z.enum(["single", "combo", "kit", "service"]).catch("single"),
+    mlm_commission: z.coerce.number({ message: "Set the MLM commission." }).finite().positive("MLM specials must pay a commission above ₹0."),
+    mlm_direct_bonus: z.union([z.literal(""), z.coerce.number().finite().nonnegative()]).optional(),
+  }),
+]);
+
 async function ownsProduct(seller: Seller, id: number) {
   const col = ownerColumn(seller);
   return !!(await one(`SELECT id FROM product_list WHERE id = ? AND ${col} = ? AND delete_flag = 0`, [id, seller.id]));
@@ -52,6 +63,20 @@ export async function saveProductAction(_prev: ActionResult, fd: FormData): Prom
   const v = parsed.data;
   const mrp = v.reg_price === "" || v.reg_price === undefined ? v.price : v.reg_price;
   if (mrp < v.price) return fail("MRP can't be lower than the selling price.");
+  let chan: z.infer<typeof ChannelSchema> | null = null;
+  if (seller.role === "vendor") {
+    const c = ChannelSchema.safeParse({
+      channel: str(fd, "channel") === "mlm_special" ? "mlm_special" : "b2b",
+      moq: str(fd, "moq"),
+      mlm_kind: str(fd, "mlm_kind"),
+      mlm_commission: str(fd, "mlm_commission"),
+      mlm_direct_bonus: str(fd, "mlm_direct_bonus") ?? "",
+    });
+    if (!c.success) return fail(c.error.issues[0]?.message ?? "Check where this product sells.");
+    chan = c.data;
+    if (chan.channel === "mlm_special" && chan.mlm_commission >= v.price) return fail("The MLM commission must be lower than the selling price.");
+    if (chan.channel === "b2b" && v.stock > 0 && v.stock < chan.moq) return fail(`Stock (${v.stock}) is below your MOQ (${chan.moq}) — buyers couldn't order it.`);
+  }
   const cost = v.cost_price === "" || v.cost_price === undefined ? null : v.cost_price;
   const col = ownerColumn(seller);
 
@@ -111,6 +136,36 @@ export async function saveProductAction(_prev: ActionResult, fd: FormData): Prom
     return pid;
   });
 
+  if (chan) {
+    // MLM terms need staff approval (Admin → MLM) whenever they're new or changed; B2B listings go live straight away.
+    const prev = await one<{ channel: string; mlm_commission: string | null; mlm_direct_bonus: string | null; approved: number }>(
+      "SELECT channel, mlm_commission, mlm_direct_bonus, approved FROM sky_product_channels WHERE product_id = ?",
+      [productId],
+    );
+    const bonus = chan.channel === "mlm_special" && chan.mlm_direct_bonus !== "" && chan.mlm_direct_bonus !== undefined ? chan.mlm_direct_bonus : null;
+    const sameMlm =
+      chan.channel === "mlm_special" && prev?.channel === "mlm_special" && Number(prev.mlm_commission) === chan.mlm_commission && Number(prev.mlm_direct_bonus ?? 0) === Number(bonus ?? 0);
+    const approved = chan.channel === "b2b" ? 1 : sameMlm ? Number(prev!.approved) : 0;
+    await exec(
+      `INSERT INTO sky_product_channels (product_id, channel, moq, mlm_commission, mlm_direct_bonus, mlm_kind, listed_by_role, listed_by_id, approved)
+       VALUES (?, ?, ?, ?, ?, ?, 'vendor', ?, ?)
+       ON DUPLICATE KEY UPDATE channel = VALUES(channel), moq = VALUES(moq), mlm_commission = VALUES(mlm_commission), mlm_direct_bonus = VALUES(mlm_direct_bonus),
+         mlm_kind = VALUES(mlm_kind), listed_by_role = 'vendor', listed_by_id = VALUES(listed_by_id), approved = VALUES(approved)`,
+      [
+        productId,
+        chan.channel,
+        chan.channel === "b2b" ? chan.moq : null,
+        chan.channel === "mlm_special" ? chan.mlm_commission : null,
+        bonus,
+        chan.channel === "mlm_special" ? chan.mlm_kind : null,
+        seller.id,
+        approved,
+      ],
+    );
+    if (chan.channel === "mlm_special" && !approved) {
+      await notifySeller(seller, { kind: "info", title: `${v.name} sent for MLM approval`, body: "Sky Brand checks commission terms before MLM specials go live — usually within a day.", link: `/seller/products/${productId}` });
+    }
+  }
   if (v.stock < profile.low_stock_threshold) {
     await notifySeller(seller, { kind: "stock", title: `${v.name} is low on stock`, body: `${v.stock} left — restock to stay visible in search.`, link: "/seller/inventory" });
   }
