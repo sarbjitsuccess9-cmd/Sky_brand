@@ -60,7 +60,7 @@ export async function logEvent(appId: number, actor: "member" | "staff" | "syste
 export async function notifyMember(role: string, id: number, title: string, body?: string) {
   try {
     if (role === "entrepreneur") {
-      await exec("INSERT INTO eb_messages (user_id, sender, body) VALUES (?, 'team', ?)", [id, `Funding & loans: ${title}${body ? ` — ${body}` : ""}`.slice(0, 1900)]);
+      await exec("INSERT INTO eb_messages (user_id, sender, body) VALUES (?, 'team', ?)", [id, `${title}${body ? ` — ${body}` : ""}`.slice(0, 1900)]);
     } else if (role === "vendor" || role === "retailer") {
       await exec("INSERT INTO seller_notifications (seller_role, seller_id, kind, title, body, link) VALUES (?, ?, 'funding', ?, ?, ?)", [
         role,

@@ -1,5 +1,5 @@
 import "server-only";
-import { exec, one } from "@/lib/db";
+import { exec, one, query } from "@/lib/db";
 import { createGatewayOrder, verifyGatewayPayment, type GatewayOrder } from "./adapters";
 import { getDefaultGatewayCreds, getGatewayCreds } from "./queries";
 import type { GatewayId } from "./types";
@@ -51,4 +51,42 @@ export async function confirmStorePayment(i: { ownerId: number; gateway: Gateway
 export async function isStoreOrderPaid(ownerId: number, ref: string): Promise<boolean> {
   const r = await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_gateway_orders WHERE eb_vendor_id = ? AND ref = ? AND status = 'paid'", [ownerId, ref]);
   return Number(r?.n ?? 0) > 0;
+}
+
+/* ── Hooks used by the shared checkout (src/features/orders/actions.ts) ──
+   The site checkout's browser flow is Razorpay's checkout.js, so a store's own Razorpay account is used through it.
+   (Cashfree / Paytm need their own hosted flows: use startStorePayment() from a store-specific checkout.) */
+
+/** Owner (eb_vendor_list.id) whose own Razorpay account should take this cart's payment, or null → use Sky's. */
+export async function merchantRazorpayOwnerForItems(productIds: number[]): Promise<number | null> {
+  const ids = [...new Set(productIds.filter((n) => Number.isInteger(n) && n > 0))];
+  if (!ids.length) return null;
+  const rows = await query<{ eb_vendor_id: number | null }>(`SELECT DISTINCT eb_vendor_id FROM product_list WHERE id IN (${ids.map(() => "?").join(",")})`, ids);
+  if (rows.length !== 1 || !rows[0]!.eb_vendor_id) return null;
+  const c = await getDefaultGatewayCreds(rows[0]!.eb_vendor_id);
+  return c?.gateway === "razorpay" ? rows[0]!.eb_vendor_id : null;
+}
+
+/** True when at least one business has a usable Razorpay account (so the checkout may offer online payment). */
+export async function anyMerchantRazorpay(): Promise<boolean> {
+  const r = await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_merchant_gateways WHERE gateway = 'razorpay' AND status <> 'invalid'");
+  return Number(r?.n ?? 0) > 0;
+}
+
+/** Creates the Razorpay order on the merchant's account. Throws when it can't (caller falls back to COD). */
+export async function startMerchantRazorpay(ownerId: number, amount: number, code: string): Promise<{ id: string; amount: number; key: string }> {
+  const r = await startStorePayment({ ownerId, ref: code, amount });
+  if (!r.ok || r.gateway !== "razorpay") throw new Error(r.ok ? "Unexpected gateway" : r.error);
+  return { id: r.order.gatewayOrderId, amount: Math.round(amount * 100), key: r.order.publicKey };
+}
+
+/** Signature check for orders paid on a merchant's account. null = not a merchant order (use Sky's own check). */
+export async function verifyMerchantRazorpay(shopOrderId: number, rzpOrderId: string, paymentId: string, signature: string): Promise<boolean | null> {
+  const row = await one<{ code: string; source_user_id: string | null }>("SELECT code, source_user_id FROM order_list WHERE id = ? AND source = 'storefront'", [shopOrderId]);
+  const ownerId = Number(row?.source_user_id);
+  if (!row || !Number.isInteger(ownerId) || ownerId <= 0) return null;
+  const known = await one("SELECT id FROM sky_gateway_orders WHERE eb_vendor_id = ? AND gateway = 'razorpay' AND gateway_order_id = ?", [ownerId, rzpOrderId]);
+  if (!known) return null;
+  const r = await confirmStorePayment({ ownerId, gateway: "razorpay", orderId: rzpOrderId, payload: { razorpay_payment_id: paymentId, razorpay_signature: signature } });
+  return r.ok;
 }

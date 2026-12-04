@@ -3,6 +3,7 @@ import { ShieldCheck } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { getCustomer } from "@/features/accounts/customers";
 import { razorpayEnabled } from "@/features/orders/razorpay";
+import { anyMerchantRazorpay } from "@/features/gateways/storeCheckout";
 import { CheckoutForm } from "@/features/shop/components/CheckoutForm";
 
 export const metadata: Metadata = { title: "Checkout" };
@@ -28,7 +29,7 @@ export default async function CheckoutPage() {
         <p className="flex items-center gap-2 text-[13px] text-muted"><ShieldCheck className="size-4 text-ok" /> Encrypted checkout · your details stay private</p>
       </div>
       <div className="mt-6 sm:mt-8">
-        <CheckoutForm prefill={prefill} razorpay={razorpayEnabled()} signedIn={Boolean(c)} />
+        <CheckoutForm prefill={prefill} razorpay={razorpayEnabled() || (await anyMerchantRazorpay())} signedIn={Boolean(c)} />
       </div>
     </section>
   );

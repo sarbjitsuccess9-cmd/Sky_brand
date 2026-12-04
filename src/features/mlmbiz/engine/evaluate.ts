@@ -159,7 +159,6 @@ function binary(c: Ctx, comp: Component, p: P, a: TNode) {
       s[big] = r2(s[big] - hi);
       s.opened = true;
       s.matched += lo;
-      return;
     }
   }
   let matched = Math.min(s.L, s.R);

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Flame, Headphones, Package, Rocket, Search, Store, Truck } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { listCategories } from "@/features/catalog/queries";
+import { getAppConfig } from "@/features/appConfig/queries";
+import { AnnouncementBar } from "@/features/appConfig/components/AnnouncementBar";
 import { Logo } from "./Logo";
 import { AccountMenu, CartIcons, MegaMenu, MobileMenu, MobileSearch, ScopeLoaderHost, ScopeToggle } from "./HeaderClient";
 
@@ -17,10 +19,11 @@ const NAV = [
 ];
 
 export async function SiteHeader() {
-  const [session, categories] = await Promise.all([getSession(), listCategories()]);
+  const [session, categories, config] = await Promise.all([getSession(), listCategories(), getAppConfig()]);
   return (
     <header className="sticky top-0 z-40 pt-safe">
       <ScopeLoaderHost />
+      <AnnouncementBar a={config.announcement} />
       {/* Utility strip */}
       <div className="hidden bg-night text-white/75 md:block">
         <div className="wrap flex h-9 items-center justify-between text-[12px]">
@@ -31,7 +34,7 @@ export async function SiteHeader() {
           <nav className="flex items-center gap-5">
             <Link href="/track" className="flex items-center gap-1.5 hover:text-white"><Package className="size-3.5" /> Track order</Link>
             <Link href="/signup?as=retailer" className="flex items-center gap-1.5 hover:text-white"><Store className="size-3.5" /> Become a seller</Link>
-            <Link href="/support" className="flex items-center gap-1.5 hover:text-white"><Headphones className="size-3.5" /> 24/7 help</Link>
+            <Link href="/support" className="flex items-center gap-1.5 hover:text-white"><Headphones className="size-3.5" /> {config.support.phone ? config.support.phone : "24/7 help"}</Link>
             <span className="text-white/40">|</span>
             <span>₹ INR · English</span>
           </nav>

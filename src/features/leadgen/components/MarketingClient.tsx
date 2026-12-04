@@ -150,7 +150,7 @@ export function AdAccountCard({ skin: s, def, account, history, phone }: { skin:
 
       {linked ? (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-3 text-[13px] sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 text-[13px]">
             {[
               ["Impressions", num(impressions)],
               ["Clicks", `${num(clicks)}${impressions ? ` · ${((clicks / impressions) * 100).toFixed(1)}%` : ""}`],

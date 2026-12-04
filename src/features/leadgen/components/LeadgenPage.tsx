@@ -175,7 +175,7 @@ async function AdsTab({ m, s, phone }: { m: Member; s: Skin; phone: string }) {
       <p className={cn("max-w-3xl text-[14px]", S.muted)}>
         Already advertising? Your whole history is <b>free</b> to track here. No profile yet? Our agents create one for <b>₹150 + GST per platform</b>. Impressions, clicks, spend and sales from Amazon Ads, Meta and YouTube sit side by side.
       </p>
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {AD_PLATFORMS.map((p) => {
           const a = accounts.find((x) => x.platform === p.slug) ?? null;
           return <AdAccountCard key={p.slug} skin={s} def={p} account={a} history={a ? (history[a.id] ?? []) : []} phone={phone} />;

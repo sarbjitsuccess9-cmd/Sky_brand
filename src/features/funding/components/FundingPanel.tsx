@@ -41,8 +41,8 @@ export function FundingPanel({ view, theme }: { view: FundingView; theme: Theme 
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white/80">
               <Landmark className="size-3.5" /> Funding &amp; loans
             </p>
-            <h1 className="mt-1.5 font-display text-[26px] font-extrabold leading-tight tracking-tight sm:text-[32px]">Grow faster with money that fits your business</h1>
-            <p className="mt-2 text-[14px] text-white/85">Apply in about 5 minutes. A Sky agent calls you, checks eligibility and brings the right lender to you.</p>
+            <h1 style={{ color: "#fff" }} className="mt-1.5 font-display text-[26px] font-extrabold leading-tight tracking-tight sm:text-[32px]">Grow faster with money that fits your business</h1>
+            <p style={{ color: "rgba(255,255,255,.88)" }} className="mt-2 text-[14px]">Apply in about 5 minutes. A Sky agent calls you, checks eligibility and brings the right lender to you.</p>
           </div>
           {view.canApply && !showWizard && (
             <button type="button" onClick={() => setApplying({})} className={cn(btnBase, "h-12 bg-white px-6 text-[#1463ff] hover:bg-white/90")}>
@@ -255,7 +255,7 @@ function StatusView({ app, view, theme }: { app: AppView; view: FundingView; the
           })}
         </ol>
 
-        {!finished && (
+        {!finished && app.status !== "approved" && (
           <p className={cn("mt-5 rounded-xl p-3.5 text-[13.5px]", t.soft, t.text)}>
             {app.status === "submitted" || app.status === "agent_call" ? (
               <>

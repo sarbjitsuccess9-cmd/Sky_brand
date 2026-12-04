@@ -114,7 +114,7 @@ export async function submitApplicationAction(_prev: FundingActionResult, fd: Fo
       return id;
     });
     await logEvent(appId, "member", m.name, "submitted", `Applied for ₹${d.amount.toLocaleString("en-IN")} over ${d.tenure} months`);
-    await notifyMember(m.role, m.id, "Loan application received", `Reference ${ref}. A Sky agent will call you soon.`);
+    await notifyMember(m.role, m.id, "Funding: loan application received", `Reference ${ref}. A Sky agent will call you soon.`);
   } catch (e) {
     if ((e as { code?: string }).code === "ER_DUP_ENTRY") return fail("You already have an application in progress.");
     console.error("[funding] submit", e);

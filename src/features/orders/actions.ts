@@ -10,6 +10,7 @@ import { field } from "@/lib/utils";
 import { saveUpload, UploadError } from "@/lib/storage";
 import { priceCart, sanitizeCart, sanitizeDest, type PricedCart } from "./pricing";
 import { createRazorpayOrder, razorpayEnabled, verifyRazorpaySignature } from "./razorpay";
+import { merchantRazorpayOwnerForItems, startMerchantRazorpay, verifyMerchantRazorpay } from "@/features/gateways/storeCheckout";
 import { getOrderByCode, getOrderItems, getStatusLog, listOrderReturns, returnEligibility, type OrderItemRow, type OrderReturnRow, type OrderRow, type StatusLogRow } from "./queries";
 
 /* ── Cart ─────────────────────────────────────────────────────────────────────────────── */
@@ -71,7 +72,9 @@ export async function placeOrderAction(_prev: PlaceOrderState, fd: FormData): Pr
   }
   const a = parsed.data;
   const recipient = rec?.success ? { name: rec.data.r_name, phone: rec.data.r_phone } : { name: a.name, phone: a.phone };
-  if (a.payment === "razorpay" && !razorpayEnabled()) return { error: "Online payment isn't available right now. Choose Cash on Delivery.", fields: raw };
+  // A store that connected its own Razorpay takes the payment directly (src/features/gateways).
+  const merchantOwner = a.payment === "razorpay" ? await merchantRazorpayOwnerForItems(items.map((i) => i.id)) : null;
+  if (a.payment === "razorpay" && !razorpayEnabled() && !merchantOwner) return { error: "Online payment isn't available right now. Choose Cash on Delivery.", fields: raw };
 
   const session = await getSession();
   const clientId = session?.role === "customer" ? session.uid : null;
@@ -175,9 +178,9 @@ export async function placeOrderAction(_prev: PlaceOrderState, fd: FormData): Pr
 
   if (a.payment === "razorpay") {
     try {
-      const rp = await createRazorpayOrder(created.total, created.code);
+      const rp = merchantOwner ? await startMerchantRazorpay(merchantOwner, created.total, created.code) : { ...(await createRazorpayOrder(created.total, created.code)), key: env.razorpay.keyId };
       await exec("UPDATE order_list SET razorpay_order_id = ? WHERE id = ?", [rp.id, created.id]);
-      return { razorpay: { key: env.razorpay.keyId, orderId: rp.id, amount: rp.amount, code: created.code, name: a.name, email: a.email, phone: a.phone } };
+      return { razorpay: { key: rp.key, orderId: rp.id, amount: rp.amount, code: created.code, name: a.name, email: a.email, phone: a.phone } };
     } catch (err) {
       console.error("razorpay create", err);
       await exec("UPDATE order_list SET payment_method = 'cod', notes = CONCAT(COALESCE(notes,''), ' · Online payment unavailable, switched to COD') WHERE id = ?", [created.id]);
@@ -195,7 +198,8 @@ export async function verifyRazorpayAction(input: { code: string; orderId: strin
     [input.code],
   );
   if (!order || order.razorpay_order_id !== input.orderId) return { ok: false, error: "We couldn't match this payment to your order." };
-  if (!verifyRazorpaySignature(input.orderId, input.paymentId, input.signature)) return { ok: false, error: "Payment signature check failed." };
+  const merchantOk = await verifyMerchantRazorpay(order.id, input.orderId, input.paymentId, input.signature);
+  if (!(merchantOk ?? verifyRazorpaySignature(input.orderId, input.paymentId, input.signature))) return { ok: false, error: "Payment signature check failed." };
   await exec(
     "UPDATE order_list SET payment_status = 'paid', razorpay_payment_id = ?, razorpay_signature = ?, transaction_id = ?, status = IF(status = 0, 1, status) WHERE id = ?",
     [input.paymentId, input.signature, input.paymentId, order.id],

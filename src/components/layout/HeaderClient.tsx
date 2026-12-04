@@ -8,7 +8,13 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   CalendarClock,
   ChevronDown,
+  Flame,
   GraduationCap,
+  MessageCircle,
+  Phone,
+  Rocket,
+  Tag,
+  Users,
   Grid3X3,
   Heart,
   Home,
@@ -430,21 +436,32 @@ export function MobileMenu({ categories, session }: { categories: Category[]; se
 }
 
 /* ── Bottom tab bar — makes the site feel like the native app on phones ───────────────── */
-export function MobileTabBar() {
+const TAB_ICON: Record<string, typeof Home> = { Home, Grid3X3, Sparkles, ShoppingBag, User, Heart, Search, Store, Package, Rocket, GraduationCap, MessageCircle, Phone, Users, Tag, Flame };
+const DEFAULT_TABS = [
+  { href: "/", label: "Home", icon: "Home" },
+  { href: "/shop", label: "Shop", icon: "Grid3X3" },
+  { href: "/you", label: "YOU", icon: "Sparkles", center: true },
+  { href: "/cart", label: "Cart", icon: "ShoppingBag" },
+  { href: "/account", label: "Account", icon: "User" },
+];
+function tabOn(href: string, p: string) {
+  const h = href.split("?")[0]!;
+  if (h === "/") return p === "/";
+  if (h === "/you") return isYouPath(p);
+  if (h === "/cart") return p.startsWith("/cart") || p.startsWith("/checkout");
+  if (h === "/account") return p.startsWith("/account") || p.startsWith("/login");
+  return p === h || p.startsWith(`${h}/`);
+}
+
+export function MobileTabBar({ items }: { items?: { href: string; label: string; icon: string; center?: boolean }[] }) {
   const pathname = usePathname();
   const { count, ready } = useCart();
-  const tabs = [
-    { href: "/", label: "Home", icon: Home, match: (p: string) => p === "/" },
-    { href: "/shop", label: "Shop", icon: Grid3X3, match: (p: string) => p.startsWith("/shop") },
-    { href: "/you", label: "YOU", icon: Sparkles, match: (p: string) => isYouPath(p), center: true },
-    { href: "/cart", label: "Cart", icon: ShoppingBag, match: (p: string) => p.startsWith("/cart") || p.startsWith("/checkout") },
-    { href: "/account", label: "Account", icon: User, match: (p: string) => p.startsWith("/account") || p.startsWith("/login") },
-  ];
+  // Items come from Admin → App settings ("tabbar"); the default is the classic five.
+  const tabs = (items && items.length >= 3 ? items : DEFAULT_TABS).map((t) => ({ ...t, Icon: TAB_ICON[t.icon] ?? Home, on: tabOn(t.href, pathname) }));
   return (
     <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white/90 pb-safe backdrop-blur-xl lg:hidden" aria-label="App navigation">
-      <div className="mx-auto grid max-w-md grid-cols-5">
-        {tabs.map(({ href, label, icon: Icon, match, center }) => {
-          const on = match(pathname);
+      <div className="mx-auto grid max-w-md" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+        {tabs.map(({ href, label, Icon, on, center }) => {
           return (
             <Link key={href} href={href} className="relative flex flex-col items-center gap-0.5 pb-2 pt-2 text-[10px] font-semibold">
               {center ? (
