@@ -19,6 +19,12 @@ export function describeComponent(c: Component, plan: Plan): string {
   const p = resolved(c);
   switch (c.type) {
     case "binary": {
+      if (p.mode === "cycle") {
+        const [a = 1, b = 2] = String(p.cycleRatio).split(":").map(Number);
+        const ids = a + b;
+        const pay = num(p.fixed) > 0 ? `${inr(num(p.fixed))} per cycle` : `${num(p.pct)}% of the cycle's volume`;
+        return `Binary cycles: every ${ids} IDs of ${num(p.pairUnit).toLocaleString("en-IN")} PV (${a}:${b}${a !== b ? " or " + b + ":" + a : ""} on the two legs, either leg may be the bigger) make one cycle and pay ${pay}. Every later cycle pays again; leftovers ${p.carry === "none" ? "are flushed at the cycle close" : "carry forward"}.${capText(p)}`;
+      }
       const pay = p.mode === "fixed" ? `${inr(num(p.fixed))} for every ${num(p.pairUnit)} PV pair` : `${num(p.pct)}% of the matched volume`;
       const open = p.opening !== "1:1" ? ` The first pair needs ${p.opening}.` : "";
       const q = num(p.reqLeft) || num(p.reqRight) ? ` Needs ${num(p.reqLeft)} direct on the left and ${num(p.reqRight)} on the right.` : "";
@@ -38,6 +44,9 @@ export function describeComponent(c: Component, plan: Plan): string {
     case "board": return `Board: every ${num(p.boardSize)} joiners fill a board and its owner earns ${inr(num(p.ownerPayout))}${num(p.ownerPct) ? ` + ${num(p.ownerPct)}% of the volume` : ""}.`;
     case "pool": return `Global pool: ${num(p.pct)}% of the company's volume is shared each cycle by rank ${num(p.minRank)} and above, by shares.`;
     case "rank_cap": return `Rank cap: daily income is limited by rank (${plan.ranks.map((r) => `${r.name} ${r.capDaily ? inr(r.capDaily) : "no cap"}`).join(", ") || "set on ranks"}).`;
+    case "spill": return `Spill income: when someone recruited by another member is placed under you, you earn ${p.mode === "percent" ? `${num(p.pct)}% of their volume` : `${inr(num(p.fixed))} per spill ID`}${num(p.depth) >= 99 ? "" : ` (${num(p.depth)} level${num(p.depth) > 1 ? "s" : ""} up)`}. It starts once ${num(p.startLeft)} left and ${num(p.startRight)} right member${num(p.startLeft) + num(p.startRight) > 2 ? "s have" : " has"} joined; every spill ID after that pays.${capText(p)}`;
+    case "retail": return `Retail margin: the seller earns ${num(p.pct)}% on product purchases by the customers and members they brought${p.includeRenewals ? ", including subscription renewals" : ""}.${capText(p)}`;
+    case "slab": return `Turnover slabs: ${lst(p.thresholds).map((t, i) => `${t.toLocaleString("en-IN")} PV → ${num(lst(p.pcts)[i])}%`).join(", ")} of ${p.basis === "personal" ? "personal" : "group"} turnover, paid at each cycle close.${capText(p)}`;
     case "extra": return `${String(p.name)}: ${p.mode === "fixed" ? inr(num(p.value)) : `${num(p.value)}%`} to the ${p.to === "buyer" ? "member who ordered" : p.to === "parent" ? "placement parent" : "sponsor"} when ${p.trigger === "first_order" ? "a new member orders for the first time" : p.trigger === "repurchase" ? "a repeat order comes in" : p.trigger === "milestone" ? `a member's volume reaches ${num(p.milestonePV)} PV` : "any order comes in"}.${num(p.minOrderPV) ? ` Orders of ${num(p.minOrderPV)} PV or more.` : ""}${capText(p)}`;
   }
 }
@@ -46,6 +55,10 @@ export function describePlan(plan: Plan): string {
   if (!plan.components.length) return "Nothing chosen yet. Pick a structure and we will describe it here in plain words.";
   const parts = plan.components.map((c) => describeComponent(c, plan));
   const r = plan.rules;
+  if (plan.ranks.some((k) => num(k.minCycles) || num(k.rewardCash) || num(k.boostPct) || num(k.capLift)))
+    parts.push(`Ranks: ${plan.ranks.map((k) => `${k.name}${num(k.minCycles) ? ` at ${num(k.minCycles)} matched cycles` : ""}${num(k.rewardCash) ? ` (${inr(num(k.rewardCash))} reward)` : ""}${num(k.boostPct) ? ` (+${num(k.boostPct)}% on all bonuses)` : ""}`).join(", ")}.`);
+  if (num(r.minJoinAmount) > 0) parts.push(`A member joins the plan with a first purchase of at least ${inr(num(r.minJoinAmount))}.`);
+  if (r.payout && (r.payout.adminChargePct || r.payout.tdsPct)) parts.push(`${[r.payout.adminChargePct && `${r.payout.adminChargePct}% admin charge`, r.payout.tdsPct && `${r.payout.tdsPct}% TDS`].filter(Boolean).join(" and ")} is deducted from payouts${r.payout.minWithdrawal ? `; minimum withdrawal ${inr(r.payout.minWithdrawal)}` : ""}.`);
   parts.push(`A member is active with ${inr(r.activePV)} of personal PV per ${r.cycle === "daily" ? "day" : r.cycle === "weekly" ? "week" : "month"}. ${r.spillEligible ? "Members placed under you by others' recruiting also earn you income." : "You earn only from members you recruited yourself."}`);
   return parts.join(" ");
 }
@@ -55,6 +68,8 @@ export function exampleFor(c: Component, plan: Plan): string {
   const p = resolved(c);
   const solo: Plan = { ...plan, components: [{ ...c, params: { ...p, reqLeft: 0, reqRight: 0, reqEach: 0, minPV: 0 } }, ...plan.components.filter((x) => x.type === "rank_cap")] };
   if (c.type === "rank_cap") return "";
+  if (c.type === "spill") return `Dev (recruited by Bhavna) is placed under Bhavna. Asha, higher up, already has 1 left and 1 right member — she earns ${p.mode === "percent" ? `${num(p.pct)}% of Dev's volume` : inr(num(p.fixed))} spill income.`;
+  if (c.type === "slab") { const th = lst(p.thresholds); const pc = lst(p.pcts); return `A member whose group does ${th[th.length - 1]?.toLocaleString("en-IN")} PV in the cycle earns ${num(pc[pc.length - 1])}% = ${inr(((th[th.length - 1] ?? 0) * num(pc[pc.length - 1])) / 100)}.`; }
   if (c.type === "pool") {
     const pool = (100000 * num(p.pct)) / 100;
     return `If the company does ${inr(100000)} PV in a cycle, ${inr(pool)} goes into the pool and is split by rank shares.`;
@@ -62,7 +77,12 @@ export function exampleFor(c: Component, plan: Plan): string {
   if (c.type === "binary" || c.type === "trinary") {
     const mk = (id: number, parent: number | null, side: "L" | "M" | "R" | null, pv: number): SimNode => ({ id, parentId: parent, sponsorId: parent, side, seq: id, pv, name: `M${id}` });
     const three = c.type === "trinary";
-    const nodes = [mk(1, null, null, 0), mk(2, 1, "L", three ? 2000 : 2000), mk(3, 1, "R", 1400), ...(three ? [mk(4, 1, "M", 1700)] : [])];
+    const cyc = c.type === "binary" && p.mode === "cycle";
+    const [ra = 1, rb = 2] = String(p.cycleRatio ?? "1:2").split(":").map(Number);
+    const unit = num(p.pairUnit) || 1;
+    const vl = cyc ? (Math.max(ra, rb) + 1) * unit : 2000;
+    const vr = cyc ? Math.min(ra, rb) * unit : 1400;
+    const nodes = [mk(1, null, null, 0), mk(2, 1, "L", vl), mk(3, 1, "R", vr), ...(three ? [mk(4, 1, "M", 1700)] : [])];
     const sp: Plan = { ...solo, rules: { ...plan.rules, activePV: 0 } };
     const tree = buildTree(sp, nodes);
     const state: State = {};
@@ -70,7 +90,7 @@ export function exampleFor(c: Component, plan: Plan): string {
     for (const n of nodes.slice(1)) paid += evaluateEvent(sp, tree, state, { id: `x${n.id}`, memberId: n.id, pv: n.pv, first: true }).reduce((t, x) => t + x.amount, 0);
     const s = state[1] ?? newMState();
     const carry = [s.L && `left ${s.L.toLocaleString("en-IN")}`, s.M && `middle ${s.M.toLocaleString("en-IN")}`, s.R && `right ${s.R.toLocaleString("en-IN")}`].filter(Boolean).join(", ");
-    const vols = three ? "Left 2,000, middle 1,700, right 1,400 PV" : "Left 2,000 PV, right 1,400 PV";
+    const vols = three ? "Left 2,000, middle 1,700, right 1,400 PV" : `Left ${vl.toLocaleString("en-IN")} PV, right ${vr.toLocaleString("en-IN")} PV`;
     return `${vols} → pays ${inr(paid)}${carry ? `, carries ${carry} PV` : ", carries nothing"}.`;
   }
   // chain scenario: a buyer at the bottom of a line of active uplines, every upline ranked by distance

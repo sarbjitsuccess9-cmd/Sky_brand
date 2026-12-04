@@ -55,11 +55,18 @@ export async function saveDraftAction(raw: unknown): Promise<ActionResult> {
   if (d.capacity) add("member_capacity", d.capacity);
   if (d.features) add("features", d.features.join(","));
   if (d.templateSlug !== undefined) add("template_slug", d.templateSlug);
+  if (d.intake) {
+    add("intake_json", JSON.stringify(d.intake));
+    if (!d.capacity) add("member_capacity", Math.max(10, d.intake.expectedMembers));
+    add("min_withdraw", d.intake.payoutRules.minWithdrawal);
+  }
   if (d.plan) {
     const errs = validatePlan(d.plan);
     if (errs.length && d.step && d.step >= 3) return fail(errs[0]!);
     add("plan_json", JSON.stringify(d.plan));
+    if (d.plan.rules.payout && !d.intake) add("min_withdraw", d.plan.rules.payout.minWithdrawal);
   }
+  if (d.plan?.offers) await syncOffers(program.id, d.plan.offers);
   if (d.plan || d.capacity || d.features) {
     // Any change invalidates a quote that was already made.
     await exec("UPDATE mlmbiz_bills SET status = 'cancelled' WHERE program_id = ? AND status = 'quote'", [program.id]);
@@ -68,6 +75,19 @@ export async function saveDraftAction(raw: unknown): Promise<ActionResult> {
   if (sets.length) await exec(`UPDATE mlmbiz_programs SET ${sets.join(", ")} WHERE id = ?`, [...vals, program.id]);
   done();
   return ok("Saved");
+}
+
+/** mlmbiz_offers mirrors plan_json.offers (members buy from this table; payouts_json = the per-offer overrides). */
+async function syncOffers(programId: number, offers: NonNullable<ReturnType<typeof parsePlan>>["offers"]) {
+  await exec("UPDATE mlmbiz_offers SET is_active = 0 WHERE program_id = ?", [programId]);
+  let i = 0;
+  for (const o of offers ?? []) {
+    await exec(
+      `INSERT INTO mlmbiz_offers (program_id, code, kind, name, price, pv, cycle, min_amount, payouts_json, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE kind = VALUES(kind), name = VALUES(name), price = VALUES(price), pv = VALUES(pv), cycle = VALUES(cycle), min_amount = VALUES(min_amount), payouts_json = VALUES(payouts_json), sort_order = VALUES(sort_order), is_active = 1`,
+      [programId, o.id, o.kind, o.name, o.price, o.pv, o.cycle ?? null, o.minAmount ?? null, JSON.stringify(o.payouts ?? {}), (i += 10)],
+    );
+  }
 }
 
 export async function saveProductsAction(ids: number[]): Promise<ActionResult> {

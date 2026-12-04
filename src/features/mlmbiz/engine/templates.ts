@@ -1,6 +1,6 @@
 // Ready-made plans (the gallery). Source of truth for db/seeds/079_mlm_plan_templates.sql (generated from this file).
 import { defaultParams } from "./params";
-import type { Component, ComponentType, ParamValue, Plan, Rank, Rules } from "./types";
+import type { Component, ComponentType, Offer, ParamValue, Plan, Rank, Rules } from "./types";
 
 export type Template = { slug: string; name: string; family: "binary" | "unilevel" | "matrix" | "rank" | "hybrid" | "other"; goal: "recruit" | "retail" | "both"; summary: string; plan: Plan };
 
@@ -18,9 +18,13 @@ export const newId = (type: string) => `${type}-${(++seq).toString(36)}${Math.ra
 /** A component with defaults + overrides. */
 export const comp = (type: ComponentType, params: Record<string, ParamValue> = {}, id?: string): Component => ({ id: id ?? newId(type), type, params: { ...defaultParams(type), ...params } });
 
-const T = (slug: string, name: string, family: Template["family"], goal: Template["goal"], summary: string, components: Component[], opts: { ranks?: Rank[]; rules?: Partial<Rules> } = {}): Template => ({
-  slug, name, family, goal, summary, plan: { components, ranks: opts.ranks ?? [], rules: { ...DEFAULT_RULES, ...opts.rules } },
+const T = (slug: string, name: string, family: Template["family"], goal: Template["goal"], summary: string, components: Component[], opts: { ranks?: Rank[]; rules?: Partial<Rules>; offers?: Offer[] } = {}): Template => ({
+  slug, name, family, goal, summary, plan: { components, ranks: opts.ranks ?? [], rules: { ...DEFAULT_RULES, ...opts.rules }, ...(opts.offers ? { offers: opts.offers } : {}) },
 });
+
+const R = (name: string, o: Partial<Rank>): Rank => ({ name, minGroupPV: 0, minDirects: 0, minPersonalPV: 0, pct: 0, poolShares: 0, capDaily: 0, ...o });
+export const CYCLE_RANKS: Rank[] = [R("Silver", { minCycles: 3, poolShares: 1 }), R("Gold", { minCycles: 6, poolShares: 2 }), R("Diamond", { minCycles: 12, poolShares: 4 })];
+const pack = (id: string, name: string, price: number, pv: number, payouts: Offer["payouts"] = {}): Offer => ({ id, kind: "joining_pack", name, price, pv, payouts });
 
 export const TEMPLATES: Template[] = [
   T("classic-binary", "Classic 1:1 binary", "binary", "recruit", "Two legs. Every matched pair of volume pays 10%; what is left over waits on the stronger side.", [comp("binary", { pct: 10, reqLeft: 1, reqRight: 1, pairUnit: 100 }, "binary")]),
@@ -49,6 +53,31 @@ export const TEMPLATES: Template[] = [
   T("board", "Board / revolving", "other", "recruit", "Every 7 joiners fill a board. The member who started the board earns ₹2,000 and starts a new one.", [comp("board", { boardSize: 7, ownerPayout: 2000 }, "board")]),
   T("affiliate-hybrid", "Affiliate hybrid", "hybrid", "retail", "A 15% direct commission plus a 5% and 2% override on two levels. Light, fast, no leg-balancing.", [comp("direct", { pct: 15 }, "direct"), comp("unilevel", { levels: 2, pcts: [5, 2] }, "unilevel")]),
   T("fast-start", "Fast-start direct + 3 levels", "hybrid", "both", "20% on a recruit's first order in their first 30 days (10% after), then three levels of repeat income.", [comp("direct", { pct: 10, fastDays: 30, fastPct: 20 }, "direct"), comp("unilevel", { levels: 3, pcts: [5, 3, 2] }, "unilevel")]),
+
+  T("cycle-binary-spill-ranks", "Cycle binary + spill + ranks", "binary", "recruit", "Every ID is ₹2,500 PV. Each cycle of 3 IDs (1:2 or 2:1, either leg bigger) pays ₹500, every spill ID pays ₹100 once 1 left + 1 right have joined, unmatched IDs carry, and ₹80,000 a week is the cap. Silver at 3 cycles, Gold at 6, Diamond at 12.", [
+    comp("binary", { mode: "cycle", cycleRatio: "1:2", pairUnit: 2500, fixed: 500, reqLeft: 0, reqRight: 0, carry: "forever" }, "binary"),
+    comp("spill", { mode: "fixed", fixed: 100, startLeft: 1, startRight: 1, depth: 99 }, "spill"),
+  ], { ranks: CYCLE_RANKS, rules: { activePV: 0, cycle: "weekly", repurchaseCounts: false, capWeeklyAll: 80000 }, offers: [pack("pack-2500", "ID — ₹2,500", 2500, 2500)] }),
+  T("packs-own-payouts", "Tiered packs with their own payouts", "binary", "recruit", "Pack A (₹2,500 PV) pays ₹500 a cycle and ₹100 per spill ID; Pack B (₹5,000 PV) pays ₹1,100 a cycle and ₹250 per spill ID. Each pack carries its own numbers.", [
+    comp("binary", { mode: "cycle", cycleRatio: "1:2", pairUnit: 2500, fixed: 500, carry: "forever", reqLeft: 0, reqRight: 0 }, "binary"),
+    comp("spill", { fixed: 100, startLeft: 1, startRight: 1 }, "spill"),
+  ], { ranks: CYCLE_RANKS, rules: { activePV: 0, cycle: "weekly", repurchaseCounts: false }, offers: [pack("pack-a", "Pack A", 2500, 2500, { pairPayout: 500, spillPayout: 100 }), pack("pack-b", "Pack B", 5000, 5000, { pairPayout: 1100, spillPayout: 250 })] }),
+  T("subscription-unilevel", "Subscription + unilevel", "unilevel", "retail", "Members subscribe at ₹999 a month. Every renewal pays 8% / 4% / 3% / 2% / 1% up five levels, and the sponsor earns ₹100 for each new subscriber. Autoship keeps members earning.", [
+    comp("direct", { pct: 0, fixed: 100, firstOnly: true }, "direct"),
+    comp("unilevel", { levels: 5, pcts: [8, 4, 3, 2, 1], requireActive: true }, "unilevel"),
+  ], { rules: { activePV: 999, requireAutoship: true, minJoinAmount: 999 }, offers: [{ id: "sub-monthly", kind: "subscription", name: "Monthly plan", price: 999, pv: 999, cycle: "monthly", payouts: {} }] }),
+  T("joining-matrix", "Joining pack + forced matrix", "matrix", "recruit", "A ₹1,500 joining pack. Spillover fills a 3×5 matrix, 6% / 3% / 2% / 1% / 1% per level, and a full matrix pays ₹1,000.", [
+    comp("matrix", { width: 3, depth: 5, pcts: [6, 3, 2, 1, 1], cycleBonus: 1000, requireActive: false }, "matrix"),
+  ], { rules: { activePV: 0, minJoinAmount: 1500 }, offers: [pack("join-1500", "Joining pack", 1500, 1500)] }),
+  T("binary-subscription", "Binary + subscription repurchase", "hybrid", "both", "Join with a ₹3,000 pack, stay with a ₹500 monthly subscription. Binary pays 10% on matched volume; renewals feed the legs and pay 5% / 3% / 2% down three levels.", [
+    comp("binary", { mode: "percent", pct: 10, reqLeft: 1, reqRight: 1, pairUnit: 500 }, "binary"),
+    comp("repurchase", { levels: 3, pcts: [5, 3, 2] }, "repurchase"),
+  ], { rules: { activePV: 500, repurchaseCounts: true, requireAutoship: false }, offers: [pack("pack-3000", "Joining pack", 3000, 3000), { id: "sub-500", kind: "subscription", name: "Monthly refill", price: 500, pv: 500, cycle: "monthly", payouts: {} }] }),
+  T("free-join-products", "Free join, product-sales plan", "unilevel", "retail", "Joining is free. Sellers earn a 20% margin on what their customers buy, 5% / 3% / 2% on three levels of team purchases, and a turnover slab bonus at the month's close.", [
+    comp("retail", { pct: 20 }, "retail"),
+    comp("unilevel", { levels: 3, pcts: [5, 3, 2], requireActive: true }, "unilevel"),
+    comp("slab", { tiers: 3, thresholds: [20000, 100000, 500000], pcts: [1, 2, 3], basis: "group" }, "slab"),
+  ], { rules: { activePV: 500, minJoinAmount: 0 }, offers: [{ id: "free", kind: "free_join", name: "Free membership", price: 0, pv: 0, payouts: {} }, { id: "starter-kit", kind: "product", name: "Starter product kit", price: 1999, pv: 1999, payouts: {} }] }),
 ];
 
 export const templateBySlug = (slug: string | null | undefined) => TEMPLATES.find((t) => t.slug === slug);

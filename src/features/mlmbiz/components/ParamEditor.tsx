@@ -112,6 +112,11 @@ export function RankEditor({ ranks, onChange, show }: { ranks: Rank[]; onChange:
             <Lbl t="Personal PV needed"><Num value={r.minPersonalPV} min={0} step={100} onChange={(n) => upd(i, { minPersonalPV: n })} /></Lbl>
             {show.pct && <Lbl t="Rank % (stair-step)"><Num value={r.pct} min={0} max={60} step={0.5} suffix="%" onChange={(n) => upd(i, { pct: n })} /></Lbl>}
             {show.pool && <Lbl t="Pool shares"><Num value={r.poolShares} min={0} onChange={(n) => upd(i, { poolShares: n })} /></Lbl>}
+            <Lbl t="Matched cycles needed"><Num value={r.minCycles ?? 0} min={0} onChange={(n) => upd(i, { minCycles: n })} /></Lbl>
+            <Lbl t="Directs needed on each leg"><Num value={r.minLegDirects ?? 0} min={0} onChange={(n) => upd(i, { minLegDirects: n })} /></Lbl>
+            <Lbl t="One-time cash reward (₹)"><Num value={r.rewardCash ?? 0} min={0} step={500} onChange={(n) => upd(i, { rewardCash: n })} /></Lbl>
+            <Lbl t="% boost on every bonus"><Num value={r.boostPct ?? 0} min={0} max={100} suffix="%" onChange={(n) => upd(i, { boostPct: n })} /></Lbl>
+            <Lbl t="Caps raised by (₹)"><Num value={r.capLift ?? 0} min={0} step={500} onChange={(n) => upd(i, { capLift: n })} /></Lbl>
             {show.cap && <Lbl t="Daily income cap (₹, 0 = none)"><Num value={r.capDaily} min={0} step={500} onChange={(n) => upd(i, { capDaily: n })} /></Lbl>}
           </div>
         </div>

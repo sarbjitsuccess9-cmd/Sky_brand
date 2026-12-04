@@ -7,7 +7,7 @@ import { exec, one, query } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { toNumber } from "@/lib/format";
 import { createMember, placeMember, post, processOrder } from "../engine/persist";
-import { getProgramBySlug, listProgramProducts, planOf } from "../queries";
+import { getProgramBySlug, listOffers, listProgramProducts, planOf } from "../queries";
 import { tx } from "../runtime";
 import { endMemberSession, getMember, startMemberSession } from "./session";
 
@@ -43,7 +43,8 @@ export async function joinAction(slug: string, _p: FormState, fd: FormData): Pro
   const hash = await hashPassword(d.password);
   const run = () =>
     tx(async (q) => {
-      const id = await createMember(q, { programId: program.id, name: d.name, email: d.email, mobile: d.mobile, passwordHash: hash, state: d.state || null, city: d.city || null, sponsorId: sponsor?.id ?? root.id, preferredSide: side });
+      const free = plan.offers?.find((o) => o.kind === "free_join"); // a free membership activates at sign-up
+      const id = await createMember(q, { programId: program.id, name: d.name, email: d.email, mobile: d.mobile, passwordHash: hash, state: d.state || null, city: d.city || null, sponsorId: sponsor?.id ?? root.id, preferredSide: side, activated: Boolean(free), offerId: free?.id ?? null });
       if (plan.rules.placement === "auto") {
         const r = await placeMember(q, program.id, id);
         if (!r.ok) throw new Error(r.error);
@@ -95,22 +96,31 @@ export async function orderAction(slug: string, _p: FormState, fd: FormData): Pr
   if (!program || !me) return { error: "Sign in to order." };
   if (program.status !== "live") return { error: "Ordering is paused right now." };
   const products = await listProgramProducts(program.id, true);
+  const offers = await listOffers(program.id);
   const lines = products
     .map((p) => ({ p, qty: Math.max(0, Math.min(500, Math.floor(Number(S(fd, `qty_${p.id}`)) || 0))) }))
     .filter((l) => l.qty > 0);
-  if (!lines.length) return { error: "Choose at least one product." };
+  // Offers (joining packs, subscriptions, product offers) are bought one at a time: field offer_<code> = quantity.
+  const bought = offers.map((o) => ({ o, qty: Math.max(0, Math.min(50, Math.floor(Number(S(fd, `offer_${o.code}`)) || 0))) })).filter((l) => l.qty > 0);
+  if (!lines.length && !bought.length) return { error: "Choose at least one product." };
   const low = lines.find((l) => l.p.source === "b2b" && l.qty < l.p.moq);
   if (low) return { error: `${low.p.name} is sold in minimum quantities of ${low.p.moq}.` };
   const ship = S(fd, "ship_to").slice(0, 400);
   if (!ship) return { error: "Add a delivery address." };
-  const amount = Math.round(lines.reduce((t, l) => t + toNumber(l.p.sell_price) * l.qty, 0) * 100) / 100;
-  const pv = Math.round(lines.reduce((t, l) => t + toNumber(l.p.pv) * l.qty, 0) * 100) / 100;
-  const items = JSON.stringify(lines.map((l) => ({ productId: l.p.product_id, name: l.p.name, qty: l.qty, price: toNumber(l.p.sell_price), pv: toNumber(l.p.pv), source: l.p.source })));
+  const amount = Math.round((lines.reduce((t, l) => t + toNumber(l.p.sell_price) * l.qty, 0) + bought.reduce((t, l) => t + Number(l.o.price) * l.qty, 0)) * 100) / 100;
+  const pv = Math.round((lines.reduce((t, l) => t + toNumber(l.p.pv) * l.qty, 0) + bought.reduce((t, l) => t + Number(l.o.pv) * l.qty, 0)) * 100) / 100;
+  const items = JSON.stringify([
+    ...lines.map((l) => ({ productId: l.p.product_id, name: l.p.name, qty: l.qty, price: toNumber(l.p.sell_price), pv: toNumber(l.p.pv), source: l.p.source })),
+    ...bought.map((l) => ({ offerCode: l.o.code, name: l.o.name, qty: l.qty, price: Number(l.o.price), pv: Number(l.o.pv), source: "offer" })),
+  ]);
+  const main = bought.find((l) => l.o.kind === "joining_pack") ?? bought[0];
+  const offerCode = main?.o.code ?? null;
   const method = S(fd, "method") === "wallet" ? "wallet" : "cod";
   const code = `MB${program.id}-${Date.now().toString(36).toUpperCase()}`;
   const res = await tx(async (q) => {
-    const first = !(await q.q<{ first_order_at: string | null }>("SELECT first_order_at FROM mlmbiz_members WHERE id = ?", [me.id]))[0]?.first_order_at;
-    const o = await q.x("INSERT INTO mlmbiz_orders (program_id, member_id, code, items, amount, pv, is_repurchase, payment_method, ship_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [program.id, me.id, code, items, amount, pv, first ? 0 : 1, method, ship]);
+    const act = (await q.q<{ activated: number }>("SELECT activated FROM mlmbiz_members WHERE id = ?", [me.id]))[0]?.activated === 1;
+    const kind = !act ? "join" : main?.o.kind === "subscription" ? "renewal" : "product";
+    const o = await q.x("INSERT INTO mlmbiz_orders (program_id, member_id, code, items, amount, pv, is_repurchase, payment_method, ship_to, offer_code, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [program.id, me.id, code, items, amount, pv, act ? 1 : 0, method, ship, offerCode, kind]);
     if (method === "wallet") {
       const w = (await q.q<{ balance: number }>("SELECT balance FROM mlmbiz_wallets WHERE member_id = ? FOR UPDATE", [me.id]))[0];
       if (!w || Number(w.balance) < amount) return { error: "Your wallet doesn't have enough balance for this order." };

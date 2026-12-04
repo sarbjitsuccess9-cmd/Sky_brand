@@ -49,7 +49,7 @@ export default async function MlmBusinessPage({ searchParams }: { searchParams: 
   if (!program) {
     return (
       <>
-        <PageHeader eyebrow="Grow · MLM business" title="Build your own network" description="Nine short steps: choose a structure, tune it, test it with a sample team, then see your bill. Nothing goes live until you pay." />
+        <PageHeader eyebrow="Grow · MLM business" title="Build your own network" description="Nine short steps: tell us how people join and earn, pick a structure, set the numbers, try it with a sample team, then see your bill. Nothing goes live until you pay." />
         <div className="grid items-center gap-6 rounded-3xl border border-line bg-white p-6 sm:p-8 lg:grid-cols-[1fr_auto]">
           <div>
             <Network className="mb-3 size-8 text-brand" />
@@ -67,7 +67,7 @@ export default async function MlmBusinessPage({ searchParams }: { searchParams: 
   const [products, bill] = await Promise.all([listOwnProducts(me.id, program.id), latestBill(program.id)]);
   return (
     <>
-      <PageHeader eyebrow="Grow · MLM business" title="Design your plan" description="One decision per step. Your plan is described in plain words as you go." />
+      <PageHeader eyebrow="Grow · MLM business" title="Design your plan" description="One decision per step. Every example uses your own numbers, and your plan is explained in plain words as you go." />
       <Builder
         program={{ id: program.id, name: program.name, tagline: program.tagline ?? "", goal: program.goal as "recruit" | "retail" | "both", status: program.status, step: program.builder_step, templateSlug: program.template_slug, capacity: program.member_capacity, features: (program.features ?? "").split(",").filter(Boolean), complianceAck: program.compliance_ack === 1, plan: planOf(program), staffNote: program.staff_note }}
         templates={templates}

@@ -3,30 +3,56 @@ export type Side = "L" | "M" | "R";
 export type ParamValue = number | boolean | string | number[];
 export type ComponentType =
   | "binary" | "trinary" | "unilevel" | "repurchase" | "matrix" | "direct" | "matching" | "stairstep"
-  | "generation" | "passup" | "monoline" | "board" | "pool" | "rank_cap" | "extra";
+  | "generation" | "passup" | "monoline" | "board" | "pool" | "rank_cap" | "extra"
+  | "spill" | "retail" | "slab";
 
 export type Component = { id: string; type: ComponentType; params: Record<string, ParamValue> };
 
-/** Rank 0 is "Member"; plan.ranks[0] is rank 1. */
+/** Rank 0 is "Member"; plan.ranks[0] is rank 1. Conditions are ANDed; omitted/0 = not required. */
 export type Rank = {
   name: string;
   minGroupPV: number; // group PV (self + whole sponsor downline) in the cycle
   minDirects: number;
   minPersonalPV: number;
   pct: number; // stair-step % of group volume
-  poolShares: number; // shares in the global pool
+  poolShares: number; // shares in the global / leadership pool
   capDaily: number; // daily income cap for this rank (used by rank_cap), 0 = none
+  minCycles?: number; // matched binary cycles (lifetime) — e.g. 3 → Silver, 6 → Gold, 12 → …
+  minLegDirects?: number; // directs needed on EACH leg
+  minActiveMonths?: number; // cycles in which the member was active
+  rewardCash?: number; // one-time ₹ bonus when the rank is first reached
+  boostPct?: number; // % boost on every bonus the member earns while holding the rank
+  capLift?: number; // ₹ added to every daily/weekly cap while holding the rank
 };
+
+/** Payout settings applied when money reaches the wallet / is withdrawn. */
+export type PayoutRules = { adminChargePct: number; tdsPct: number; minWithdrawal: number; payoutDay: number /* 0 = any day, 1-28 = day of month */ };
 
 export type Rules = {
   spillEligible: boolean; // income from members placed under you by someone else's recruiting
-  activePV: number; // personal PV per cycle that makes a member "active"
+  activePV: number; // personal PV per cycle that makes a member "active" (0 = everyone is active)
   placement: "auto" | "manual"; // auto = system places; manual = sponsor drags waiting members into the tree
   cycle: "daily" | "weekly" | "monthly";
-  repurchaseCounts: boolean; // repeat orders count as binary volume
+  repurchaseCounts: boolean; // repeat orders / renewals count as binary volume
+  minJoinAmount?: number; // first order below this does not make the member eligible (0 = any)
+  capDailyAll?: number; // plan-wide ₹ cap on everything one member earns per day (0 = none)
+  capWeeklyAll?: number; // …per week
+  requireAutoship?: boolean; // earners need a running subscription (autoship) to be paid
+  payout?: PayoutRules;
 };
 
-export type Plan = { components: Component[]; ranks: Rank[]; rules: Rules };
+/** Per-offer payout overrides. Pair / spill / levels / repurchase belong to the EARNER's pack; directBonus to the pack that was BOUGHT. */
+export type OfferPayouts = {
+  pairPayout?: number; // ₹ per binary cycle / pair
+  spillPayout?: number; // ₹ per spill ID (0 = this pack earns no spill)
+  directBonus?: number; // ₹ to the sponsor when this pack is bought
+  repurchasePct?: number; // % the sponsor earns on this member's repeat purchases (retail component)
+  levelPcts?: number[]; // replaces the % list of unilevel / repurchase levels for earners holding this pack
+};
+export type OfferKind = "joining_pack" | "subscription" | "product" | "free_join";
+export type Offer = { id: string; kind: OfferKind; name: string; price: number; pv: number; cycle?: "monthly" | "quarterly" | "yearly"; minAmount?: number; payouts: OfferPayouts };
+
+export type Plan = { components: Component[]; ranks: Rank[]; rules: Rules; offers?: Offer[] };
 
 /** One member of a tree. pv = joining order PV, repv = repeat-order PV (both in the same cycle). */
 export type SimNode = {
@@ -41,6 +67,18 @@ export type SimNode = {
   name?: string;
   rank?: number; // rank held coming into the cycle
   ageDays?: number;
+  offerId?: string; // the pack the member joined with
+  activated?: boolean; // met the minimum joining amount (default true)
+  autoship?: boolean; // has a running subscription
+  // Stored stats (live runtime). When any node carries `gpv`, buildTree trusts these instead of deriving from the node list.
+  gpv?: number;
+  directs?: number;
+  legDirects?: Record<Side, number>;
+  activeMonths?: number;
+  cycles?: number; // matched binary cycles (lifetime)
+  legCount?: Record<Side, number>; // placement descendants per leg (stored counters)
+  directIndex?: number; // 1-based order among the sponsor's directs
+  within?: number; // placement descendants within the matrix depth (incl. the new member)
 };
 
 export type TNode = SimNode & {
@@ -59,18 +97,20 @@ export type MState = {
   tL: number; tM: number; tR: number; // volume that ever arrived
   opened: boolean;
   matched: number; flushed: number;
+  cycles: number; // matched binary cycles / pairs, lifetime (rank input)
   used: Record<string, Used>;
   day: number; week: number; // all earnings today / this week (rank caps)
   pvTotal: number; reentries: number;
 };
 export type State = Record<number, MState>;
 
-export type Event = { id: string; memberId: number; pv: number; amount?: number; first: boolean };
+export type EventKind = "join" | "renewal" | "product";
+export type Event = { id: string; memberId: number; pv: number; amount?: number; first: boolean; offerId?: string; kind?: EventKind };
 
 export type Payout = {
   memberId: number;
   component: string;
-  kind: ComponentType;
+  kind: ComponentType | "rank_reward";
   amount: number;
   volume?: number;
   sourceId?: number;

@@ -12,6 +12,7 @@ export type ParamDef = {
   step?: number;
   options?: { value: string; label: string }[];
   lenKey?: string; // list length comes from this numeric param
+  showIf?: { key: string; in: string[] }; // show only when another param has one of these values (editor hint)
   def: ParamValue;
 };
 
@@ -28,16 +29,17 @@ const CARRY: ParamDef[] = [
 
 export const PARAM_DEFS: Record<ComponentType, ParamDef[]> = {
   binary: [
-    { key: "opening", label: "First pair needs", kind: "select", group: "core", def: "1:1", options: [{ value: "1:1", label: "1:1 (same as every pair)" }, { value: "1:2", label: "1:2 (one side double)" }, { value: "2:1", label: "2:1 (one side double)" }], help: "Opening pair rule. Either leg may be the bigger one." },
-    { key: "mode", label: "Payout type", kind: "select", group: "core", def: "percent", options: [{ value: "percent", label: "% of matched volume" }, { value: "fixed", label: "Fixed ₹ per pair" }] },
-    { key: "pct", label: "% of matched volume", kind: "percent", group: "core", min: 0, max: 50, step: 0.5, def: 10 },
-    { key: "fixed", label: "₹ per pair", kind: "money", group: "core", min: 0, step: 10, def: 100 },
-    { key: "pairUnit", label: "PV that makes one pair", kind: "number", group: "core", min: 1, step: 50, def: 500 },
+    { key: "mode", label: "Payout type", kind: "select", group: "core", def: "percent", options: [{ value: "percent", label: "% of matched volume" }, { value: "fixed", label: "Fixed ₹ per pair" }, { value: "cycle", label: "Ratio cycles (a:b IDs) — every cycle pays" }] },
+    { key: "opening", label: "First pair needs", kind: "select", group: "core", def: "1:1", showIf: { key: "mode", in: ["percent", "fixed"] }, options: [{ value: "1:1", label: "1:1 (same as every pair)" }, { value: "1:2", label: "1:2 (one side double)" }, { value: "2:1", label: "2:1 (one side double)" }], help: "Opening pair rule. Either leg may be the bigger one." },
+    { key: "cycleRatio", label: "One cycle needs (IDs a:b)", kind: "select", group: "core", def: "1:2", showIf: { key: "mode", in: ["cycle"] }, options: [{ value: "1:1", label: "1:1 — 2 IDs" }, { value: "1:2", label: "1:2 or 2:1 — 3 IDs (either leg bigger)" }, { value: "1:3", label: "1:3 or 3:1 — 4 IDs" }, { value: "2:3", label: "2:3 or 3:2 — 5 IDs" }], help: "Every cycle takes a IDs from one leg and b from the other — whichever leg is bigger. Leftovers carry." },
+    { key: "pct", label: "% of matched / cycle volume", kind: "percent", group: "core", min: 0, max: 50, step: 0.5, def: 10, help: "In cycle mode used only when ₹ per cycle is 0." },
+    { key: "fixed", label: "₹ per pair / per cycle", kind: "money", group: "core", min: 0, step: 10, def: 100, showIf: { key: "mode", in: ["fixed", "cycle"] } },
+    { key: "pairUnit", label: "PV that makes one pair / one ID", kind: "number", group: "core", min: 1, step: 50, def: 500 },
     { key: "reqLeft", label: "Direct members needed on the left", kind: "number", group: "qual", min: 0, max: 10, def: 1 },
     { key: "reqRight", label: "Direct members needed on the right", kind: "number", group: "qual", min: 0, max: 10, def: 1 },
     { key: "minPV", label: "Personal PV needed in the cycle", kind: "number", group: "qual", min: 0, step: 100, def: 0 },
     { key: "capFlush", label: "Volume above the cap", kind: "select", group: "caps", def: "carry", options: [{ value: "carry", label: "Stays as carry" }, { value: "flush", label: "Is flushed" }] },
-    ...CAPS.slice(0, 2),
+    ...CAPS,
     ...CARRY,
   ],
   trinary: [
@@ -129,6 +131,30 @@ export const PARAM_DEFS: Record<ComponentType, ParamDef[]> = {
     ACTIVE,
   ],
   rank_cap: [],
+  spill: [
+    { key: "mode", label: "Spill pays", kind: "select", group: "core", def: "fixed", options: [{ value: "fixed", label: "Fixed ₹ per spill ID" }, { value: "percent", label: "% of the new ID's volume" }] },
+    { key: "fixed", label: "₹ per spill ID", kind: "money", group: "core", min: 0, step: 10, def: 100, showIf: { key: "mode", in: ["fixed"] }, help: "A pack can override this (or switch spill off with 0) in its own payouts." },
+    { key: "pct", label: "% of the new ID's volume", kind: "percent", group: "core", min: 0, max: 30, step: 0.5, def: 4, showIf: { key: "mode", in: ["percent"] } },
+    { key: "depth", label: "Placement levels that earn", kind: "number", group: "core", min: 1, max: 99, def: 99, help: "99 = everyone above the new ID who did not recruit it. 1 = only the member it is placed directly under." },
+    { key: "startLeft", label: "Starts after this many members on the left", kind: "number", group: "qual", min: 0, max: 20, def: 1 },
+    { key: "startRight", label: "…and this many on the right", kind: "number", group: "qual", min: 0, max: 20, def: 1, help: "Every spill ID after the start rule is met pays." },
+    ACTIVE,
+    ...CAPS,
+  ],
+  retail: [
+    { key: "pct", label: "% margin on customer purchases", kind: "percent", group: "core", min: 0, max: 60, step: 0.5, def: 15, help: "Paid to the seller (sponsor) on product purchases by the people they brought." },
+    { key: "includeRenewals", label: "Also on subscription renewals", kind: "bool", group: "core", def: false },
+    ACTIVE,
+    ...CAPS,
+  ],
+  slab: [
+    { key: "basis", label: "Turnover counted", kind: "select", group: "core", def: "group", options: [{ value: "group", label: "Group turnover (self + team)" }, { value: "personal", label: "Personal turnover" }] },
+    { key: "tiers", label: "Number of slabs", kind: "number", group: "core", min: 1, max: 8, def: 3 },
+    { key: "thresholds", label: "Turnover needed for each slab (PV)", kind: "list", group: "core", lenKey: "tiers", min: 0, step: 1000, def: [10000, 50000, 200000] },
+    { key: "pcts", label: "% paid at each slab (on all turnover)", kind: "list", group: "core", lenKey: "tiers", min: 0, max: 30, step: 0.5, def: [1, 2, 3] },
+    ACTIVE,
+    ...CAPS.slice(2),
+  ],
   extra: [
     { key: "name", label: "Bonus name", kind: "text", group: "core", def: "My bonus" },
     { key: "trigger", label: "Pays when", kind: "select", group: "core", def: "first_order", options: [{ value: "first_order", label: "A new member's first order" }, { value: "repurchase", label: "A repeat order" }, { value: "any_order", label: "Any order" }, { value: "milestone", label: "A member's total volume reaches a milestone" }] },
@@ -146,7 +172,7 @@ export const PARAM_DEFS: Record<ComponentType, ParamDef[]> = {
 export const TYPE_LABEL: Record<ComponentType, string> = {
   binary: "Binary", trinary: "Trinary", unilevel: "Unilevel", repurchase: "Repurchase levels", matrix: "Forced matrix", direct: "Direct / fast-start bonus",
   matching: "Matching bonus", stairstep: "Stair-step ranks", generation: "Generation bonus", passup: "Pass-up (x-up)", monoline: "Single line", board: "Board / revolving",
-  pool: "Global turnover pool", rank_cap: "Rank-based income cap", extra: "Custom bonus",
+  pool: "Global / leadership pool", rank_cap: "Rank-based income cap", extra: "Custom bonus", spill: "Spill income", retail: "Retail margin", slab: "Turnover slabs",
 };
 
 export const defaultParams = (type: ComponentType): Record<string, ParamValue> => {
@@ -163,7 +189,7 @@ export function resolved(c: Component): Record<string, ParamValue> {
     const n = Math.max(1, Math.round(Number(out[d.lenKey]) || 1));
     const cur = Array.isArray(out[d.key]) ? (out[d.key] as number[]) : [];
     const fill = cur.length ? cur[cur.length - 1]! : 0;
-    out[d.key] = Array.from({ length: n }, (_, i) => (typeof cur[i] === "number" ? cur[i]! : d.key === "unlock" ? 0 : Math.max(0, fill)));
+    out[d.key] = Array.from({ length: n }, (_, i) => (typeof cur[i] === "number" ? cur[i]! : d.key === "unlock" ? 0 : d.key === "thresholds" ? Math.max(0, fill) * 2 || 1000 : Math.max(0, fill)));
   }
   return out;
 }

@@ -9,12 +9,21 @@ type P = Record<string, number | boolean | string | number[]>;
 const lst = (p: P, k: string): number[] => (Array.isArray(p[k]) ? (p[k] as number[]) : []);
 
 // ── tree ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-export function rankFor(ranks: Rank[], s: { gpv: number; directs: number; pv: number }): number {
+export function rankFor(ranks: Rank[], s: { gpv: number; directs: number; pv: number; cycles?: number; legMin?: number; activeMonths?: number }): number {
   let r = 0;
   ranks.forEach((k, i) => {
-    if (s.gpv >= k.minGroupPV && s.directs >= k.minDirects && s.pv >= k.minPersonalPV) r = i + 1;
+    if (
+      s.gpv >= k.minGroupPV && s.directs >= k.minDirects && s.pv >= k.minPersonalPV &&
+      (s.cycles ?? 0) >= num(k.minCycles) && (s.legMin ?? 0) >= num(k.minLegDirects) && (s.activeMonths ?? 0) >= num(k.minActiveMonths)
+    ) r = i + 1;
   });
   return r;
+}
+
+/** Directs on the weakest leg (binary / trinary) — or all directs when the plan has no legs. */
+export function legMinOf(plan: Plan, n: { directs: number; legDirects: Record<Side, number> }): number {
+  const st = structureOf(plan);
+  return st === "binary" ? Math.min(n.legDirects.L, n.legDirects.R) : st === "trinary" ? Math.min(n.legDirects.L, n.legDirects.M, n.legDirects.R) : n.directs;
 }
 
 export type Tree = ReturnType<typeof buildTree>;
@@ -22,22 +31,26 @@ export type Tree = ReturnType<typeof buildTree>;
 /** Builds the working tree and derives group PV, direct counts per leg, activity and rank for every member. */
 export function buildTree(plan: Plan, raw: SimNode[]) {
   const byId = new Map<number, TNode>();
+  const pre = raw.some((n) => n.gpv !== undefined); // stored stats (live runtime) instead of deriving from the node list
   let ji = 0;
   for (const n of [...raw].sort((a, b) => a.seq - b.seq || a.id - b.id)) {
     const repv = n.repv ?? 0;
-    byId.set(n.id, { ...n, repv, pvCycle: num(n.pv) + num(repv), gpv: 0, directs: 0, legDirects: { L: 0, M: 0, R: 0 }, active: false, rankNo: 0, joinIndex: n.noPay ? 0 : ++ji });
+    byId.set(n.id, { ...n, repv, pvCycle: num(n.pv) + num(repv), gpv: n.gpv ?? 0, directs: n.directs ?? 0, legDirects: n.legDirects ? { ...n.legDirects } : { L: 0, M: 0, R: 0 }, active: false, rankNo: 0, joinIndex: n.noPay ? 0 : pre ? n.seq : ++ji });
   }
   const sponsorKids = new Map<number, TNode[]>();
   for (const n of byId.values()) {
-    let cur: TNode | undefined = n;
-    for (let g = 0; cur && g < 5000; g++) {
-      cur.gpv += n.pvCycle;
-      cur = cur.sponsorId != null ? byId.get(cur.sponsorId) : undefined;
+    if (!pre) {
+      let cur: TNode | undefined = n;
+      for (let g = 0; cur && g < 5000; g++) {
+        cur.gpv += n.pvCycle;
+        cur = cur.sponsorId != null ? byId.get(cur.sponsorId) : undefined;
+      }
     }
     const sp = n.sponsorId != null ? byId.get(n.sponsorId) : undefined;
     if (!sp) continue;
-    sp.directs++;
     sponsorKids.set(sp.id, [...(sponsorKids.get(sp.id) ?? []), n]);
+    if (pre) continue;
+    sp.directs++;
     let child: TNode | undefined = n;
     for (let g = 0; child && child.parentId != null && child.parentId !== sp.id && g < 5000; g++) child = byId.get(child.parentId);
     if (child && child.parentId === sp.id && child.side) sp.legDirects[child.side]++;
@@ -45,7 +58,7 @@ export function buildTree(plan: Plan, raw: SimNode[]) {
   const { ranks, rules } = plan;
   for (const n of byId.values()) {
     n.active = n.noPay || rules.activePV <= 0 || n.pvCycle >= rules.activePV;
-    n.rankNo = Math.max(n.rank ?? 0, rankFor(ranks, { gpv: n.gpv, directs: n.directs, pv: n.pvCycle }));
+    n.rankNo = Math.max(n.rank ?? 0, rankFor(ranks, { gpv: n.gpv, directs: n.directs, pv: n.pvCycle, cycles: n.cycles, legMin: legMinOf(plan, n), activeMonths: n.activeMonths }));
   }
   const kids = new Map<number, TNode[]>();
   for (const n of byId.values()) if (n.parentId != null) kids.set(n.parentId, [...(kids.get(n.parentId) ?? []), n]);
@@ -75,6 +88,20 @@ export function buildTree(plan: Plan, raw: SimNode[]) {
       }
       return out;
     },
+    /** Placement descendants of `id` on each leg that joined before `seq` (spill start rule). */
+    legCountBefore(id: number, seq: number): Record<Side, number> {
+      const out: Record<Side, number> = { L: 0, M: 0, R: 0 };
+      for (const top of kids.get(id) ?? []) {
+        if (!top.side) continue;
+        const stack = [top];
+        while (stack.length) {
+          const x = stack.pop()!;
+          if (x.seq < seq) out[top.side]++;
+          stack.push(...(kids.get(x.id) ?? []));
+        }
+      }
+      return out;
+    },
     countWithin(id: number, depth: number): number {
       let level = [id];
       let n = 0;
@@ -87,7 +114,7 @@ export function buildTree(plan: Plan, raw: SimNode[]) {
   };
 }
 
-export const newMState = (): MState => ({ L: 0, M: 0, R: 0, tL: 0, tM: 0, tR: 0, opened: false, matched: 0, flushed: 0, used: {}, day: 0, week: 0, pvTotal: 0, reentries: 0 });
+export const newMState = (): MState => ({ L: 0, M: 0, R: 0, tL: 0, tM: 0, tR: 0, opened: false, matched: 0, flushed: 0, cycles: 0, used: {}, day: 0, week: 0, pvTotal: 0, reentries: 0 });
 
 type Ctx = { plan: Plan; tree: Tree; state: State; ev: Event; out: Payout[]; rankCaps: boolean };
 const st = (c: Ctx, id: number): MState => (c.state[id] ??= newMState());
@@ -99,12 +126,16 @@ function room(c: Ctx, comp: Component, id: number): number {
   const s = st(c, id);
   const u = usedOf(s, comp.id);
   let r = Infinity;
-  const lim = (cap: unknown, used: number) => {
+  const me = c.tree.get(id);
+  const lift = me && me.rankNo > 0 ? num(c.plan.ranks[me.rankNo - 1]?.capLift) : 0;
+  const lim = (cap: unknown, used: number, add = 0) => {
     const v = num(cap);
-    if (v > 0) r = Math.min(r, v - used);
+    if (v > 0) r = Math.min(r, v + add - used);
   };
-  lim(p.capDaily, u.day);
-  lim(p.capWeekly, u.week);
+  lim(p.capDaily, u.day, lift);
+  lim(p.capWeekly, u.week, lift);
+  lim(c.plan.rules.capDailyAll, s.day, lift);
+  lim(c.plan.rules.capWeeklyAll, s.week, lift);
   lim(p.capCycle, u.cycle);
   lim(p.capTotal, u.total);
   if (c.rankCaps) {
@@ -119,7 +150,10 @@ function room(c: Ctx, comp: Component, id: number): number {
 function credit(c: Ctx, comp: Component, memberId: number, amount: number, o: { volume?: number; sourceId?: number; note: string; sub?: string }): number {
   const n = c.tree.get(memberId);
   amount = r2(amount);
-  if (!n || n.noPay || amount <= 0) return 0;
+  if (!n || n.noPay || amount <= 0 || n.activated === false) return 0;
+  if (c.plan.rules.requireAutoship && !n.autoship) return 0;
+  const boost = n.rankNo > 0 ? num(c.plan.ranks[n.rankNo - 1]?.boostPct) : 0;
+  if (boost > 0) amount = r2(amount * (1 + boost / 100));
   const paid = r2(Math.min(amount, room(c, comp, memberId)));
   if (paid <= 0) return 0;
   const s = st(c, memberId);
@@ -137,10 +171,51 @@ function credit(c: Ctx, comp: Component, memberId: number, amount: number, o: { 
 const nm = (c: Ctx, id: number) => c.tree.get(id)?.name ?? `#${id}`;
 const inr = (n: number) => `₹${r2(n).toLocaleString("en-IN")}`;
 
+const offerById = (c: Ctx, id: string | undefined) => (id ? c.plan.offers?.find((o) => o.id === id) : undefined);
+
+/** Ongoing ratio cycles: every cycle takes a IDs of `unit` PV from one leg and b from the other (either leg may be the bigger), pays ₹ per cycle or %, leftovers carry. */
+function binaryCycles(c: Ctx, comp: Component, p: P, a: TNode) {
+  const s = st(c, a.id);
+  const [x = 1, y = 2] = String(p.cycleRatio ?? "1:2").split(":").map(Number);
+  const lo = Math.min(x, y);
+  const hi = Math.max(x, y);
+  const unit = Math.max(1, num(p.pairUnit));
+  const cycleVol = (lo + hi) * unit;
+  const perCycle = offerById(c, a.offerId)?.payouts.pairPayout ?? (num(p.fixed) > 0 ? num(p.fixed) : (cycleVol * num(p.pct)) / 100);
+  const take = (L: number, R: number): [number, number] | null => {
+    const sm = Math.min(L, R);
+    const bg = Math.max(L, R);
+    if (sm < lo * unit - 1e-9 || bg < hi * unit - 1e-9) return null;
+    return L <= R ? [L - lo * unit, R - hi * unit] : [L - hi * unit, R - lo * unit];
+  };
+  let count = 0;
+  let L = s.L;
+  let R = s.R;
+  for (let i = 0; i < 100000; i++) {
+    const nx = take(L, R);
+    if (!nx) break;
+    [L, R] = nx;
+    count++;
+  }
+  if (count <= 0) return;
+  const rm = room(c, comp, a.id);
+  const allowed = perCycle > 0 ? Math.min(count, Math.floor(rm / perCycle + 1e-9)) : count;
+  const consume = p.capFlush === "flush" ? count : allowed;
+  for (let i = 0; i < consume; i++) {
+    const nx = take(s.L, s.R)!;
+    [s.L, s.R] = [r2(nx[0]), r2(nx[1])];
+  }
+  if (allowed > 0) credit(c, comp, a.id, allowed * perCycle, { volume: allowed * cycleVol, note: `${allowed} cycle${allowed > 1 ? "s" : ""} of ${lo + hi} IDs (${lo}:${hi}) × ${inr(perCycle)}`, sub: `cy${s.cycles}` });
+  s.cycles += allowed;
+  s.matched = r2(s.matched + allowed * cycleVol);
+  if (consume > allowed) s.flushed = r2(s.flushed + (consume - allowed) * cycleVol);
+}
+
 // ── components ──────────────────────────────────────────────────────────────────────────────────────────────────────
 function binary(c: Ctx, comp: Component, p: P, a: TNode) {
   const s = st(c, a.id);
   if (a.legDirects.L < num(p.reqLeft) || a.legDirects.R < num(p.reqRight) || a.pvCycle < num(p.minPV)) return;
+  if (p.mode === "cycle") return binaryCycles(c, comp, p, a);
   const unit = Math.max(1, num(p.unit ?? p.pairUnit));
   const fixedMode = p.mode === "fixed";
   const pct = num(p.pct);
@@ -181,6 +256,7 @@ function binary(c: Ctx, comp: Component, p: P, a: TNode) {
   s.L = r2(s.L - consumed);
   s.R = r2(s.R - consumed);
   s.matched = r2(s.matched + allowed);
+  s.cycles += Math.floor(allowed / unit + 1e-9);
   if (consumed > allowed) s.flushed = r2(s.flushed + 2 * (consumed - allowed));
 }
 
@@ -201,9 +277,9 @@ function trinary(c: Ctx, comp: Component, p: P, a: TNode) {
 
 /** Sponsor-line levels: unilevel and repurchase. Compression skips inactive members; unlock needs N directs per level. */
 function levels(c: Ctx, comp: Component, p: P, buyer: TNode) {
-  const pcts = lst(p, "pcts");
+  const basePcts = lst(p, "pcts");
   const unlock = lst(p, "unlock");
-  const nLevels = pcts.length;
+  const nLevels = basePcts.length;
   const needActive = p.requireActive !== false;
   const compress = Boolean(p.compress);
   const v = c.ev.pv;
@@ -222,6 +298,7 @@ function levels(c: Ctx, comp: Component, p: P, buyer: TNode) {
       continue;
     }
     if (skip || a.directs < num(unlock[lvl - 1])) continue;
+    const pcts = offerById(c, a.offerId)?.payouts.levelPcts ?? basePcts;
     credit(c, comp, a.id, (v * num(pcts[lvl - 1])) / 100, { volume: v, sourceId: buyer.id, note: `Level ${lvl}: ${num(pcts[lvl - 1])}% of ${v} PV (${nm(c, buyer.id)})` });
   }
 }
@@ -237,7 +314,7 @@ function matrix(c: Ctx, comp: Component, p: P, buyer: TNode) {
     if (!(needActive && !a.active)) credit(c, comp, a.id, (c.ev.pv * num(pcts[d - 1])) / 100, { volume: c.ev.pv, sourceId: buyer.id, note: `Matrix level ${d}: ${num(pcts[d - 1])}% (${nm(c, buyer.id)})` });
     const bonus = num(p.cycleBonus);
     if (c.ev.first && bonus > 0) {
-      const count = c.tree.countWithin(a.id, depth);
+      const count = a.within ?? c.tree.countWithin(a.id, depth);
       if (count > 0 && count % slots === 0) {
         const keep = num(p.reentryPct);
         credit(c, comp, a.id, (bonus * (100 - keep)) / 100, { sourceId: buyer.id, note: `Matrix cycle ${count / slots} completed${keep ? ` (${keep}% kept for re-entry)` : ""}`, sub: `cyc${count}` });
@@ -253,7 +330,9 @@ function direct(c: Ctx, comp: Component, p: P, buyer: TNode) {
   if (!s || (p.requireActive !== false && !s.active)) return;
   let pct = num(p.pct);
   if (num(p.fastDays) > 0 && (s.ageDays ?? 0) <= num(p.fastDays)) pct = Math.max(pct, num(p.fastPct));
-  credit(c, comp, s.id, (c.ev.pv * pct) / 100 + (c.ev.first ? num(p.fixed) : 0), { volume: c.ev.pv, sourceId: buyer.id, note: `Direct bonus ${pct}% on ${nm(c, buyer.id)}` });
+  const bought = offerById(c, c.ev.offerId ?? buyer.offerId);
+  const fixed = c.ev.first ? (bought?.payouts.directBonus ?? num(p.fixed)) : 0;
+  credit(c, comp, s.id, (c.ev.pv * pct) / 100 + fixed, { volume: c.ev.pv, sourceId: buyer.id, note: `Direct bonus${pct ? ` ${pct}%` : ""}${fixed ? ` + ${inr(fixed)}` : ""} on ${nm(c, buyer.id)}` });
 }
 
 function stairstep(c: Ctx, comp: Component, p: P, buyer: TNode) {
@@ -295,7 +374,7 @@ function passup(c: Ctx, comp: Component, p: P, buyer: TNode) {
   if (!c.ev.first) return;
   const [s, s2] = c.tree.sponsorUp(buyer.id);
   if (!s) return;
-  const idx = c.tree.sponsorKids(s.id).findIndex((k) => k.id === buyer.id) + 1;
+  const idx = buyer.directIndex ?? c.tree.sponsorKids(s.id).findIndex((k) => k.id === buyer.id) + 1;
   const to = idx > 0 && idx <= num(p.x) ? s2 : s;
   if (!to || (p.requireActive !== false && !to.active)) return;
   credit(c, comp, to.id, (c.ev.pv * num(p.pct)) / 100 + num(p.fixed), { volume: c.ev.pv, sourceId: buyer.id, note: idx <= num(p.x) ? `Passed-up sale #${idx} from ${nm(c, buyer.id)}` : `Sale #${idx} from ${nm(c, buyer.id)}` });
@@ -336,6 +415,32 @@ function extra(c: Ctx, comp: Component, p: P, buyer: TNode) {
   credit(c, comp, to.id, amt, { volume: ev.pv, sourceId: buyer.id, note: `${String(p.name || "Bonus")} (${nm(c, buyer.id)})` });
 }
 
+/** Spill: pays the placement ancestors who received an ID recruited by SOMEONE ELSE, once their start rule is met. */
+function spill(c: Ctx, comp: Component, p: P, buyer: TNode) {
+  if (!c.ev.first) return;
+  const depth = Math.max(1, num(p.depth));
+  for (const { node: a, depth: d, leg } of c.tree.placementUp(buyer.id)) {
+    if (d > depth) break;
+    if (a.id === buyer.sponsorId || !leg || (p.requireActive !== false && !a.active)) continue;
+    const base = a.legCount ? { ...a.legCount, [leg]: a.legCount[leg] - 1 } : c.tree.legCountBefore(a.id, buyer.seq);
+    if (base.L < num(p.startLeft) || base.R < num(p.startRight)) continue;
+    const ov = offerById(c, a.offerId)?.payouts.spillPayout;
+    if (ov === 0) continue;
+    const amount = p.mode === "percent" ? (c.ev.pv * num(p.pct)) / 100 : ov ?? num(p.fixed);
+    credit(c, comp, a.id, amount, { volume: c.ev.pv, sourceId: buyer.id, note: `Spill ID: ${nm(c, buyer.id)} (recruited by ${buyer.sponsorId != null ? nm(c, buyer.sponsorId) : "the company"}) placed under you`, sub: "spill" });
+  }
+}
+
+/** Retail margin: the seller (sponsor) earns a % on product purchases made by the people they brought. */
+function retail(c: Ctx, comp: Component, p: P, buyer: TNode) {
+  const k = c.ev.kind ?? (c.ev.first ? "join" : "product");
+  if (k === "join" || (k === "renewal" && !p.includeRenewals)) return;
+  const s = c.tree.sponsorUp(buyer.id)[0];
+  if (!s || (p.requireActive !== false && !s.active)) return;
+  const pct = offerById(c, s.offerId)?.payouts.repurchasePct ?? num(p.pct);
+  credit(c, comp, s.id, (c.ev.pv * pct) / 100, { volume: c.ev.pv, sourceId: buyer.id, note: `Retail margin ${pct}% on ${nm(c, buyer.id)}` });
+}
+
 function matching(c: Ctx, comp: Component, p: P, base: Payout[]) {
   const pcts = lst(p, "pcts");
   for (const e of base) {
@@ -357,7 +462,7 @@ export const isLegComponent = (t: string) => t === "binary" || t === "trinary";
 export function evaluateEvent(plan: Plan, tree: Tree, state: State, ev: Event): Payout[] {
   const buyer = tree.get(ev.memberId);
   const c: Ctx = { plan, tree, state, ev, out: [], rankCaps: plan.components.some((x) => x.type === "rank_cap") };
-  if (!buyer || !(ev.pv > 0)) return [];
+  if (!buyer || !(ev.pv > 0) || buyer.activated === false) return [];
   for (const comp of plan.components) {
     const p = resolved(comp);
     switch (comp.type) {
@@ -385,6 +490,8 @@ export function evaluateEvent(plan: Plan, tree: Tree, state: State, ev: Event): 
       case "monoline": monoline(c, comp, p, buyer); break;
       case "board": board(c, comp, p, buyer); break;
       case "extra": extra(c, comp, p, buyer); break;
+      case "spill": spill(c, comp, p, buyer); break;
+      case "retail": retail(c, comp, p, buyer); break;
       default: break; // matching runs last; pool / rank_cap are cycle-level
     }
   }
@@ -409,6 +516,22 @@ export function closeCycle(plan: Plan, tree: Tree, state: State, o: { cycleKey: 
         for (const n of eligible) if (shares(n) > 0) credit(c, comp, n.id, Math.floor(((pool * shares(n)) / total) * 100) / 100, { volume: o.totalPV, note: `Pool: ${shares(n)} of ${total} shares of ${inr(pool)}` });
     }
   }
+  for (const comp of plan.components) {
+    if (comp.type !== "slab") continue;
+    const p = resolved(comp);
+    const th = lst(p, "thresholds");
+    const pc = lst(p, "pcts");
+    for (const n of tree.all()) {
+      if (n.noPay || (p.requireActive !== false && !n.active)) continue;
+      const turnover = p.basis === "personal" ? n.pvCycle : n.gpv;
+      let tier = -1;
+      th.forEach((t, i) => { if (turnover >= t) tier = i; });
+      if (tier >= 0) credit(c, comp, n.id, (turnover * num(pc[tier])) / 100, { volume: turnover, note: `Turnover slab ${tier + 1}: ${num(pc[tier])}% of ${turnover.toLocaleString("en-IN")} PV` });
+    }
+  }
+  const ups = rankUps(plan, tree, state);
+  c.out.push(...rankRewards(plan, ups));
+  for (const u of ups) { const n = tree.get(u.memberId); if (n) n.rankNo = u.to; }
   const flushed: { memberId: number; L: number; M: number; R: number }[] = [];
   const leg = plan.components.find((x) => isLegComponent(x.type));
   if (leg) {
@@ -428,7 +551,29 @@ export function closeCycle(plan: Plan, tree: Tree, state: State, o: { cycleKey: 
       }
     }
   }
-  return { payouts: c.out, flushed };
+  return { payouts: c.out, flushed, rankUps: ups };
+}
+
+export type RankUp = { memberId: number; from: number; to: number };
+/** Members whose current stats (and matched cycles) reach a higher rank than the one they hold. Pure. */
+export function rankUps(plan: Plan, tree: Tree, state: State, ids?: number[]): RankUp[] {
+  const out: RankUp[] = [];
+  for (const n of ids ? ids.map((i) => tree.get(i)) : tree.all()) {
+    if (!n || n.noPay) continue;
+    const to = rankFor(plan.ranks, { gpv: n.gpv, directs: n.directs, pv: n.pvCycle, cycles: state[n.id]?.cycles ?? n.cycles, legMin: legMinOf(plan, n), activeMonths: n.activeMonths });
+    if (to > n.rankNo) out.push({ memberId: n.id, from: n.rankNo, to });
+  }
+  return out;
+}
+/** One-time cash reward for every rank step gained (idempotent key per member + rank). */
+export function rankRewards(plan: Plan, ups: RankUp[]): Payout[] {
+  const out: Payout[] = [];
+  for (const u of ups)
+    for (let r = u.from + 1; r <= u.to; r++) {
+      const k = plan.ranks[r - 1];
+      if (k && num(k.rewardCash) > 0) out.push({ memberId: u.memberId, component: "rank", kind: "rank_reward", amount: num(k.rewardCash), key: `rank:${u.memberId}:${r}`, note: `${k.name} rank reward` });
+    }
+  return out;
 }
 
 // ── helpers shared by the runtime and the UI ────────────────────────────────────────────────────────────────────────
@@ -450,6 +595,8 @@ export const matrixWidth = (plan: Plan) => {
 export function validatePlan(plan: Plan): string[] {
   const errs: string[] = [];
   if (!plan.components.length) errs.push("Pick a structure first — a plan needs at least one way to pay.");
+  if (plan.components.filter((c) => c.type === "spill").length && !plan.components.some((c) => isLegComponent(c.type) || c.type === "matrix"))
+    errs.push("Spill income needs a binary, trinary or matrix structure to spill into.");
   if (plan.components.filter((c) => isLegComponent(c.type)).length > 1) errs.push("Use either a binary or a trinary leg plan, not both.");
   for (const c of plan.components) {
     const p = resolved(c);
@@ -462,7 +609,7 @@ export function validatePlan(plan: Plan): string[] {
 export type SimMember = {
   id: number; name?: string; total: number; byComp: Record<string, number>;
   L: number; M: number; R: number; tL: number; tM: number; tR: number; matched: number; flushed: number;
-  gpv: number; rankNo: number; active: boolean; directs: number; pvCycle: number;
+  gpv: number; rankNo: number; active: boolean; directs: number; pvCycle: number; cycles: number;
 };
 export type SimResult = { members: Record<number, SimMember>; payouts: Payout[]; sales: number; totalPaid: number; pct: number; flushedPV: number; warnings: string[] };
 
@@ -472,16 +619,19 @@ export function simulate(plan: Plan, nodes: SimNode[]): SimResult {
   const state: State = {};
   const payouts: Payout[] = [];
   for (const n of tree.all().sort((a, b) => a.seq - b.seq)) {
-    if (n.pv > 0) payouts.push(...evaluateEvent(plan, tree, state, { id: `j${n.id}`, memberId: n.id, pv: n.pv, first: true }));
-    if ((n.repv ?? 0) > 0) payouts.push(...evaluateEvent(plan, tree, state, { id: `r${n.id}`, memberId: n.id, pv: n.repv ?? 0, first: false }));
+    if (n.pv > 0) payouts.push(...evaluateEvent(plan, tree, state, { id: `j${n.id}`, memberId: n.id, pv: n.pv, first: true, kind: "join", offerId: n.offerId }));
+    if ((n.repv ?? 0) > 0) payouts.push(...evaluateEvent(plan, tree, state, { id: `r${n.id}`, memberId: n.id, pv: n.repv ?? 0, first: false, kind: "product", offerId: n.offerId }));
   }
   const sales = tree.all().reduce((t, n) => t + n.pvCycle, 0);
+  const ups = rankUps(plan, tree, state);
+  payouts.push(...rankRewards(plan, ups));
+  for (const u of ups) { const n = tree.get(u.memberId); if (n) n.rankNo = u.to; }
   const cc = closeCycle(plan, tree, state, { cycleKey: "sim", totalPV: sales });
   payouts.push(...cc.payouts);
   const members: Record<number, SimMember> = {};
   for (const n of tree.all()) {
     const s = state[n.id] ?? newMState();
-    members[n.id] = { id: n.id, name: n.name, total: 0, byComp: {}, L: s.L, M: s.M, R: s.R, tL: s.tL, tM: s.tM, tR: s.tR, matched: s.matched, flushed: s.flushed, gpv: n.gpv, rankNo: n.rankNo, active: n.active, directs: n.directs, pvCycle: n.pvCycle };
+    members[n.id] = { id: n.id, name: n.name, total: 0, byComp: {}, L: s.L, M: s.M, R: s.R, tL: s.tL, tM: s.tM, tR: s.tR, matched: s.matched, flushed: s.flushed, gpv: n.gpv, rankNo: n.rankNo, active: n.active, directs: n.directs, pvCycle: n.pvCycle, cycles: s.cycles };
   }
   for (const p of payouts) {
     const m = members[p.memberId];

@@ -100,3 +100,8 @@ export async function programStats(programId: number) {
 export type LedgerRow = { id: number; kind: string; amount: number; note: string | null; created_at: string };
 export const memberLedger = (memberId: number, limit = 40) =>
   query<LedgerRow>("SELECT id, kind, amount, note, created_at FROM mlmbiz_ledger WHERE member_id = ? AND amount <> 0 ORDER BY id DESC LIMIT " + Math.min(200, limit), [memberId]);
+
+export type OfferRow = { id: number; code: string; kind: "joining_pack" | "subscription" | "product" | "free_join"; name: string; price: number; pv: number; cycle: string | null; min_amount: number | null; payouts_json: string | null };
+/** Offers members can buy (joining packs, subscriptions, products). Free-join offers are signup-only and not listed. */
+export const listOffers = (programId: number, forShop = true) =>
+  query<OfferRow>(`SELECT id, code, kind, name, price, pv, cycle, min_amount, payouts_json FROM mlmbiz_offers WHERE program_id = ? AND is_active = 1 ${forShop ? "AND kind <> 'free_join'" : ""} ORDER BY sort_order, id`, [programId]);
