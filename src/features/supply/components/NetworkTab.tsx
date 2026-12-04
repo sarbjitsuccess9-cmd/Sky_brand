@@ -271,7 +271,9 @@ function Thread({ conn, onClose, t }: { conn: ConnRow | null; onClose: () => voi
       clearInterval(timer);
     };
   }, [id]);
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [msgs.length]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [msgs.length]);
 
   const send = async () => {
     if (!id || !text.trim()) return;

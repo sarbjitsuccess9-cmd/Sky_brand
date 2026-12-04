@@ -243,7 +243,7 @@ async function matrixSlot(q: Q, programId: number, from: number, width: number):
 export type PlaceTarget = { parentId: number; side: Side | null };
 
 /** Puts a waiting member in the tree: where the plan says (auto) or exactly where the sponsor dropped them (target). */
-export async function placeMember(q: Q, programId: number, memberId: number, target?: PlaceTarget): Promise<{ ok: boolean; error?: string }> {
+export async function placeMember(q: Q, programId: number, memberId: number, target?: PlaceTarget, opts: { anyParent?: boolean } = {}): Promise<{ ok: boolean; error?: string }> {
   const program = await lockProgram(q, programId);
   const plan = parsePlan(program?.plan_json);
   if (!program || !plan) return { ok: false, error: "Programme has no plan." };
@@ -259,7 +259,7 @@ export async function placeMember(q: Q, programId: number, memberId: number, tar
   if (target) {
     const p = (await q.q<{ id: number }>("SELECT id FROM mlmbiz_members WHERE id = ? AND program_id = ? AND (parent_id IS NOT NULL OR is_root = 1)", [target.parentId, programId]))[0];
     if (!p) return { ok: false, error: "That spot isn't in the team." };
-    const within = target.parentId === sponsor || (await q.q("SELECT 1 FROM mlmbiz_closure WHERE ancestor_id = ? AND descendant_id = ?", [sponsor, target.parentId])).length > 0;
+    const within = opts.anyParent || target.parentId === sponsor || (await q.q("SELECT 1 FROM mlmbiz_closure WHERE ancestor_id = ? AND descendant_id = ?", [sponsor, target.parentId])).length > 0;
     if (!within) return { ok: false, error: "You can only place people under yourself or your team." };
     parent = target.parentId;
     if (structure === "binary" || structure === "trinary") {

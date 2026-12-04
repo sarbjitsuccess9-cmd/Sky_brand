@@ -171,7 +171,7 @@ function Editor({ pipeline, accepted, stores, services, t, onDeleted }: { pipeli
         })}
       </div>
 
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext id="supply-pipeline-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
           <ol className="mt-4 space-y-2">
             {steps.map((s, i) => (

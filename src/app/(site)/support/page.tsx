@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronDown, CreditCard, FileText, Headphones, Mail, MessageCircle, PackageSearch, Phone, RotateCcw, Rocket, ShieldCheck, Truck } from "lucide-react";
 import { getSettings } from "@/lib/settings";
+import { getAppConfig } from "@/features/appConfig/queries";
 import { getSession } from "@/lib/session";
 import { SupportForm } from "@/features/shop/components/SupportForm";
 import { CallbackButton, LiveChatButton, SupportAnchors } from "@/features/support/components/SupportActions";
@@ -61,10 +62,28 @@ const SECTIONS: { id: string; title: string; icon: typeof Truck; faqs: [string, 
       ["Can you help with GST, trademark and documents?", "Yes. Engine → Documents lets you file GST, Udyam, trademark, IEC, FSSAI and more with an advisor."],
     ],
   },
+  {
+    id: "programs",
+    title: "Programs, plans & growth",
+    icon: Rocket,
+    faqs: [
+      ["Can I be in more than one program?", "One at a time. You can be a shopper, a business, a B2B or retail seller, a network member or a franchise partner — but only one at once. Open My program (/programs) to switch."],
+      ["What happens to my data when I switch programs?", "Nothing is deleted on the day. We keep your old program's data for 15 days — switch back within that time and it is all there. After 15 days it is cleared, and only a Sky Brand agent can recover it. Shoppers' order history is never deleted."],
+      ["How does the network (MLM) 1:1 matching work?", "Every product has its own commission. Your left and right sides each collect commission from the products bought under them. We match the two sides 1:1 and pay you the smaller amount to your wallet — for example ₹800 on the left and ₹900 on the right pays ₹800, and the extra ₹100 waits on the right. When the next ₹100 lands on the left it matches and you are paid again. No cap, no pyramid: the network grows upwards and across states."],
+      ["Is the lead generator free?", "Your first month is free — try any lead generator programme. After that it needs the Summit plan or higher, or you can buy leads separately by impressions."],
+      ["What does it cost if you create my ad accounts?", "If you already have Amazon, Facebook/Instagram or YouTube/Google Ads accounts, tracking your ad history is free. If you don't, our agents create and set up each platform profile for ₹150 + GST per platform."],
+      ["Can I pay after the job is done?", "Only on the Summit plan or higher. On Spark, Ignite and Ascend, services are paid before the work starts. Sellers who list a service can also choose whether they take money before or after the job."],
+      ["Do you offer warehousing?", "Yes. If you are near one of our stores you can use Sky Brand warehousing. Our first location is Kewal Park, New Delhi 110033 — contact details are on the warehousing page in your Seller Hub or Business Engine."],
+      ["Can you help me get funding or a loan?", "Yes — open Funding in the Business Engine and send an application. If an application is not approved you can apply again after 15 days."],
+      ["Which plan includes what?", "Documents filed: Spark 1, Ignite 2–3, Ascend 3, Summit 4, Titan 5, Empire 6+. Android and iOS apps for your brand start at Titan (Ignite to Summit get an installable web app). Lead generator, supply pipelines and the MLM business builder start at Summit. See every difference under Compare every plan on the YOU page."],
+    ],
+  },
 ];
 
 export default async function SupportPage({ searchParams }: { searchParams: Promise<{ order?: string }> }) {
-  const [{ order }, settings, session] = await Promise.all([searchParams, getSettings(), getSession()]);
+  const [{ order }, baseSettings, session, config] = await Promise.all([searchParams, getSettings(), getSession(), getAppConfig()]);
+  // Admin → App settings → Support contacts wins over the older settings keys when filled in.
+  const settings = { ...baseSettings, support_phone: config.support.phone || baseSettings.support_phone, support_email: config.support.email || baseSettings.support_email, support_whatsapp: config.support.whatsapp || baseSettings.support_whatsapp };
   return (
     <div className="pb-16">
       <SupportAnchors />

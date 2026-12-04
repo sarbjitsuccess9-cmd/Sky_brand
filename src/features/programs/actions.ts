@@ -17,7 +17,7 @@ export type ProgramCheck = { found: false } | { found: true; role: string; label
 const SwitchInput = z.object({ to: z.enum(PROGRAM_ROLES as [string, ...string[]]), confirm: z.literal("on", { message: "Tick the box to confirm." }) });
 
 /** Short-lived cookie that pre-fills the next sign-up form (keeps the person's details out of the URL). */
-export const PREFILL_COOKIE = "sky_prefill";
+const PREFILL_COOKIE = "sky_prefill";
 
 /**
  * Leave the current program and move to another. Nothing is deleted now: the old account is switched off with the table's

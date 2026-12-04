@@ -25,10 +25,10 @@ export const SETUP_STEPS = [
 ] as const;
 export type SetupKey = (typeof SETUP_STEPS)[number]["key"];
 
-export function parsePreference(raw: string | null): { idea?: string; platforms?: string[]; typeKey?: string | null; businessType?: string | null; source?: string } {
+export function parsePreference(raw: unknown): { idea?: string; platforms?: string[]; typeKey?: string | null; businessType?: string | null; source?: string } {
   try {
-    const j = raw ? JSON.parse(raw) : null;
-    return j && typeof j === "object" ? j : {};
+    const j = typeof raw === "string" ? JSON.parse(raw) : raw; // the driver may hand back an already-parsed object
+    return j && typeof j === "object" ? (j as object) : {};
   } catch {
     return {};
   }
