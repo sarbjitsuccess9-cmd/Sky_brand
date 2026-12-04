@@ -1,0 +1,47 @@
+# MLM Business Builder (`mlmbiz`)
+
+An entrepreneur (brand, **Summit or higher**: `planAtLeast(plan, "summit")`) designs, pays for and runs **their own**
+network-marketing programme on Sky. Not to be confused with `docs/modules/mlm.md` (Sky's own platform MLM, `mlm_*` tables).
+Lower plans see a preview (gallery with real examples) + upgrade / call CTA.
+
+## Routes
+| Route | What |
+|---|---|
+| `/engine/mlm` | Builder (9 steps) until live, then the brand dashboard. Tabs `?tab=overview|members|orders|payouts|products|suppliers|plan` |
+| `/m/[slug]` · `/m/[slug]/login` · `/m/[slug]/panel?tab=overview|team|shop|orders|wallet` | Member site for one programme (own cookie `mlmbiz_member`, path `/m`) |
+| `/admin/mlm-programs` | All programmes, bills, status override |
+
+Builder steps: ① products & goal ② structure gallery (26 templates) ③ tune ④ qualification & spill ⑤ caps/carry/ranks ⑥ custom bonuses ⑦ simulator (dnd-kit) ⑧ compliance ⑨ bill + `PayButton` (`purpose "mlm_plan"`, `refId` = `mlmbiz_bills.id`). Support topic `mlm-business` (`CallbackButton` + `LiveChatButton`).
+
+## Code
+- `engine/` **pure** (no server imports; runs in the browser simulator, server and plain Node): `types.ts`, `params.ts` (parameter catalogue = builder forms + defaults), `evaluate.ts` (tree, `evaluateEvent`, `closeCycle`, `simulate`), `templates.ts` (source of seed 079), `describe.ts` (plain-language sentences + worked examples computed by the engine), `bill.ts` (resource-based quote). `persist.ts` = SQL side over a tiny `Q` interface (used by `runtime.ts` in Next and by `scripts/mlmbiz-cycle.mjs`).
+- `actions.ts` (brand, `mine()` = signed-in brand's own programme + Summit check, zod in `schema.ts`), `adminActions.ts`, `member/actions.ts` + `member/session.ts`, `queries.ts`, `components/*`.
+- `src/features/payments/handlers/mlm_plan.ts`: `quote()` = stored bill; `fulfil()` = bill paid → `ensureRoot` → programme `live`.
+
+## Plan model
+`plan_json = { components:[{id,type,params}], ranks:[], rules:{spillEligible,activePV,placement,cycle,repurchaseCounts} }`. Component types: `binary` (opening 1:1/1:2/2:1, % or fixed per pair, caps, carry/flush, qualification), `trinary`, `unilevel` (compression, width-unlock, infinity), `repurchase`, `matrix` (spill, cycle bonus, re-entry %), `direct` (fast-start), `matching`, `stairstep` (+breakaway override), `generation`, `passup` (x-up), `monoline`, `board`, `pool` (global turnover pool), `rank_cap`, `extra` (custom bonus: trigger, payee, %/₹, condition, caps). Every earning component also takes `capDaily/capWeekly/capCycle/capTotal`.
+`evaluateEvent(plan, tree, state, event)` pays one order; `closeCycle` shares pools and flushes carry. The simulator plays the same functions over a sample tree, so the preview equals the payout. Binary check: left 800 / right 900 pays 800, carries right 100; next left +100 pays 100.
+
+## Tables (migration `059_mlm_builder.sql`, seed `079_mlm_plan_templates.sql`)
+- `mlmbiz_plan_templates` reference gallery (slug, family, goal, `plan_json`).
+- `mlmbiz_programs` one per brand: identity (`eb_vendor_id`, `slug`, `name`, `tagline`, `goal`), lifecycle (`status` draft → awaiting_payment → pending_review → live ⇄ paused → closed, `builder_step`, `live_at`, `staff_note`), rule book (`plan_json`, `template_slug`, `pv_ratio`, `min_withdraw`), commercial (`member_capacity`, `features`, `compliance_ack*`), cycle state (`cycle_key`, `cycle_started_at` – ledger rows after it count toward cycle caps).
+- `mlmbiz_products` programme product list: own (`product_list.eb_vendor_id`) or B2B (`sky_product_channels.channel='b2b'`, `moq`), `sell_price`, `pv`.
+- `mlmbiz_members` people (root = brand, `is_root=1`, never paid). Tree: `sponsor_id` (recruiter), `parent_id` + `side` (placement; NULL parent + `status='waiting'` = not yet placed), `seq` (placement order: monoline/board), `rank_no` (held from last closed cycle), `pv_cycle`/`pv_total`, `code` (referral), `bank_snapshot`, `reentries`.
+- `mlmbiz_closure` placement ancestry with leg (`L/M/R`) – for team counts/queries. `mlmbiz_volume` per member leg totals, **carry**, opening-pair flag, matched/flushed totals.
+- `mlmbiz_ledger` the money trail: `kind` (= component type, `flush`, `withdrawal`, `withdrawal_refund`, `wallet_spend`, `adjustment`), `component`, `amount` (₹, negative = debit), `volume`, `order_id`, `source_member_id`, **`idem_key` UNIQUE per programme**. `mlmbiz_wallets` (balance, total_earned, withdrawn) is only moved through `post()` in `persist.ts`.
+- `mlmbiz_withdrawals` (pending/approved/paid/rejected, bank snapshot, reference). `mlmbiz_orders` member orders = the **brand's** orders only (items JSON, `pv`, payment cod|wallet, `commission_run_at` = plan applied). `mlmbiz_bills` (`line_items` JSON, `raw_total`, `subtotal`, GST, `status` quote|paid|waived|cancelled, `payment_id`). `mlmbiz_cycles` UNIQUE (programme, cycle key).
+
+## Money rules
+- An order is applied once: programme row locked `FOR UPDATE`, order `commission_run_at` checked, ledger `idem_key` UNIQUE. Orders paid by a member who is still waiting run when they are placed.
+- Wallet = ledger sum. Withdrawal holds money immediately; rejection refunds (`wdr:<id>`).
+- Caps/active status/ranks are derived from the ledger and `pv_cycle`; nothing needs resetting except at cycle close.
+- Bill: `quoteBill()` is recomputed on the server in `createBillAction`; the payment `quote()` reads the stored bill. Bands: normal ₹9,000–15,000, powerful ₹20,000–25,000, above that “talk to us”; GST 18%.
+
+## Cycle close
+`node --env-file-if-exists=.env.local scripts/mlmbiz-cycle.mjs [--program=ID] [--key=2026-12]` — shares pools, flushes carry (`carry: none|limited`), snapshots ranks, resets `pv_cycle`. Idempotent per (programme, key). Not scheduled by the app; run it when a period ends (cron or the “Sky team runs your cycle close” add-on). Requires Node ≥ 22.18 (type stripping; `scripts/mlmbiz-ts-hook.mjs` resolves the extensionless imports).
+
+## Not built yet / notes
+- Matrix auto re-entry only withholds the % and counts `reentries`; no new position is created. Board re-entry likewise counts only.
+- Online (Razorpay) payment of member orders is not wired: members pay the brand (UPI/COD, brand marks “Payment received”) or from wallet.
+- Plan is locked once live (staff can set the programme back to draft in `/admin/mlm-programs`).
+- Runtime loads a programme's whole tree per order (fine to a few thousand members; capacity tiers are priced accordingly).

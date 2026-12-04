@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ExternalLink, Trash2 } from "lucide-react";
 import { getEngine, myCategories } from "@/features/engine/shared/context";
 import { PageHeader } from "@/features/engine/shared/ui";
+import { getProductBilling } from "@/features/sales/billing";
 import { ProductForm } from "@/features/engine/products/ProductForm";
 import { getMyProduct, TAX_RATES } from "@/features/engine/products/queries";
 import { deleteProductAction } from "@/features/engine/products/actions";
@@ -14,7 +15,7 @@ export const metadata = { title: "Edit product" };
 export default async function EditProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const { me } = await getEngine();
-  const [p, categories] = await Promise.all([getMyProduct(me.id, Number(id)), myCategories(me.id)]);
+  const [p, categories, billing] = await Promise.all([getMyProduct(me.id, Number(id)), myCategories(me.id), getProductBilling(Number(id))]);
   if (!p) notFound();
   return (
     <>
@@ -39,6 +40,7 @@ export default async function EditProductPage({ params, searchParams }: { params
       />
       {sp.created && <p className="mb-4 rounded-xl bg-ok/10 px-4 py-3 text-sm font-medium text-ok">Product published. It&apos;s live on your storefront now.</p>}
       <ProductForm
+        billing={billing}
         categories={categories}
         taxRates={TAX_RATES}
         initial={{

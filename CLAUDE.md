@@ -18,6 +18,14 @@ existing **mvogms MySQL schema**. Don't read the whole repo — use the map belo
 | Business types directory + storefront designs | `/business/*`, `/stores` | `src/features/business`, `storefront` | docs/modules/business.md |
 | Plans (Spark → Empire) | `/you#plans`, `/engine/billing`, `/admin/plans` | `src/features/home/plans.ts` | docs/modules/home.md |
 | Sky Academy (courses, enrolment) | `/learn/*`, `/admin/academy` | `src/features/learn` | docs/modules/learn.md |
+| Payments (Razorpay), live chat, callbacks | `/support#chat`, `/admin/support` | `src/features/payments`, `src/features/support` | docs/modules/payments.md, support.md |
+| MLM — Sky's own network (binary 1:1) | `/network/*`, `/admin/mlm` | `src/features/mlm` | docs/modules/mlm.md |
+| MLM business builder (brands run their own plan) | `/engine/mlm`, `/m/[slug]`, `/admin/mlm-programs` | `src/features/mlmbiz` | docs/modules/mlmbiz.md |
+| Lead generator, platform connections, ad tracker | `/engine/leadgen`, `/seller/leadgen`, `/engine/growth` | `src/features/leadgen` | docs/modules/leadgen.md |
+| Supply network, pipelines, automation, warehousing | `/engine/supply`, `/seller/supply`, `/warehousing` | `src/features/supply` | docs/modules/supply.md |
+| Funding & loans (every panel) + lender desk | `/*/funding`, `/admin/lender-desk` | `src/features/funding` | docs/modules/funding.md |
+| Setup gate, merchant gateways, upcoming sales | `/engine/setup`, `/engine/gateways`, `/sales` | `src/features/engine/setup`, `gateways`, `sales` | docs/modules/setup-gateways-sales.md |
+| Programs (one at a time), app config | `/programs`, `/admin/app-config`, `/api/app-config` | `src/features/programs`, `appConfig` | docs/modules/programs.md |
 | Media (images/videos) | `/media/*` | `src/lib/media.ts`, `public/media` | docs/MEDIA.md |
 | Database | — | `db/migrations`, `db/seeds`, `src/lib/db.ts` | docs/DATABASE.md |
 
@@ -37,7 +45,7 @@ Demo logins: business `meera@halodecor.in`/`demo1234` · shopper `rhea.khanna@ex
 2. **SQL only through `src/lib/db.ts`** (`query`, `one`, `exec`, `transaction`) with `?` placeholders. Never concatenate user input into SQL.
 3. **Never change or drop legacy columns** — the PHP system may still use this DB. Add a new numbered file in `db/migrations/` (next free number) for schema changes; seed data goes in `db/seeds/`. Never edit an applied file.
 4. **ID mapping:** entrepreneur = `eb_vendor_list.id` (all `user_*` and `eb_*` tables point here); shopper = `client_list.id`; staff = `users.id`; B2B seller = `vendor_list.id`; retail seller = `b_vendor_list.id`; network = `m_vendor_list.id`; franchise = `f_distributor_list.id`. Product owner: `product_list.eb_vendor_id` (entrepreneur), `vendor_id` (B2B seller), `b_vendor_id` (retail seller). Tables shared by all member types key on `(user_role, user_id)`. Current entrepreneur plan = `eb_vendor_list.sky_plan` (legacy `subscription_plan` is an ENUM — write it with `legacyPlanEnum()`).
-5. **Auth:** `getSession()` / `requireRole("entrepreneur" | "customer" | "admin")` from `src/lib/session.ts`. Every Engine/Admin query must filter by the session's id.
+5. **Auth:** `getSession()` / `requireRole(role | role[])` from `src/lib/session.ts`. Gate features by plan with `planAtLeast(plan, "summit")` (`src/features/home/planRank.ts`); product visibility by channel with `src/features/catalog/channels.ts`; payments only through `src/features/payments` (never trust a browser-sent amount); sensitive IDs/keys are AES-GCM encrypted. Every Engine/Admin query must filter by the session's id.
 6. **Design:** use tokens from `src/app/globals.css` (`bg-brand`, `text-ink`, `bg-night`, `border-line`, `.wrap`, `.eyebrow`) and kit in `src/components/ui/*`. Images are plain `<img>`/`<Img>` and `<video>` with paths from `src/lib/media.ts`. Read docs/DESIGN.md before building UI.
 7. **Copy:** emotional and plain ("Turn your idea into a business", not "Submit"). Prices with `formatINR`; product prices are VARCHAR in the DB → `toNumber()`.
 8. Server-only modules start with `import "server-only"`. Client components only where interaction is needed.

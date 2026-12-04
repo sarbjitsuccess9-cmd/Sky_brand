@@ -1,6 +1,9 @@
 import "server-only";
 import { cache } from "react";
 import { one, query } from "@/lib/db";
+import { saleBadgesFor, type SaleBadgeInfo } from "@/features/sales/queries";
+import { getBillingFor } from "@/features/sales/billing";
+import type { ProductBilling } from "@/features/sales/billing-label";
 import { resolveImage } from "@/lib/media";
 import { CHANNEL_JOIN, CHANNEL_SQL, channelWhere, SELLER_JOINS, SELLER_LIVE_SQL, SELLER_NAME_SQL, type Channel, type ChannelView } from "./channels";
 
@@ -32,6 +35,8 @@ export type ProductCardData = {
   tags: string;
   pack_name: string;
   channel?: Channel; // retail | b2b | mlm_special (see channels.ts)
+  sale?: SaleBadgeInfo; // approved entry in a live/upcoming sale (src/features/sales)
+  billing?: ProductBilling; // one_time | monthly | quarterly | yearly
   moq?: number | null; // b2b minimum order quantity
   mlm_commission?: number | null; // mlm_special: commission credited on purchase
 };
@@ -109,7 +114,18 @@ export async function listProducts(f: ProductFilters = {}): Promise<ProductCardD
     f.limit ?? 24,
     f.offset ?? 0,
   ]);
-  return rows.map((r) => fixImage({ ...r, moq: r.moq == null ? null : Number(r.moq), mlm_commission: r.mlm_commission == null ? null : Number(r.mlm_commission) }));
+  const ids = rows.map((r) => r.id);
+  // Sale badges + billing cycles are optional extras: a failure here must never break a product listing.
+  const [badges, billing] = await Promise.all([saleBadgesFor(ids).catch(() => ({})), getBillingFor(ids).catch(() => ({}))]);
+  return rows.map((r) =>
+    fixImage({
+      ...r,
+      moq: r.moq == null ? null : Number(r.moq),
+      mlm_commission: r.mlm_commission == null ? null : Number(r.mlm_commission),
+      sale: (badges as Record<number, SaleBadgeInfo>)[r.id],
+      billing: (billing as Record<number, ProductBilling>)[r.id],
+    }),
+  );
 }
 
 export async function countProducts(f: ProductFilters = {}): Promise<number> {

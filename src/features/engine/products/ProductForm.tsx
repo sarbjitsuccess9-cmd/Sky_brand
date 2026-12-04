@@ -6,6 +6,8 @@ import { Field, FormError, Input, Select, Textarea } from "@/components/ui/Form"
 import { discountPercent, formatINR, toNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { saveProductAction } from "./actions";
+import { BillingCycleFields } from "@/features/sales/components/BillingCycleFields";
+import type { ProductBilling } from "@/features/sales/billing-label";
 import { SubmitButton, useActionToast } from "../shared/client";
 import type { MyCategory } from "../shared/context";
 
@@ -30,7 +32,7 @@ type Initial = {
   moq?: number | null;
 };
 
-export function ProductForm({ initial = {}, categories, taxRates }: { initial?: Initial; categories: MyCategory[]; taxRates: string[] }) {
+export function ProductForm({ initial = {}, categories, taxRates, billing }: { initial?: Initial; categories: MyCategory[]; taxRates: string[]; billing?: ProductBilling }) {
   const [state, action] = useActionState(saveProductAction, undefined);
   useActionToast(state);
   const [price, setPrice] = useState(initial.price ?? "");
@@ -101,6 +103,9 @@ export function ProductForm({ initial = {}, categories, taxRates }: { initial?: 
               </Field>
             </div>
           </div>
+        </Box>
+        <Box title="How it's sold">
+          <BillingCycleFields defaultValue={billing} />
         </Box>
         <Box title="Packaging & warranty">
           <div className="grid gap-4 sm:grid-cols-3">

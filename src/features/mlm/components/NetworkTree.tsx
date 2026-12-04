@@ -87,7 +87,7 @@ export function NetworkTree({ tree, levels, viewerCode, inviteBase, isViewerRoot
   const invite = (s: Slot) => `${inviteBase}&sponsor=${encodeURIComponent(s.parent?.code ?? viewerCode)}&position=${s.side === "R" ? "right" : "left"}`;
 
   return (
-    <DndContext sensors={sensors} onDragStart={(e) => setDragging(waiting.find((w) => `member:${w.id}` === e.active.id) ?? null)} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
+    <DndContext id="network-tree" sensors={sensors} onDragStart={(e) => setDragging(waiting.find((w) => `member:${w.id}` === e.active.id) ?? null)} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
     {(waiting.length > 0 || note) && (
       <div className="mb-3 rounded-2xl border border-amber-300/30 bg-amber-300/5 p-4">
         {waiting.length > 0 && (

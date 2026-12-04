@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { saveProductBilling } from "@/features/sales/billing";
 import { redirect } from "next/navigation";
 import { exec, one, query, transaction } from "@/lib/db";
 import { saveUpload, UploadError } from "@/lib/storage";
@@ -114,6 +115,8 @@ export async function saveProductAction(_prev: ActionResult, fd: FormData): Prom
      ON DUPLICATE KEY UPDATE channel = VALUES(channel), moq = VALUES(moq), listed_by_role = 'entrepreneur', listed_by_id = VALUES(listed_by_id), approved = 1`,
     [productId, bulk ? "b2b" : "retail", bulk ? moq : null, uid],
   );
+  const billingError = await saveProductBilling(uid, productId, fd); // one-time / monthly / quarterly / yearly
+  if (billingError) return fail(billingError);
   revalidatePath("/engine", "layout");
   if (!id) redirect(`/engine/products/${productId}?created=1`);
   return ok("Product saved", productId);

@@ -8,6 +8,8 @@ import { Img, Price, Rating } from "@/components/ui/Bits";
 import { discountPercent, idSlug, toNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ProductCardData } from "../queries";
+import { SaleBadge } from "@/features/sales/components/SaleBadge";
+import { billingLabel } from "@/features/sales/billing-label";
 
 /** The one product tile used everywhere (home rails, shop grid, storefronts). */
 export function ProductCard({ p, className, dark }: { p: ProductCardData; className?: string; dark?: boolean }) {
@@ -29,6 +31,7 @@ export function ProductCard({ p, className, dark }: { p: ProductCardData; classN
     >
       <Link href={href} className={cn("relative block aspect-square overflow-hidden", dark ? "bg-night-3" : "bg-mist")}>
         <Img src={p.image_path} alt={p.name} className="size-full transition-transform duration-700 ease-out group-hover:scale-[1.07]" />
+        {p.sale && <SaleBadge info={p.sale} className="absolute bottom-3 left-3" />}
         {off > 0 && <span className="absolute left-3 top-3 rounded-md bg-sale px-2 py-0.5 text-[11px] font-bold text-white">-{off}%</span>}
         {p.is_trending === 1 && off === 0 && (
           <span className="absolute left-3 top-3 rounded-md bg-ink px-2 py-0.5 text-[11px] font-bold text-white">Trending</span>
@@ -76,6 +79,7 @@ export function ProductCard({ p, className, dark }: { p: ProductCardData; classN
           )}
         </div>
         <div className="mt-auto flex items-end justify-between gap-2 pt-1">
+          {p.billing && p.billing.cycle !== "one_time" && <p className="mb-0.5 text-[11px] font-semibold text-brand">{billingLabel(p.billing, p.price)}</p>}
           <Price price={p.price} regular={p.reg_price} size="sm" className={cn("[&>span:last-child]:hidden", dark && "[&>span:first-child]:text-white")} />
           <button
             onClick={() => {

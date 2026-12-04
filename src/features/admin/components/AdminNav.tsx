@@ -58,6 +58,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: "/admin/messages", label: "Messages", icon: MessageSquare, badge: "messages" },
       { href: "/admin/experts", label: "Experts", icon: UserRoundCheck },
       { href: "/admin/mlm", label: "MLM network", icon: Network },
+      { href: "/admin/mlm-programs", label: "MLM programmes", icon: Network },
       { href: "/admin/seller-desk", label: "Seller desk", icon: ShieldCheck },
       { href: "/admin/lender-desk", label: "Lender desk", icon: Landmark },
       { href: "/admin/support", label: "Support & payments", icon: Headset },

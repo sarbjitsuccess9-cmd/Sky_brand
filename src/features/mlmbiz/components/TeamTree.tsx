@@ -93,7 +93,7 @@ export function TeamTree({ nodes, rootId, structure, width, placeableIds, allowe
   };
 
   return (
-    <DndContext sensors={sensors} onDragStart={(e) => setActive(Number(String(e.active.id).slice(2)))} onDragEnd={end} onDragCancel={() => setActive(null)}>
+    <DndContext id="mlmbiz-team" sensors={sensors} onDragStart={(e) => setActive(Number(String(e.active.id).slice(2)))} onDragEnd={end} onDragCancel={() => setActive(null)}>
       {waiting.length > 0 && (
         <div className="mb-3 rounded-2xl border border-brand/30 bg-brand/5 p-3">
           <p className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-brand"><Users className="size-4" /> {waiting.length} waiting to be placed — drag into a free slot</p>

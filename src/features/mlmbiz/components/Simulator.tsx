@@ -165,7 +165,7 @@ export function Simulator({ plan }: { plan: Plan }) {
   const danger = res.pct > 60;
 
   return (
-    <DndContext sensors={sensors} onDragStart={(e) => setActive(Number(String(e.active.id).slice(2)))} onDragEnd={onEnd} onDragCancel={() => setActive(null)}>
+    <DndContext id="mlmbiz-sim" sensors={sensors} onDragStart={(e) => setActive(Number(String(e.active.id).slice(2)))} onDragEnd={onEnd} onDragCancel={() => setActive(null)}>
       <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center gap-2">
