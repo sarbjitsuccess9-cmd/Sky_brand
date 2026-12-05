@@ -24,7 +24,7 @@ export const planSchema = z.object({
   })).max(12),
   offers: z.array(offerSchema).max(30).optional(),
   rules: z.object({
-    spillEligible: z.boolean(), activePV: n0, placement: z.enum(["auto", "manual"]), cycle: z.enum(["daily", "weekly", "monthly"]), repurchaseCounts: z.boolean(),
+    spillEligible: z.boolean(), activePV: n0, placement: z.enum(["auto", "manual"]), placeBy: z.enum(["extreme", "breadth"]).optional(), cycle: z.enum(["daily", "weekly", "monthly"]), repurchaseCounts: z.boolean(),
     minJoinAmount: n0.optional(), requireAutoship: z.boolean().optional(), capDailyAll: n0.optional(), capWeeklyAll: n0.optional(),
     payout: z.object({ adminChargePct: n0.max(50), tdsPct: n0.max(50), minWithdrawal: n0, payoutDay: z.number().int().min(0).max(28) }).optional(),
   }),

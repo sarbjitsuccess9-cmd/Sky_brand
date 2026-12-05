@@ -62,7 +62,7 @@ export const en: Record<string, string> = {
   "words.est": "Estimated setup: {amt} + GST",
   // qualify + limits
   "q.rules": "Rules for everyone", "q.spill": "Spill income counts", "q.spillH": "Earn from members placed under you by others (spill).", "q.repeat": "Repeat orders count as team volume", "q.repeatH": "Keeps members buying, not just joining.",
-  "q.active": "Points a member must buy to be \"active\"", "q.where": "Where do new members go?", "q.auto": "Placed automatically", "q.manual": "Sponsor drags them into place",
+  "q.active": "Points a member must buy to be \"active\"", "q.where": "Where do new members go?", "q.fill": "How should a new member fill the tree?", "q.fillExtreme": "Straight down the chosen side (left of left of left… until a slot is free)", "q.fillBreadth": "Level by level (the nearest free slot on that side)", "q.fillHint": "Example: Left is taken and someone else picks Left → they go under that Left member's left. If that is taken too, the next one goes under that member's left, and so on, until an empty position is found. Right works the same way.", "q.auto": "Placed automatically", "q.manual": "Sponsor drags them into place",
   "l.books": "How often do you close the books?", "l.daily": "Every day", "l.weekly": "Every week", "l.monthly": "Every month", "l.ranks": "Ranks",
   "meter.green": "Healthy", "meter.amber": "Watch this", "meter.red": "Too generous", "meter.of100": "Of every ₹100 sold, about ₹{n} goes to members",
   // test bench

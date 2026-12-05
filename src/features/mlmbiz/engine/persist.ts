@@ -399,10 +399,20 @@ export async function placeMember(q: Q, programId: number, memberId: number, tar
       const c = (await q.q<{ l: number; r: number }>("SELECT legs_l AS l, legs_r AS r FROM mlmbiz_members WHERE id = ?", [sponsor]))[0];
       want = num(c?.l) <= num(c?.r) ? "L" : "R";
     }
-    // The sponsor's own slot first; otherwise the shallowest free parent inside that leg.
+    // The sponsor's own slot first; otherwise (extreme) straight down that side until a slot is free, or (breadth) the shallowest free parent inside that leg.
     const direct = (await q.q("SELECT 1 FROM mlmbiz_members WHERE program_id = ? AND parent_id = ? AND side = ?", [programId, sponsor, want])).length === 0;
     if (direct) {
       parent = sponsor;
+      side = want;
+    } else if (plan.rules.placeBy !== "breadth") {
+      // Left of left of left… (or right of right…): follow the chosen side down the chain until the first empty position.
+      let cur = sponsor;
+      for (let guard = 0; guard < 100000; guard++) {
+        const next = (await q.q<{ id: number }>("SELECT id FROM mlmbiz_members WHERE program_id = ? AND parent_id = ? AND side = ? LIMIT 1", [programId, cur, want]))[0];
+        if (!next) break;
+        cur = next.id;
+      }
+      parent = cur;
       side = want;
     } else {
       const f = await firstFree(q, programId, sponsor, legs, want);

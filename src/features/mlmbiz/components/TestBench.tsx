@@ -58,8 +58,19 @@ export function TestBench({ plan, fallback }: { plan: Plan; fallback: DemoOffer[
   const warns = useMemo(() => warningsFor(plan, res, nodes), [plan, res, nodes]);
 
   /** Finds a free spot. `from` starts the search under one member; `want` forces a side. */
-  const spot = (list: BNode[], from: number | null, want: Side | null): { parentId: number; side: Side | null } | string => {
+  const spot = (list: BNode[], from: number | null, want: Side | null, sponsorId: number | null = null): { parentId: number; side: Side | null } | string => {
     const kids = (id: number) => list.filter((n) => n.parentId === id);
+    // Extreme placement (default): straight down the chosen side — left of left of left… — until a slot is free.
+    if (fixed && plan.rules.placeBy !== "breadth" && (want || from == null || sponsorId != null)) {
+      let cur = from ?? sponsorId ?? 1;
+      const count = (id: number, sd: Side) => { let c = 0; const walk = (x: number) => kids(x).forEach((k) => { if (k.side === sd) c++; walk(k.id); }); walk(id); return c; };
+      const sd: Side = want ?? (count(cur, "L") <= count(cur, "R") ? "L" : "R");
+      for (let guard = 0; guard < 5000; guard++) {
+        const next = kids(cur).find((k) => k.side === sd);
+        if (!next) return { parentId: cur, side: sd };
+        cur = next.id;
+      }
+    }
     if (from != null && want && fixed) return kids(from).some((k) => k.side === want) ? "That spot is already taken. Pick another side or leave it on Auto." : { parentId: from, side: want };
     if (from != null && !fixed && kids(from).length >= limit) return "That member's row is full. Pick another member.";
     if (from != null && !fixed && parent !== "auto") return { parentId: from, side: null };
@@ -77,7 +88,7 @@ export function TestBench({ plan, fallback }: { plan: Plan; fallback: DemoOffer[
   };
 
   const addOne = (list: BNode[], o: DemoOffer, q: number, p: number | null, s: Side | null, sponsor: number | null): BNode[] | string => {
-    const r = spot(list, p, s);
+    const r = spot(list, p, s, sponsor);
     if (typeof r === "string") return r;
     const id = Math.max(...list.map((n) => n.id)) + 1;
     return [...list, mkNode(id, o, q, r.parentId, sponsor ?? r.parentId, r.side, Math.max(...list.map((n) => n.seq)) + 1)];

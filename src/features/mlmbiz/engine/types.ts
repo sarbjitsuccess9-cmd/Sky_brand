@@ -38,6 +38,7 @@ export type Rules = {
   spillEligible: boolean; // income from members placed under you by someone else's recruiting
   activePV: number; // personal PV per cycle that makes a member "active" (0 = everyone is active)
   placement: "auto" | "manual"; // auto = system places; manual = sponsor drags waiting members into the tree
+  placeBy?: "extreme" | "breadth"; // auto placement: "extreme" = straight down the chosen side (left of left of left…) until a slot is free; "breadth" = shallowest free slot inside that side. Default: extreme
   cycle: "daily" | "weekly" | "monthly";
   repurchaseCounts: boolean; // repeat orders / renewals count as binary volume
   minJoinAmount?: number; // first order below this does not make the member eligible (0 = any)

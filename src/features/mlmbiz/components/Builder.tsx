@@ -328,6 +328,19 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
                         <button key={k} type="button" onClick={() => setPlan((p) => ({ ...p, rules: { ...p.rules, placement: k } }))} className={cn("min-h-12 rounded-2xl border-2 px-3.5 py-2 text-left text-[14px] font-semibold", plan.rules.placement === k ? "border-violet-300 bg-violet-50 ring-4 ring-violet-300/50" : "border-line")}>{lbl}</button>
                       ))}
                     </div>
+                    {plan.rules.placement === "auto" && (
+                      <div className="mt-3">
+                        <label className="mb-2 block text-[14.5px] font-bold">{t("q.fill")}</label>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {([["extreme", t("q.fillExtreme")], ["breadth", t("q.fillBreadth")]] as const).map(([k, lbl]) => (
+                            <button key={k} type="button" onClick={() => setPlan((p) => ({ ...p, rules: { ...p.rules, placeBy: k } }))} className={cn("min-h-12 rounded-2xl border-2 px-3.5 py-2 text-left text-[14px] font-semibold", (plan.rules.placeBy ?? "extreme") === k ? "border-violet-300 bg-violet-50 ring-4 ring-violet-300/50" : "border-line bg-white hover:border-ink/30")}>
+                              {lbl}
+                            </button>
+                          ))}
+                        </div>
+                        <Hint>{t("q.fillHint")}</Hint>
+                      </div>
+                    )}
                   </div>
                 </div>
               </GroupCard>
