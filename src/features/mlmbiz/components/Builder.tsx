@@ -23,7 +23,8 @@ import { ModelStep, capacityFor } from "./ModelStep";
 import { savePayoutSettingsAction } from "./modelActions";
 import { ParamControls } from "./ParamControls";
 import { Num, RankEditor } from "./ParamEditor";
-import { Simulator } from "./Simulator";
+import { TemplateDemo } from "./TemplateDemo";
+import { TestBench } from "./TestBench";
 import { PlanWords, StoryCard } from "./Story";
 import { StructureStep } from "./StructureStep";
 
@@ -41,7 +42,7 @@ const STEPS = [
   ["Who qualifies", "Decide who gets paid, and when."],
   ["Limits & ranks", "Keep payouts safe and give leaders something to climb to."],
   ["Your own bonuses", "Optional. Add a bonus only your brand has."],
-  ["Try it", "Drag a sample team into place and watch the money move."],
+  ["Test bench", "Add demo members, choose what they buy, and see every payout at once."],
   ["Safety check", "Genuine products, honest income, your state's rules."],
   ["Summary & bill", "Your whole plan on one page, and exactly what you are paying for."],
 ] as const;
@@ -113,6 +114,8 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
   const setActivePV = (n: number) => setPlan((p) => ({ ...p, rules: { ...p.rules, activePV: n } }));
 
   const offer = useMemo(() => storyOffer(intake), [intake]);
+  const [demo, setDemo] = useState<Template | null>(null);
+  const demoFallback = useMemo(() => intake.offers.map((o) => ({ id: o.id, name: o.name, price: o.price, pv: o.pv, kind: o.kind === "pack" ? "joining_pack" : o.kind === "free" ? "free_join" : o.kind })), [intake.offers]);
   const quote = useMemo(() => quoteBill(plan, capacity, features), [plan, capacity, features]);
   const errors = useMemo(() => validatePlan(plan), [plan]);
   const health = useMemo(() => healthOf(plan, offer), [plan, offer]);
@@ -207,7 +210,8 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
   const nutshell = intake.model ? MODELS.find((m) => m.key === intake.model) : null;
 
   return (
-    <div className="pb-32">
+    <div className="pb-44 lg:pb-32">
+      <TemplateDemo template={demo} fallback={demoFallback} onClose={() => setDemo(null)} onUse={pickTemplate} />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <ExplainToggle />
         <span className="ml-auto flex items-center gap-1.5 text-[12.5px] font-semibold text-muted" aria-live="polite">
@@ -231,7 +235,7 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
 
           {step === 1 && <ModelStep intake={intake} setIntake={setIntake} name={name} setName={setName} goal={goal} setGoal={setGoal} products={products} picked={picked} setPicked={setPicked} activePV={plan.rules.activePV} setActivePV={setActivePV} />}
 
-          {step === 2 && <StructureStep plan={plan} setPlan={(f) => setPlan(f, true)} model={intake.model} templates={templates} slug={slug} pickTemplate={pickTemplate} />}
+          {step === 2 && <StructureStep plan={plan} setPlan={(f) => setPlan(f, true)} model={intake.model} templates={templates} slug={slug} onPreview={setDemo} />}
 
           {step === 3 && (
             <div className="space-y-5">
@@ -343,7 +347,7 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
             </div>
           )}
 
-          {step === 7 && <Simulator plan={plan} offer={offer} />}
+          {step === 7 && <TestBench plan={plan} fallback={demoFallback} />}
 
           {step === 8 && <ComplianceStep plan={plan} hasRepeat={hasRepeat} checks={checks} setChecks={(c) => { setChecks(c); touch(); }} name={name} programId={program.id} />}
 
@@ -371,7 +375,7 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
       </div>
 
       {!lock && (
-        <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 backdrop-blur lg:left-[var(--engine-side,0px)]">
+        <div className="fixed inset-x-0 bottom-[60px] z-30 border-t border-line bg-white/95 backdrop-blur lg:bottom-0 lg:left-[var(--engine-side,0px)]">
           <div className="wrap flex items-center justify-between gap-3 py-3">
             <Button variant="outline" size="lg" disabled={step === 1 || pending} onClick={() => setStep(step - 1)}><ArrowLeft className="size-4" /> Back</Button>
             <span className="hidden text-[13px] text-muted sm:block">{step < 9 ? `Next: ${STEPS[step]![0]}` : "Last step"}</span>

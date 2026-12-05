@@ -1,8 +1,9 @@
 "use client";
 
 // Small shared visual kit for the MLM builder: colour tones, "explain like I'm new" context, glossary chips, meters, cards.
-import { createContext, useContext, useState, type ReactNode } from "react";
-import { Lightbulb } from "lucide-react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Lightbulb, X } from "lucide-react";
 import { LiquidToggle } from "@/components/ui/LiquidGlass";
 import { cn } from "@/lib/utils";
 import { GLOSSARY, type Health } from "./model";
@@ -183,5 +184,37 @@ export function KitStyles() {
       .mlb-coin{animation:mlb-coin 1.6s ease-out infinite}
       @media (prefers-reduced-motion:reduce){.mlb-float,.mlb-coin{animation:none}}
     `}</style>
+  );
+}
+
+/** Big overlay for demos: a bottom sheet on phones, a wide dialog on desktop. */
+export function BigSheet({ open, onClose, title, sub, actions, children }: { open: boolean; onClose: () => void; title: string; sub?: string; actions?: ReactNode; children: ReactNode }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", k);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = prev; };
+  }, [open, onClose]);
+  if (!mounted || !open) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[900]" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="absolute inset-0 bg-ink/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="mlb-pop absolute inset-x-0 bottom-0 flex h-[94vh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-lift sm:inset-5 sm:mx-auto sm:h-auto sm:max-w-[1240px] sm:rounded-3xl">
+        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-gradient-to-r from-brand/10 to-white px-4 py-3 sm:px-6">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-xl font-extrabold leading-tight sm:text-2xl">{title}</h2>
+            {sub && <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{sub}</p>}
+          </div>
+          {actions}
+          <button type="button" onClick={onClose} aria-label="Close" className="grid size-10 place-items-center rounded-full bg-mist hover:bg-line"><X className="size-5" /></button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</div>
+      </div>
+    </div>,
+    document.body,
   );
 }

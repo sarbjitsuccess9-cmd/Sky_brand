@@ -7,7 +7,7 @@ import { CallbackButton, LiveChatButton } from "@/features/support/components/Su
 import { BrandDashboard } from "@/features/mlmbiz/components/BrandDashboard";
 import { Builder } from "@/features/mlmbiz/components/Builder";
 import { StartButton } from "@/features/mlmbiz/components/StartButton";
-import { exampleForPlan } from "@/features/mlmbiz/engine/describe";
+import { PreviewTemplates } from "@/features/mlmbiz/components/PreviewTemplates";
 import { getProgram, latestBill, listOwnProducts, listTemplates, planOf } from "@/features/mlmbiz/queries";
 
 export const metadata = { title: "MLM business" };
@@ -32,15 +32,7 @@ export default async function MlmBusinessPage({ searchParams }: { searchParams: 
           <LiveChatButton topic="mlm-business" label="Chat" variant="outline" className="bg-white/10 text-white" />
         </div>
         <p className="eyebrow mb-3 text-muted">A taste of the {templates.length} ready plans</p>
-        <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
-          {templates.slice(0, 9).map((t) => (
-            <div key={t.slug} className="rounded-2xl border border-line bg-white p-4">
-              <b className="font-display text-[16px]">{t.name}</b>
-              <p className="mt-1 text-[13.5px] text-muted">{t.summary}</p>
-              <p className="mt-2 rounded-lg bg-mist px-2.5 py-1.5 text-[12.5px] font-medium">{exampleForPlan(t.plan)[0]}</p>
-            </div>
-          ))}
-        </div>
+        <PreviewTemplates templates={templates.slice(0, 9)} />
       </>
     );
   }

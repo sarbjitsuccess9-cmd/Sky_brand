@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Sparkles } from "lucide-react";
+import { Check, Play, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { exampleForPlan } from "../engine/describe";
 import { TYPE_LABEL } from "../engine/params";
@@ -13,7 +13,7 @@ import { BLOCKS, GOOD_FOR, blockFit, rankTemplates, type ModelKind } from "../ui
 
 const FAMILIES = [["all", "All"], ["binary", "Left & right"], ["unilevel", "Levels"], ["matrix", "Matrix"], ["rank", "Ranks"], ["hybrid", "Mixed"], ["other", "Other"]] as const;
 
-export function StructureStep({ plan, setPlan, model, templates, slug, pickTemplate }: { plan: Plan; setPlan: (f: (p: Plan) => Plan) => void; model: ModelKind | null; templates: Template[]; slug: string | null; pickTemplate: (t: Template) => void }) {
+export function StructureStep({ plan, setPlan, model, templates, slug, onPreview }: { plan: Plan; setPlan: (f: (p: Plan) => Plan) => void; model: ModelKind | null; templates: Template[]; slug: string | null; onPreview: (t: Template) => void }) {
   const [fam, setFam] = useState<(typeof FAMILIES)[number][0]>("all");
   const [all, setAll] = useState(false);
   const has = (t: ComponentType) => plan.components.some((c) => c.type === t);
@@ -61,7 +61,7 @@ export function StructureStep({ plan, setPlan, model, templates, slug, pickTempl
 
       <section>
         <h3 className="font-display text-xl font-extrabold">Or start from a ready-made plan</h3>
-        <p className="mb-3 text-[14px] text-muted">{model ? "Sorted for your business model. " : ""}Picking one fills in the cards above. You can still change everything.</p>
+        <p className="mb-3 text-[14px] text-muted">{model ? "Sorted for your business model. " : ""}Tap one to watch a sample team earn, then use it. It fills in the cards above. You can still change everything.</p>
         <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto">
           {FAMILIES.map(([k, l]) => (
             <button key={k} type="button" onClick={() => setFam(k)} className={cn("h-10 shrink-0 rounded-full border-2 px-4 text-[13.5px] font-bold", fam === k ? "border-ink bg-ink text-white" : "border-line bg-white")}>{l}</button>
@@ -72,7 +72,7 @@ export function StructureStep({ plan, setPlan, model, templates, slug, pickTempl
             const on = slug === t.slug;
             const ex = exampleForPlan(t.plan)[0];
             return (
-              <button key={t.slug} type="button" onClick={() => pickTemplate(t)} className={cn("flex flex-col rounded-2xl border-2 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lift", on ? "border-brand ring-4 ring-brand/15" : "border-line")}>
+              <button key={t.slug} type="button" onClick={() => onPreview(t)} className={cn("flex flex-col rounded-2xl border-2 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lift", on ? "border-brand ring-4 ring-brand/15" : "border-line")}>
                 <span className="flex items-start gap-2">
                   <b className="font-display text-[16px] leading-tight">{t.name}</b>
                   {on && <span className="ml-auto grid size-6 shrink-0 place-items-center rounded-full bg-brand text-white"><Check className="size-4" /></span>}
@@ -83,6 +83,7 @@ export function StructureStep({ plan, setPlan, model, templates, slug, pickTempl
                   {t.plan.components.slice(0, 3).map((c) => <span key={c.id} className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-bold text-brand">{TYPE_LABEL[c.type]}</span>)}
                 </span>
                 {ex && <span className="mt-2 rounded-lg bg-mist px-2.5 py-1.5 text-[12.5px] font-medium">{ex}</span>}
+                <span className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-bold text-brand"><Play className="size-3.5" /> Watch it work</span>
               </button>
             );
           })}
