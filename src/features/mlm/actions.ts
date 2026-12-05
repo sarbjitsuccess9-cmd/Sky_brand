@@ -6,13 +6,14 @@ import { exec, one, transaction } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 import { getSetting } from "@/lib/settings";
 import { holdWithdrawal, placeWaitingMember } from "./engine";
-import { productsForCheckout } from "./queries";
+import { checkCoupon } from "./coupons";
+import { createMlmOrder } from "./orders";
 
 // Member actions for /network. Every action reads the member id from the session (role "network").
 export type MlmFormState = { ok?: boolean; error?: string; message?: string; orderId?: number } | undefined;
 
 const Checkout = z.object({
-  kind: z.enum(["mlm", "repurchase"]),
+  kind: z.literal("mlm"),
   items: z.array(z.object({ id: z.number().int().positive(), qty: z.number().int().min(1).max(10_000) })).min(1).max(40),
   deliverTo: z.enum(["self", "other"]),
   name: z.string().trim().min(2, "Who should receive it?").max(120),
@@ -33,7 +34,7 @@ export async function placeMlmOrderAction(_prev: MlmFormState, fd: FormData): Pr
     return { error: "Your cart couldn't be read — please add the products again." };
   }
   const v = Checkout.safeParse({
-    kind: fd.get("kind"),
+    kind: "mlm",
     items,
     deliverTo: fd.get("deliverTo"),
     name: fd.get("name"),
@@ -46,76 +47,28 @@ export async function placeMlmOrderAction(_prev: MlmFormState, fd: FormData): Pr
   });
   if (!v.success) return { error: v.error.issues[0]?.message ?? "Check the form." };
   const d = v.data;
-
-  const products = await productsForCheckout(d.items.map((i) => i.id));
-  const byId = new Map(products.map((p) => [p.id, p]));
-  const lines: { id: number; name: string; qty: number; price: number; commission: number; service: boolean }[] = [];
-  for (const it of d.items) {
-    const p = byId.get(it.id);
-    if (!p) return { error: "One of the products is no longer available." };
-    if (d.kind === "mlm" && (p.channel !== "mlm_special" || !p.approved)) return { error: `${p.name} isn't an MLM product.` };
-    if (d.kind === "repurchase") {
-      if (p.channel !== "b2b") return { error: `${p.name} isn't available for repurchase.` };
-      if (it.qty < p.moq) return { error: `${p.name} needs at least ${p.moq} units (MOQ).` };
-    }
-    if (p.kind !== "service" && p.stock > 0 && it.qty > p.stock) return { error: `Only ${p.stock} of ${p.name} left.` };
-    lines.push({ id: p.id, name: p.name, qty: it.qty, price: p.price, commission: d.kind === "mlm" ? p.commission : 0, service: p.kind === "service" });
-  }
-  const total = Math.round(lines.reduce((t, l) => t + l.price * l.qty, 0) * 100) / 100;
-  const commission = lines.reduce((t, l) => t + l.commission * l.qty, 0);
-  const member = await one<{ user_id: string; name: string; email: string | null; mobile: string }>("SELECT user_id, name, email, mobile FROM m_vendor_list WHERE id = ?", [s.uid]);
-  if (!member) return { error: "Your member account wasn't found." };
-  const address = `${d.address}, ${d.city}, ${d.state} ${d.pincode}`;
-
-  const orderId = await transaction(async (conn) => {
-    const { insertId } = await exec(
-      `INSERT INTO order_list
-         (code, client_id, user_type, order_type, source, source_user_id, vendor_id, total_amount, delivery_address,
-          recipient_name, recipient_email, recipient_phone, order_items, payment_method, payment_status,
-          customer_name, customer_email, customer_mobile, notes, is_self_order, status, date_created)
-       VALUES (?, NULL, 'network', ?, 'sky_mlm', ?, NULL, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, 0, NOW())`,
-      [
-        `TMP-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        d.kind === "mlm" ? "mlm" : "mlm_repurchase",
-        member.user_id,
-        total,
-        address,
-        d.name,
-        member.email ?? "",
-        d.phone,
-        JSON.stringify(lines.map((l) => ({ id: l.id, name: l.name, price: l.price, qty: l.qty }))),
-        d.payment,
-        member.name,
-        member.email ?? "",
-        member.mobile,
-        d.deliverTo === "other" ? `Gift / order for ${d.name}` : "MLM order",
-        d.deliverTo === "self" ? 1 : 0,
-      ],
-      conn,
-    );
-    await exec("UPDATE order_list SET code = ? WHERE id = ?", [`SKY-M${3000 + insertId}`, insertId], conn);
-    for (const l of lines) {
-      const { insertId: itemId } = await exec(
-        `INSERT INTO order_items (order_id, product_id, product_name, product_price, subtotal, product_data, quantity, price, total, date_created)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-        [insertId, l.id, l.name, String(l.price), String(l.price * l.qty), JSON.stringify({ mlm: d.kind, commission: l.commission }).slice(0, 150), l.qty, l.price, l.price * l.qty],
-        conn,
-      );
-      if (l.service) {
-        await exec("INSERT INTO mlm_service_tracking (order_id, order_item_id, item_name, step, status) VALUES (?, ?, ?, 'Booked — our team will call you to schedule it', 'pending')", [insertId, itemId, l.name], conn);
-      } else {
-        await exec("UPDATE product_list SET stock = GREATEST(CAST(stock AS SIGNED) - ?, 0) WHERE id = ?", [l.qty, l.id], conn);
-      }
-    }
-    await exec("INSERT INTO mlm_orders (order_id, member_id, kind, deliver_to, commission_total) VALUES (?, ?, ?, ?, ?)", [insertId, s.uid, d.kind, d.deliverTo, commission], conn);
-    await exec("INSERT INTO order_status_log (order_id, status, notes) VALUES (?, '0', ?)", [
-      insertId,
-      d.payment === "cod" ? "Order placed · pay on delivery" : "Order placed · waiting for online payment",
-    ], conn);
-    return insertId;
+  // "Buy for myself" stays apart: it makes an order and tracking but no team volume. Ordering for someone else is a team order.
+  const r = await createMlmOrder({
+    memberId: s.uid,
+    kind: "mlm",
+    purpose: d.deliverTo === "other" ? "team" : "personal",
+    lines: d.items,
+    recipient: { name: d.name, phone: d.phone, address: d.address, city: d.city, state: d.state, pincode: d.pincode },
+    deliverTo: d.deliverTo,
+    payment: d.payment,
+    couponCode: String(fd.get("coupon") ?? "") || null,
   });
+  if (!r.ok) return { error: r.error };
   revalidatePath("/network/orders");
-  return { ok: true, orderId, message: "Order placed" };
+  revalidatePath("/network/purchases");
+  return { ok: true, orderId: r.orderId, message: "Order placed" };
+}
+
+/** Checkout coupon preview (the real check runs again when the order is created). */
+export async function previewCouponAction(code: string, scope: "products" | "services" | "franchise", subtotal: number): Promise<{ ok: boolean; message: string; discount: number }> {
+  const s = await requireRole("network", "/network/shop");
+  const r = await checkCoupon(String(code).slice(0, 40), s.uid, scope, Math.max(0, Number(subtotal) || 0));
+  return r.ok ? { ok: true, discount: r.discount, message: `${r.coupon.code} applied — you save ₹${r.discount}` } : { ok: false, discount: 0, message: r.error };
 }
 
 const Withdraw = z.object({ amount: z.coerce.number().positive("Enter an amount").max(10_000_000) });

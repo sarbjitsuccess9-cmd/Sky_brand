@@ -6,6 +6,7 @@ import { slugify, toNumber } from "@/lib/format";
 import { planAtLeast } from "@/features/home/planRank";
 import { engineUid, fail, ok, type ActionResult } from "@/features/engine/shared/context";
 import { getEntrepreneur } from "@/features/accounts/entrepreneurs";
+import type { Plan } from "./engine/types";
 import { quoteBill } from "./engine/bill";
 import { M } from "./engine/messages/en";
 import { parsePlan, placeMember, post, processOrder } from "./engine/persist";
@@ -62,7 +63,7 @@ export async function saveDraftAction(raw: unknown): Promise<ActionResult> {
     add("min_withdraw", d.intake.payoutRules.minWithdrawal);
   }
   if (d.plan) {
-    const errs = validatePlan(d.plan);
+    const errs = validatePlan(d.plan as unknown as Plan);
     if (errs.length && d.step && d.step >= 3) return fail(errs[0]!);
     add("plan_json", JSON.stringify(d.plan));
     if (d.plan.rules.payout && !d.intake) add("min_withdraw", d.plan.rules.payout.minWithdrawal);
@@ -84,9 +85,9 @@ async function syncOffers(programId: number, offers: NonNullable<ReturnType<type
   let i = 0;
   for (const o of offers ?? []) {
     await exec(
-      `INSERT INTO mlmbiz_offers (program_id, code, kind, name, price, pv, cycle, min_amount, payouts_json, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE kind = VALUES(kind), name = VALUES(name), price = VALUES(price), pv = VALUES(pv), cycle = VALUES(cycle), min_amount = VALUES(min_amount), payouts_json = VALUES(payouts_json), sort_order = VALUES(sort_order), is_active = 1`,
-      [programId, o.id, o.kind, o.name, o.price, o.pv, o.cycle ?? null, o.minAmount ?? null, JSON.stringify(o.payouts ?? {}), (i += 10)],
+      `INSERT INTO mlmbiz_offers (program_id, code, kind, name, price, pv, binary_value, cycle, min_amount, payouts_json, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE kind = VALUES(kind), name = VALUES(name), price = VALUES(price), pv = VALUES(pv), binary_value = VALUES(binary_value), cycle = VALUES(cycle), min_amount = VALUES(min_amount), payouts_json = VALUES(payouts_json), sort_order = VALUES(sort_order), is_active = 1`,
+      [programId, o.id, o.kind, o.name, o.price, o.pv, o.binaryValue ?? null, o.cycle ?? null, o.minAmount ?? null, JSON.stringify(o.payouts ?? {}), (i += 10)],
     );
   }
 }

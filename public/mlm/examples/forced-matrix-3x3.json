@@ -1,0 +1,39 @@
+{
+  "_help": "3×3 forced matrix with a cycle bonus",
+  "skyplan": 1,
+  "name": "3×3 matrix",
+  "structure": {
+    "legs": "none",
+    "placement": "breadth"
+  },
+  "offers": [
+    {
+      "id": "join",
+      "name": "Joining pack",
+      "kind": "joining_pack",
+      "price": 1500,
+      "pv": 1500
+    }
+  ],
+  "payouts": [
+    {
+      "use": "matrix",
+      "id": "matrix",
+      "params": {
+        "width": 3,
+        "depth": 3,
+        "pcts": [
+          5,
+          3,
+          2
+        ],
+        "cycleBonus": 1500,
+        "requireActive": false
+      }
+    }
+  ],
+  "settings": {
+    "activePV": 0,
+    "cycle": "monthly"
+  }
+}

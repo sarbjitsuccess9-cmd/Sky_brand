@@ -12,6 +12,7 @@ export const offerSchema = z.object({
   name: z.string().min(1).max(120),
   price: n0,
   pv: n0,
+  binaryValue: n0.optional(),
   cycle: z.enum(["monthly", "quarterly", "yearly"]).optional(),
   minAmount: n0.optional(),
   payouts: offerPayouts,
@@ -23,6 +24,11 @@ export const planSchema = z.object({
     minCycles: n0.optional(), minLegDirects: n0.max(1000).optional(), minActiveMonths: n0.max(1000).optional(), rewardCash: n0.optional(), boostPct: n0.max(200).optional(), capLift: n0.optional(),
   })).max(12),
   offers: z.array(offerSchema).max(30).optional(),
+  // SkyPlan sections (validated in full by engine/planfile before they get here)
+  volume: z.object({ basis: z.enum(["pv", "price", "binaryValue", "expr"]), expr: z.string().max(400).optional() }).optional(),
+  structure: z.record(z.string().max(30), z.unknown()).optional(),
+  payoutRules: z.array(z.record(z.string().max(30), z.unknown())).max(60).optional(),
+  labels: z.record(z.string().max(12), z.record(z.string().max(80), z.string().max(400))).optional(),
   rules: z.object({
     spillEligible: z.boolean(), activePV: n0, placement: z.enum(["auto", "manual"]), placeBy: z.enum(["extreme", "breadth"]).optional(), cycle: z.enum(["daily", "weekly", "monthly"]), repurchaseCounts: z.boolean(),
     minJoinAmount: n0.optional(), requireAutoship: z.boolean().optional(), capDailyAll: n0.optional(), capWeeklyAll: n0.optional(),

@@ -21,6 +21,8 @@ import { createVendor } from "@/features/accounts/vendors";
 import { createRetailer, RETAIL_BUSINESS_TYPES } from "@/features/accounts/retailers";
 import { createNetworkMember, findSponsor } from "@/features/accounts/network";
 import { networkHasMembers } from "@/features/mlm/engine";
+import { listJoinProducts } from "@/features/mlm/queries";
+import { createJoinOrder } from "@/features/mlm/orders";
 import { createFranchise } from "@/features/accounts/franchise";
 
 export type AuthState = { error?: string; ok?: boolean; message?: string; fields?: Record<string, string> } | undefined;
@@ -85,7 +87,7 @@ const schemas = {
   entrepreneur: z.object({ ...base, businessName: optionalText(200) }),
   vendor: z.object({ ...base, shopName: z.string().trim().min(2, "What's your business called?").max(200), shopTypeId: z.coerce.number().int().optional() }),
   retailer: z.object({ ...base, companyName: optionalText(200), businessType: z.enum(RETAIL_BUSINESS_TYPES).optional(), city: optionalText(50) }),
-  network: z.object({ ...base, sponsor: optionalText(50), position: z.enum(["left", "right"]).optional(), city: optionalText(50) }),
+  network: z.object({ ...base, sponsor: optionalText(50), position: z.enum(["left", "right"]).optional(), city: optionalText(50), productId: optionalText(12) }),
   franchise: z.object({
     ...base,
     franchiseName: z.string().trim().min(2, "Which franchise would you like to open?").max(200),
@@ -120,6 +122,7 @@ export async function signupAction(_prev: AuthState, fd: FormData): Promise<Auth
   }
 
   let id: number;
+  let joinOrderId: number | null = null;
   try {
     switch (role) {
       case "customer": {
@@ -150,7 +153,16 @@ export async function signupAction(_prev: AuthState, fd: FormData): Promise<Auth
         if (!code && (await networkHasMembers())) return { error: "Enter the referral ID of the person who invited you — every member joins through a sponsor.", fields };
         const sponsor = code ? await findSponsor(code) : null;
         if (code && !sponsor) return { error: "We couldn't find that sponsor ID. Check it with the person who invited you.", fields };
+        // Joining product (share link / chooser): required once there are products to join with and someone invited you.
+        const joinProducts = await listJoinProducts();
+        const wanted = d.productId ? Number(d.productId) : null;
+        if (wanted && !joinProducts.some((p) => p.id === wanted)) return { error: "That product isn't available any more — choose another.", fields };
+        if (sponsor && joinProducts.length && !wanted) return { error: "Choose the product you want to join with.", fields };
         id = await createNetworkMember({ name: d.name, email, mobile: d.mobile, password: d.password, sponsorCode: sponsor?.user_id ?? null, position: d.position as "left" | "right" | undefined, city: (d.city as string) ?? null });
+        if (wanted) {
+          const o = await createJoinOrder(id, wanted); // paid after sign-up; binary, direct and spill are worked out when payment is confirmed
+          if (o.ok) joinOrderId = o.orderId;
+        }
         break;
       }
       case "franchise":
@@ -166,6 +178,7 @@ export async function signupAction(_prev: AuthState, fd: FormData): Promise<Auth
   }
 
   await createSession({ uid: id, role, name: d.name, email });
+  if (joinOrderId) redirect(`/network/orders/${joinOrderId}?placed=1`); // straight to paying for the joining product
   redirect(safeNext(field(fd, "next"), homeFor(role)));
 }
 

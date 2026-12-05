@@ -2,7 +2,8 @@
 
 import { z } from "zod";
 import { getSession, requireRole } from "@/lib/session";
-import { verifyRazorpaySignature } from "@/features/orders/razorpay";
+import { razorpayEnabled, verifyRazorpaySignature } from "@/features/orders/razorpay";
+import { env } from "@/lib/env";
 import { fulfilPayment, getPayment, markPaid, startPayment, PURPOSES } from "./server";
 import type { PayInput, PayStart } from "./types";
 
@@ -61,4 +62,9 @@ export async function adminMarkPaidAction(_p: AdminPayResult, fd: FormData): Pro
   }
   await markPaid(id, null, note);
   return { ok: true, message: `Payment #${id} marked paid and activated.`, ts: Date.now() };
+}
+
+/** For the "Test mode" badge: is online payment on, and is it a test key? (Never returns the key.) */
+export async function paymentModeAction(): Promise<{ online: boolean; test: boolean }> {
+  return { online: razorpayEnabled(), test: razorpayEnabled() && env.razorpay.keyId.startsWith("rzp_test_") };
 }

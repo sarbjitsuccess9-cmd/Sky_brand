@@ -7,7 +7,7 @@ import { formatDate, formatINR } from "@/lib/format";
 import { statusLabel } from "@/features/orders/status";
 import { query } from "@/lib/db";
 import { adminMlmOrders, adminNetworkStats, adminPendingProducts, adminWithdrawals, findMemberByCode, getMemberSummary, getTree, myLedger, type TreeNode } from "@/features/mlm/queries";
-import { adjustWalletAction, confirmMlmOrderAction, reviewMlmProductAction, savePlanAction, settleWithdrawalAction, updateServiceStepAction } from "@/features/mlm/adminActions";
+import { adjustWalletAction, confirmMlmOrderAction, reviewMlmProductAction, saveProductPayoutAction, savePlanAction, settleWithdrawalAction, updateServiceStepAction } from "@/features/mlm/adminActions";
 import { loadPlan } from "@/features/mlm/plan";
 
 export const metadata = { title: "MLM network" };
@@ -40,36 +40,40 @@ export default async function AdminMlmPage({ searchParams }: { searchParams: Pro
         <StatCard label="Paid out" value={formatINR(Number(stats?.paid_out ?? 0))} tone="dark" />
       </div>
 
+      <div className="flex flex-wrap gap-2 text-[13px] font-semibold">
+        <Link href="/admin/mlm/catalog" className="rounded-full bg-ink px-4 py-2 text-white">Services · franchise · inventory · requests</Link>
+        <Link href="/admin/mlm/coupons" className="rounded-full bg-ink px-4 py-2 text-white">Coupons</Link>
+      </div>
+
       <Panel title="Plan rules (shown to every member on /network)">
         <ActionForm action={savePlanAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-[12px] font-semibold text-muted">Plan name<input name="label" defaultValue={plan.label} className={`${input} mt-1 h-10 w-full`} /></label>
           <label className="text-[12px] font-semibold text-muted">Plan type
             <select name="plan_type" defaultValue={plan.plan_type} className={`${input} mt-1 h-10 w-full`}>
-              <option value="binary">Binary (1:1 matching)</option>
+              <option value="binary">Binary — money legs</option>
               <option value="unilevel" disabled>Unilevel (reserved)</option>
               <option value="matrix" disabled>Matrix (reserved)</option>
               <option value="hybrid" disabled>Hybrid (reserved)</option>
             </select>
           </label>
+          <label className="text-[12px] font-semibold text-muted">First pair ratio (1:N)<input name="first_pair_ratio" defaultValue={plan.first_pair_ratio} className={`${input} mt-1 h-10 w-full`} /></label>
+          <label className="text-[12px] font-semibold text-muted">Spill starts after N directs<input name="spill_after_directs" type="number" min={0} defaultValue={plan.spill_after_directs} className={`${input} mt-1 h-10 w-full`} /></label>
           <label className="text-[12px] font-semibold text-muted">Daily income cap ₹ (empty = unlimited)<input name="daily_cap" type="number" min={1} defaultValue={plan.daily_cap ?? ""} className={`${input} mt-1 h-10 w-full`} /></label>
           <label className="text-[12px] font-semibold text-muted">Over the cap
-            <select name="cap_rule" defaultValue={plan.cap_rule} className={`${input} mt-1 h-10 w-full`}>
-              <option value="carry">Carry to the next day</option>
-              <option value="flush">Flush (lose it)</option>
-            </select>
+            <select name="cap_rule" defaultValue={plan.cap_rule} className={`${input} mt-1 h-10 w-full`}><option value="carry">Carry to the next day</option><option value="flush">Flush (lose it)</option></select>
           </label>
           <label className="text-[12px] font-semibold text-muted">Placement
-            <select name="placement" defaultValue={plan.placement} className={`${input} mt-1 h-10 w-full`}>
-              <option value="auto">Automatic (outermost seat)</option>
-              <option value="manual">Manual (sponsor drags directs in)</option>
-            </select>
+            <select name="placement" defaultValue={plan.placement} className={`${input} mt-1 h-10 w-full`}><option value="auto">Automatic (outermost seat)</option><option value="manual">Manual (sponsor drags directs in)</option></select>
           </label>
-          <label className="text-[12px] font-semibold text-muted">Example: left ₹<input name="example_left" type="number" defaultValue={plan.example_left} className={`${input} mt-1 h-10 w-full`} /></label>
-          <label className="text-[12px] font-semibold text-muted">Example: right ₹<input name="example_right" type="number" defaultValue={plan.example_right} className={`${input} mt-1 h-10 w-full`} /></label>
           <div className="flex flex-col justify-end gap-1.5 text-[13px]">
-            <label className="flex items-center gap-2"><input type="checkbox" name="direct_eligible" defaultChecked={plan.direct_eligible} className="size-4 accent-brand" /> Direct payout eligible</label>
-            <label className="flex items-center gap-2"><input type="checkbox" name="spill_eligible" defaultChecked={plan.spill_eligible} className="size-4 accent-brand" /> Spill income eligible</label>
+            <label className="flex items-center gap-2"><input type="checkbox" name="direct_eligible" defaultChecked={plan.direct_eligible} className="size-4 accent-brand" /> Direct income paid</label>
+            <label className="flex items-center gap-2"><input type="checkbox" name="spill_eligible" defaultChecked={plan.spill_eligible} className="size-4 accent-brand" /> Spill income paid</label>
+            <label className="flex items-center gap-2"><input type="checkbox" name="personal_counts" defaultChecked={plan.personal_counts} className="size-4 accent-brand" /> “Buy for myself” counts for the team</label>
           </div>
+          <label className="flex items-center gap-2 pt-5 text-[13px]"><input type="checkbox" name="leader_coupons" defaultChecked={plan.leader_coupons} className="size-4 accent-brand" /> Leaders may create team coupons</label>
+          <label className="text-[12px] font-semibold text-muted">Leader coupon max %<input name="leader_coupon_max_percent" type="number" min={0} max={100} step="0.5" defaultValue={plan.leader_coupon_max_percent} className={`${input} mt-1 h-10 w-full`} /></label>
+          <label className="text-[12px] font-semibold text-muted">Leader: active coupons at once<input name="leader_coupon_max_active" type="number" min={0} defaultValue={plan.leader_coupon_max_active} className={`${input} mt-1 h-10 w-full`} /></label>
+          <label className="text-[12px] font-semibold text-muted">Team size to be a leader<input name="leader_min_team" type="number" min={0} defaultValue={plan.leader_min_team} className={`${input} mt-1 h-10 w-full`} /></label>
           <div className="sm:col-span-2 lg:col-span-4"><SubmitButton size="sm" variant="dark">Save plan rules</SubmitButton></div>
         </ActionForm>
       </Panel>
@@ -129,24 +133,30 @@ export default async function AdminMlmPage({ searchParams }: { searchParams: Pro
       </Panel>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Panel title="MLM products (approve seller listings)">
-          <Table head={<><th className={th}>Product</th><th className={th}>Commission</th><th className={th}>Listed by</th><th className={`${th} text-right`}>Status</th></>}>
-            {products.length === 0 && <tr><td colSpan={4} className={`${td} py-8 text-center text-muted`}>No MLM products yet.</td></tr>}
+        <Panel title="MLM products — payout values & approval">
+          <div className="space-y-2">
+            {products.length === 0 && <p className="py-6 text-center text-[13px] text-muted">No MLM products yet.</p>}
             {products.map((p) => (
-              <tr key={p.product_id}>
-                <td className={td}><p className="font-semibold">{p.name}</p><p className="text-[11px] capitalize text-muted">{p.mlm_kind ?? "single"} · {formatINR(Number(p.price))}</p></td>
-                <td className={`${td} text-[12px]`}>Binary ₹{Number(p.mlm_commission ?? 0)}{p.mlm_direct_bonus ? <><br />Direct ₹{Number(p.mlm_direct_bonus)}</> : null}</td>
-                <td className={`${td} text-[12px] capitalize`}>{p.listed_by_role}{p.listed_by_id ? ` #${p.listed_by_id}` : ""}</td>
-                <td className={`${td} text-right`}>
-                  <ActionForm action={reviewMlmProductAction} className="flex justify-end gap-1.5">
+              <div key={p.product_id} className="rounded-xl border border-line p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="min-w-0 truncate text-[13px] font-semibold">{p.name} <span className="font-normal text-muted">· {formatINR(Number(p.price))} · {p.listed_by_role}{p.listed_by_id ? ` #${p.listed_by_id}` : ""}</span></p>
+                  <ActionForm action={reviewMlmProductAction} className="flex items-center gap-1.5">
                     <input type="hidden" name="id" value={p.product_id} />
                     {p.approved ? <Badge tone="ok">Live</Badge> : <Badge tone="warn">Waiting</Badge>}
                     {p.approved ? <SubmitButton size="xs" variant="ghost" name="approved" value="0">Hide</SubmitButton> : <SubmitButton size="xs" variant="ok" name="approved" value="1">Approve</SubmitButton>}
                   </ActionForm>
-                </td>
-              </tr>
+                </div>
+                <ActionForm action={saveProductPayoutAction} className="mt-2 flex flex-wrap items-end gap-1.5 text-[11px] font-semibold text-muted">
+                  <input type="hidden" name="id" value={p.product_id} />
+                  <label>Binary ₹<input name="binary" type="number" step="0.01" defaultValue={Number(p.binary ?? 0)} className={`${input} block w-24`} /></label>
+                  <label>Direct ₹<input name="direct" type="number" step="0.01" defaultValue={Number(p.direct ?? 0)} className={`${input} block w-24`} /></label>
+                  <label>Spill ₹<input name="spill" type="number" step="0.01" defaultValue={Number(p.spill ?? 0)} className={`${input} block w-24`} /></label>
+                  <label>Kind<select name="kind" defaultValue={p.mlm_kind ?? "single"} className={`${input} block`}>{["single", "combo", "kit", "service"].map((k) => <option key={k}>{k}</option>)}</select></label>
+                  <SubmitButton size="xs" variant="dark">Save</SubmitButton>
+                </ActionForm>
+              </div>
             ))}
-          </Table>
+          </div>
         </Panel>
         <Panel title="Service progress">
           <div className="space-y-2">

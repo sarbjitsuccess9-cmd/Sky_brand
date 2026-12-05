@@ -5,7 +5,7 @@
 // recursive CTE (max SPONSOR_DEPTH levels), per-member stats (group PV, directs per leg, leg counters, matched cycles) are stored
 // columns kept up to date incrementally — never a scan of the whole programme. Only the cycle close reads everyone.
 // Money safety: every ledger row has a UNIQUE idem_key; an order is applied once (commission_run_at, programme row locked).
-import { buildTree, closeCycle, evaluateEvent, legMinOf, matrixWidth, newMState, r2, rankFor, rankRewards, rankUps, structureOf } from "./evaluate";
+import { buildTree, closeCycle, evaluateEvent, legCaps, legMinOf, matrixWidth, newMState, r2, rankFor, rankRewards, rankUps, structureOf } from "./evaluate";
 import { M, renderMsg } from "./messages/en";
 import type { HeldItem, MState, Msg, Payout, Plan, PayoutRules, Side, SimNode, State } from "./types";
 
@@ -23,7 +23,7 @@ export const parsePlan = (json: string | null | undefined): Plan | null => {
   try {
     const p = JSON.parse(String(json));
     if (!p || !Array.isArray(p.components)) return null;
-    return { components: p.components, ranks: Array.isArray(p.ranks) ? p.ranks : [], offers: Array.isArray(p.offers) ? p.offers : undefined, rules: { spillEligible: true, activePV: 500, placement: "auto", cycle: "monthly", repurchaseCounts: true, ...(p.rules ?? {}) } };
+    return { components: p.components, ranks: Array.isArray(p.ranks) ? p.ranks : [], offers: Array.isArray(p.offers) ? p.offers : undefined, volume: p.volume ?? undefined, structure: p.structure ?? undefined, payoutRules: Array.isArray(p.payoutRules) ? p.payoutRules : undefined, labels: p.labels ?? undefined, rules: { spillEligible: true, activePV: 500, placement: "auto", cycle: "monthly", repurchaseCounts: true, ...(p.rules ?? {}) } };
   } catch {
     return null;
   }
@@ -219,8 +219,8 @@ async function lockProgram(q: Q, id: number): Promise<ProgramRow | null> {
 }
 
 // ── order commission ────────────────────────────────────────────────────────────────────────────────────────────────
-type OrderRow = { id: number; program_id: number; member_id: number; amount: number; pv: number; payment_status: string; commission_run_at: string | null; offer_code: string | null; kind: "join" | "renewal" | "product" };
-const OCOLS = "id, program_id, member_id, amount, pv, payment_status, commission_run_at, offer_code, kind";
+type OrderRow = { id: number; program_id: number; member_id: number; items: string; amount: number; pv: number; payment_status: string; commission_run_at: string | null; offer_code: string | null; kind: "join" | "renewal" | "product" };
+const OCOLS = "id, program_id, member_id, items, amount, pv, payment_status, commission_run_at, offer_code, kind";
 const CYCLE_DAYS = { monthly: 31, quarterly: 92, yearly: 366 } as const;
 
 /** Applies the programme's plan to one PAID order, exactly once. Safe to call again (payment webhook, staff, retry). */
@@ -263,7 +263,10 @@ export async function processOrder(q: Q, orderId: number): Promise<{ ok: boolean
   const state = await loadState(q, program, plan, nodes.map((n) => n.id));
   const before = new Map(Object.entries(state).map(([k, v]) => [Number(k), snap(v)]));
   const tree = buildTree(plan, nodes);
-  const payouts = evaluateEvent(plan, tree, state, { id: `o${o.id}`, memberId: m.id, pv: num(o.pv), amount: num(o.amount), first, kind, offerId: o.offer_code ?? undefined });
+  // Binary value of what was bought (money counted in the legs): per line from the order's items, else from the offer.
+  let bv = 0;
+  try { for (const it of JSON.parse(o.items || "[]") as { offerCode?: string; binaryValue?: number; qty?: number }[]) bv += (num(it.binaryValue) || num(plan.offers?.find((x) => x.id === it.offerCode)?.binaryValue)) * (num(it.qty) || 1); } catch { /* items without binary values */ }
+  const payouts = evaluateEvent(plan, tree, state, { id: `o${o.id}`, memberId: m.id, pv: num(o.pv), amount: num(o.amount), bv: bv > 0 ? bv : undefined, first, kind, offerId: o.offer_code ?? undefined });
   let total = 0;
   for (const p of payouts) if (await postEarning(q, plan.rules.payout, toLedger(program.id, p, o.id))) total = r2(total + p.amount);
   // Ranks can now be higher (matched cycles, directs, group PV): store them and pay one-time rewards.
@@ -375,9 +378,16 @@ export async function placeMember(q: Q, programId: number, memberId: number, tar
   const legs = structure === "binary" ? 2 : 3;
   let parent: number;
   let side: Side | null = null;
-  const freeSide = async (p: number): Promise<Side | null> => {
-    const used = new Set((await q.q<{ side: Side }>("SELECT side FROM mlmbiz_members WHERE program_id = ? AND parent_id = ? AND side IS NOT NULL", [programId, p])).map((r) => r.side));
-    return SIDES.slice(0, legs === 2 ? 3 : 3).filter((s) => !(structure === "binary" && s === "M")).find((s) => !used.has(s)) ?? null;
+  // Leg capacity (structure.legWidth, default 1 per leg; "unlimited" = no limit) — a leg is full when it holds that many children.
+  const caps = legCaps(plan);
+  const capOf = (sd: Side) => caps[structure === "binary" ? (sd === "L" ? 0 : 1) : SIDES.indexOf(sd)] ?? 1;
+  const sideCounts = async (p: number) => new Map((await q.q<{ side: Side; n: number }>("SELECT side, COUNT(*) AS n FROM mlmbiz_members WHERE program_id = ? AND parent_id = ? AND side IS NOT NULL GROUP BY side", [programId, p])).map((r) => [r.side, num(r.n)]));
+  const hasRoom = async (p: number, sd: Side) => ((await sideCounts(p)).get(sd) ?? 0) < capOf(sd);
+  const freeSide = async (p: number, prefer?: Side | null): Promise<Side | null> => {
+    const used = await sideCounts(p);
+    const order = SIDES.slice(0, legs === 2 ? 3 : 3).filter((sd) => !(structure === "binary" && sd === "M"));
+    if (prefer) order.sort((x, y) => (x === prefer ? -1 : y === prefer ? 1 : 0));
+    return order.find((sd) => (used.get(sd) ?? 0) < capOf(sd)) ?? null;
   };
   if (target) {
     const p = (await q.q<{ id: number }>("SELECT id FROM mlmbiz_members WHERE id = ? AND program_id = ? AND (parent_id IS NOT NULL OR is_root = 1)", [target.parentId, programId]))[0];
@@ -388,7 +398,7 @@ export async function placeMember(q: Q, programId: number, memberId: number, tar
     if (structure === "binary" || structure === "trinary") {
       side = target.side;
       if (!side || (structure === "binary" && side === "M")) return { ok: false, error: "Pick the left or right slot." };
-      if ((await q.q("SELECT 1 FROM mlmbiz_members WHERE program_id = ? AND parent_id = ? AND side = ?", [programId, parent, side])).length) return { ok: false, error: "That slot is taken." };
+      if (!(await hasRoom(parent, side))) return { ok: false, error: "That slot is taken." };
     } else if (structure === "matrix") {
       const c = (await q.q<{ n: number }>("SELECT child_count AS n FROM mlmbiz_members WHERE id = ?", [parent]))[0]!;
       if (num(c.n) >= matrixWidth(plan)) return { ok: false, error: "That row is full." };
@@ -399,27 +409,34 @@ export async function placeMember(q: Q, programId: number, memberId: number, tar
       const c = (await q.q<{ l: number; r: number }>("SELECT legs_l AS l, legs_r AS r FROM mlmbiz_members WHERE id = ?", [sponsor]))[0];
       want = num(c?.l) <= num(c?.r) ? "L" : "R";
     }
+    if (plan.structure?.placement === "balance") { const c = (await q.q<{ l: number; r: number }>("SELECT legs_l AS l, legs_r AS r FROM mlmbiz_members WHERE id = ?", [sponsor]))[0]; want = num(c?.l) <= num(c?.r) ? "L" : "R"; }
     // The sponsor's own slot first; otherwise (extreme) straight down that side until a slot is free, or (breadth) the shallowest free parent inside that leg.
-    const direct = (await q.q("SELECT 1 FROM mlmbiz_members WHERE program_id = ? AND parent_id = ? AND side = ?", [programId, sponsor, want])).length === 0;
-    if (direct) {
+    if (await hasRoom(sponsor, want)) {
       parent = sponsor;
       side = want;
     } else if (plan.rules.placeBy !== "breadth") {
-      // Left of left of left… (or right of right…): follow the chosen side down the chain until the first empty position.
+      // Left of left of left… (or right of right…): follow the chosen side down the chain until the first position with room.
       let cur = sponsor;
       for (let guard = 0; guard < 100000; guard++) {
-        const next = (await q.q<{ id: number }>("SELECT id FROM mlmbiz_members WHERE program_id = ? AND parent_id = ? AND side = ? LIMIT 1", [programId, cur, want]))[0];
+        if (await hasRoom(cur, want)) break;
+        const next = (await q.q<{ id: number }>("SELECT id FROM mlmbiz_members WHERE program_id = ? AND parent_id = ? AND side = ? ORDER BY seq LIMIT 1", [programId, cur, want]))[0];
         if (!next) break;
         cur = next.id;
       }
       parent = cur;
       side = want;
     } else {
-      const f = await firstFree(q, programId, sponsor, legs, want);
+      const total = Array.from({ length: legs }, (_, i) => caps[i] ?? 1).reduce((x, y) => x + y, 0);
+      const f = await firstFree(q, programId, sponsor, Math.min(total, 1e9), want);
       if (f == null) return { ok: false, error: "No free slot on that side." };
       parent = f;
-      side = await freeSide(f);
+      side = await freeSide(f, want);
       if (!side) return { ok: false, error: "No free slot on that side." };
+    }
+    const maxDepth = plan.structure?.maxDepth;
+    if (typeof maxDepth === "number") {
+      const d = num((await q.q<{ n: number }>("SELECT COUNT(*) AS n FROM mlmbiz_closure WHERE descendant_id = ? AND depth > 0", [parent]))[0]?.n) + 1;
+      if (d > maxDepth) return { ok: false, error: "The tree is at its maximum depth." };
     }
   } else if (structure === "matrix") {
     const f = await firstFree(q, programId, sponsor, matrixWidth(plan), null);

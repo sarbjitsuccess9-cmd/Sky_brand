@@ -9,6 +9,7 @@ import { USER_TYPES, inSentence, parseRole, userType, type PublicRole } from "..
 import { Button } from "@/components/ui/Button";
 import { Field, FormError, Input, Select } from "@/components/ui/Form";
 import { Img } from "@/components/ui/Bits";
+import { markNewMemberSignup } from "@/components/ui/BrandLoader"; // new network ID: unlocks the chime on the submit gesture
 import { cn } from "@/lib/utils";
 
 export type ShopTypeOption = { id: number; name: string };
@@ -98,6 +99,8 @@ export function AuthScreen({
   notice,
   shopTypes = [],
   sponsor,
+  joinProducts = [],
+  product,
   showDemo = false,
   prefill,
 }: {
@@ -108,6 +111,8 @@ export function AuthScreen({
   notice?: string;
   shopTypes?: ShopTypeOption[];
   sponsor?: string;
+  joinProducts?: JoinChoice[];
+  product?: string;
   showDemo?: boolean;
   /** Details carried over when someone switches program (see src/features/programs/actions.ts). */
   prefill?: { name?: string; email?: string; mobile?: string };
@@ -177,7 +182,7 @@ export function AuthScreen({
             <div className="mt-6">
               {notice && <p className="mb-4 rounded-xl bg-ok/10 px-4 py-3 text-[13.5px] font-medium text-ok">{notice}</p>}
               {mode === "login" && <LoginForm key={role} role={role} next={next} error={error} />}
-              {mode === "signup" && <SignupForm key={role} role={role} next={next} shopTypes={shopTypes} sponsor={sponsor} prefill={prefill} />}
+              {mode === "signup" && <SignupForm key={role} role={role} next={next} shopTypes={shopTypes} sponsor={sponsor} joinProducts={joinProducts} product={product} prefill={prefill} />}
               {mode === "forgot" && <ForgotForm key={role} role={role} />}
             </div>
             {showDemo && mode === "login" && (
@@ -246,15 +251,18 @@ export function LoginForm({ role, next, error }: { role: PublicRole; next?: stri
   );
 }
 
-export function SignupForm({ role, next, shopTypes = [], sponsor, prefill }: { role: PublicRole; next?: string; shopTypes?: ShopTypeOption[]; sponsor?: string; prefill?: Record<string, string | undefined> }) {
+export type JoinChoice = { id: number; name: string; price: number; image: string; kind: string | null };
+
+export function SignupForm({ role, next, shopTypes = [], sponsor, joinProducts = [], product, prefill }: { role: PublicRole; next?: string; shopTypes?: ShopTypeOption[]; sponsor?: string; joinProducts?: JoinChoice[]; product?: string; prefill?: Record<string, string | undefined> }) {
   const [state, action, pending] = useActionState(signupAction, undefined);
   const f = state?.fields ?? prefill ?? {};
   const [position, setPosition] = useState(f.position === "right" ? "right" : "left");
+  const [productId, setProductId] = useState(String(f.productId ?? product ?? ""));
   return (
     <div className="space-y-4">
       <GoogleButton as={role} next={next} label="Sign up with Google" />
       <OrDivider />
-      <form action={action} className="space-y-4">
+      <form action={action} className="space-y-4" onSubmit={role === "network" ? markNewMemberSignup : undefined}>
         <input type="hidden" name="as" value={role} />
         <input type="hidden" name="next" value={next ?? ""} />
         <FormError message={state?.error} />
@@ -351,6 +359,27 @@ export function SignupForm({ role, next, shopTypes = [], sponsor, prefill }: { r
               </div>
             </fieldset>
           </div>
+        )}
+
+        {role === "network" && joinProducts.length > 0 && (
+          <fieldset>
+            <legend className="mb-1.5 text-[13px] font-semibold text-ink">Join with a product</legend>
+            <input type="hidden" name="productId" value={productId} />
+            <div className="grid gap-2 sm:grid-cols-2">
+              {joinProducts.map((p) => (
+                <button key={p.id} type="button" onClick={() => setProductId(String(p.id))} aria-pressed={productId === String(p.id)}
+                  className={cn("flex items-center gap-3 rounded-2xl border p-2.5 text-left transition", productId === String(p.id) ? "border-brand bg-brand-50 ring-2 ring-brand/30" : "border-line hover:border-ink")}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.image} alt="" className="size-12 shrink-0 rounded-xl object-cover" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-semibold">{p.name}</span>
+                    <span className="text-[12px] capitalize text-muted">{p.kind ?? "product"} · ₹{p.price.toLocaleString("en-IN")}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[12px] text-muted">You&apos;ll pay for it right after signing up — that&apos;s what puts you in the network.</p>
+          </fieldset>
         )}
 
         <Field label="Password" htmlFor="su-pass" hint="At least 8 characters.">

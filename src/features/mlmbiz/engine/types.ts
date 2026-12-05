@@ -4,7 +4,7 @@ export type ParamValue = number | boolean | string | number[];
 export type ComponentType =
   | "binary" | "trinary" | "unilevel" | "repurchase" | "matrix" | "direct" | "matching" | "stairstep"
   | "generation" | "passup" | "monoline" | "board" | "pool" | "rank_cap" | "extra"
-  | "spill" | "retail" | "slab" | "upline_levels";
+  | "spill" | "retail" | "slab" | "upline_levels" | "custom_rules";
 /** Qualification gate usable on any earning component: the member earns only once it is met (earnings can be held and released). */
 export type GateSpec = { requires: "none" | "pair_made" | "legs_directs" | "rank"; directs: number; rank: number; hold: boolean };
 export type HeldItem = { comp: string; amount: number; volume?: number; sourceId?: number; key: string; note: Msg; gate: GateSpec };
@@ -57,9 +57,40 @@ export type OfferPayouts = {
   levelPcts?: number[]; // replaces the % list of unilevel / repurchase levels for earners holding this pack
 };
 export type OfferKind = "joining_pack" | "subscription" | "product" | "free_join";
-export type Offer = { id: string; kind: OfferKind; name: string; price: number; pv: number; cycle?: "monthly" | "quarterly" | "yearly"; minAmount?: number; payouts: OfferPayouts };
+export type Offer = { id: string; kind: OfferKind; name: string; price: number; pv: number; binaryValue?: number; cycle?: "monthly" | "quarterly" | "yearly"; minAmount?: number; payouts: OfferPayouts };
 
-export type Plan = { components: Component[]; ranks: Rank[]; rules: Rules; offers?: Offer[] };
+/** What counts as leg volume. */
+export type VolumeSpec = { basis: "pv" | "price" | "binaryValue" | "expr"; expr?: string };
+/** Shape of the tree and what members may see of it. */
+export type StructureSpec = {
+  legs: number | "none"; // 1 = single line, 2 binary, 3 trinary, "none" = nodeless pool
+  legWidth?: (number | "unlimited")[]; // capacity of each leg under one member (e.g. ["unlimited", 1])
+  maxDepth?: number | "unlimited";
+  placement?: "breadth" | "extreme" | "balance" | "manual" | "custom";
+  overflow?: "spill" | "reject"; // what happens when the wanted slot is full
+  visibility?: { levelsDown: number | "all"; levelsUp: number | "all"; showNames: boolean; showVolumes: boolean };
+  display?: { orientation: "down" | "up"; legColors?: string[]; nodeLabel?: string };
+};
+export type RuleWho =
+  | "sponsor" | "self" | "buyer" | "placement_parent"
+  | { line: "sponsor" | "placement"; levels?: number | "all" | [number, number]; nth?: number }
+  | { leg: "left" | "middle" | "right"; levels?: number | "all" | [number, number] }
+  | { rank: number };
+export type RuleAmount = { fixed?: number; pct?: number; of?: string; table?: Record<string, number>; levels?: { pct?: number; fixed?: number }[]; repeatLast?: boolean; expr?: string };
+/** A payout rule from a SkyPlan file, evaluated by the custom_rules plugin. */
+export type CustomRule = {
+  id: string; name?: string;
+  on: "join" | "order" | "renewal" | "repeat" | "cycle_close" | "rank_up" | "milestone";
+  who: RuleWho; amount: RuleAmount;
+  if?: string; gate?: Partial<GateSpec>; directOnly?: boolean; products?: string[]; nthDirect?: { atLeast?: number; atMost?: number };
+  caps?: { daily?: number; weekly?: number; cycle?: number; total?: number }; once?: boolean; milestone?: number; rank?: number;
+};
+
+export type Plan = {
+  components: Component[]; ranks: Rank[]; rules: Rules; offers?: Offer[];
+  volume?: VolumeSpec; structure?: StructureSpec; payoutRules?: CustomRule[];
+  labels?: Record<string, Record<string, string>>; // per-language message overrides { en: { "note.cycles": "…" } }
+};
 
 /** One member of a tree. pv = joining order PV, repv = repeat-order PV (both in the same cycle). */
 export type SimNode = {
@@ -113,7 +144,8 @@ export type MState = {
 export type State = Record<number, MState>;
 
 export type EventKind = "join" | "renewal" | "product";
-export type Event = { id: string; memberId: number; pv: number; amount?: number; first: boolean; offerId?: string; kind?: EventKind };
+/** amount = price paid, bv = binary value of what was bought (money counted in the legs), legValue = what the plan credits to the legs (filled by evaluateEvent from plan.volume). */
+export type Event = { id: string; memberId: number; pv: number; amount?: number; bv?: number; legValue?: number; first: boolean; offerId?: string; kind?: EventKind };
 
 export type Payout = {
   memberId: number;

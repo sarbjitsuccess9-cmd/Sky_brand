@@ -5,13 +5,15 @@ import type { Component, Msg, Payout, Plan, SimNode } from "../engine/types";
 import type { GNode } from "./genealogy";
 import { inr, sampleNodes } from "./model";
 
-export type DemoOffer = { id: string; name: string; price: number; pv: number; kind: string };
+export type DemoOffer = { id: string; name: string; price: number; pv: number; kind: string; binaryValue?: number; direct?: number; spill?: number };
+/** "Binary ₹500 · Direct ₹100 · Spill ₹100": what a product pays, shown on the node. */
+export const offerMeta = (o: DemoOffer): string => [o.binaryValue ? `Bin ${inr(o.binaryValue)}` : "", o.direct ? `Direct ${inr(o.direct)}` : "", o.spill ? `Spill ${inr(o.spill)}` : ""].filter(Boolean).join(" · ");
 export const compLabel = (c: Component) => (c.type === "extra" ? String(c.params.name ?? "Custom bonus") : TYPE_LABEL[c.type]);
 const num = (v: unknown) => Number(v) || 0;
 
 /** The plan's own offers (a template's numbers), else the owner's, else one sample pack. */
 export function demoOffers(plan: Plan, fallback: DemoOffer[]): DemoOffer[] {
-  if (plan.offers?.length) return plan.offers.map((o) => ({ id: o.id, name: o.name, price: o.price, pv: o.pv, kind: o.kind }));
+  if (plan.offers?.length) return plan.offers.map((o) => ({ id: o.id, name: o.name, price: o.price, pv: o.pv, kind: o.kind, binaryValue: o.binaryValue, direct: o.payouts.directBonus, spill: o.payouts.spillPayout }));
   if (fallback.length) return fallback;
   return [{ id: "demo-pack", name: "Starter pack", price: 2500, pv: 2500, kind: "joining_pack" }];
 }

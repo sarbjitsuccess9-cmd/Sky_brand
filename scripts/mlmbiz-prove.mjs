@@ -107,3 +107,128 @@ console.log(`OK  i18n: all engine messages for ${TEMPLATES.length} templates hav
   assert.ok(none >= 0 && custom >= none, "custom amount sits on top of the later pairs");
   console.log(`OK  first pair pays nothing: all pairs ₹${same} vs first pair free ₹${none} (difference ₹${same - none})`);
 }
+
+// ══ Owner example: money legs by product ═════════════════════════════════════════════════════════════════════════════
+// product 1: price 2,800 · binary 500 · direct 100 · spill 100      product 2: price 4,800 · binary 800 · direct 200 · spill 200
+// Earner E recruits L1 (p1, left), L2 (p1, left), R1 (p2, right). R1 recruits R2 (p2) and R3 (p1) on the right.
+// Left fund = 2×500 = 1,000 · right fund = 800+800+500 = 2,100. The owner expects wallet 100 (spill) + 300 (direct) + 1,000 (binary) = 1,400 and right carry 1,600.
+const { newMState } = E;
+const money = TEMPLATES.find((t) => t.slug === "sky-products-money-legs").plan;
+const mp = (plan, opts = {}) => ({ ...plan, components: plan.components.map((c) => (c.type === "binary" ? { ...c, params: { ...c.params, ...opts } } : c)) });
+const mkNode = (id, parent, side, sponsor, name, offerId) => ({ id, parentId: parent, sponsorId: sponsor, side, seq: id, pv: 0, name, offerId });
+function runMoney(plan, r1Offer, label, { batch = false } = {}) {
+  const nodes = [mkNode(1, null, null, null, "E", "p1"), mkNode(2, 1, "L", 1, "L1", "p1"), mkNode(3, 2, "L", 1, "L2", "p1"), mkNode(4, 1, "R", 1, "R1", r1Offer), mkNode(5, 4, "L", 4, "R2", "p2"), mkNode(6, 4, "R", 4, "R3", r1Offer === "p2" ? "p1" : "p2")];
+  const tree = E.buildTree(plan, nodes);
+  const state = {};
+  const order = [2, 3, 4, 5, 6];
+  const rows = [];
+  let total = { binary: 0, direct: 0, spill: 0 };
+  console.log(`\n── ${label}`);
+  if (batch) { state[1] = { ...newMState(), L: 1000, R: 2100 - (nodes[5].offerId === "p1" ? 500 : 800), tL: 1000, tR: 1600 }; console.log("    (all earlier money is already in the legs: L 1,000 · R " + state[1].R.toLocaleString("en-IN") + ")"); }
+  for (const id of batch ? [6] : order) {
+    const n = nodes.find((x) => x.id === id);
+    const off = plan.offers.find((o) => o.id === n.offerId);
+    const out = E.evaluateEvent(plan, tree, state, { id: `e${id}`, memberId: id, pv: off.pv, amount: off.price, first: true, kind: "join", offerId: n.offerId });
+    const s = state[1] ?? newMState();
+    const mine = out.filter((p) => p.memberId === 1);
+    for (const p of mine) total[p.component] = (total[p.component] ?? 0) + p.amount;
+    console.log(`    ${n.name.padEnd(3)} buys ${off.name} (binary ${off.binaryValue}) → legs L ${s.L} | R ${s.R}` + (mine.length ? "  ⇒ " + mine.map((p) => `${p.component} ₹${p.amount}${p.released ? " (released)" : ""} [${p.note.replace(/\(released\)/, "").trim()}]`).join("; ") : "  ⇒ nothing yet") + (s.held?.length ? `   (held: ₹${s.held.reduce((t, h) => t + h.amount, 0)})` : ""));
+    rows.push(...mine);
+  }
+  const s = state[1];
+  const sum = total.binary + total.direct + total.spill;
+  console.log(`    RESULT  binary ₹${total.binary} + direct ₹${total.direct} + spill ₹${total.spill} = ₹${sum}   | carry L ${s.L} · R ${s.R}`);
+  return { total, sum, s };
+}
+const asStated = runMoney(money, "p2", "A. As stated (R1 = product 2), stronger leg is the double, evaluated as money arrives");
+assert.equal(asStated.total.binary, 1000);
+assert.equal(asStated.total.direct, 400);
+assert.equal(asStated.total.spill, 200);
+assert.equal(asStated.s.R, 100);
+const r1p1 = runMoney(money, "p1", "B. Same order, but the right direct R1 bought product 1 (R2 and R3 = product 2)");
+assert.equal(r1p1.total.direct, 300); assert.equal(r1p1.total.spill, 100); assert.equal(r1p1.total.binary, 500); assert.equal(r1p1.s.R, 1600);
+const r1p1large = runMoney(mp(money, { payOn: "large" }), "p1", "C. B, and a pair pays on the money of the LARGE side of its ratio (the 2 of 1:2) instead of the small side");
+assert.equal(r1p1large.total.binary, 1000); assert.equal(r1p1large.sum, 1400); assert.equal(r1p1large.s.R, 1600);
+console.log(`
+  Owner expects: spill 100 + direct 300 + binary 1,000 = 1,400, right carry 1,600.
+  A. As stated (R1 = product 2): binary 1,000 ✓ · direct 400 (3 directs: 100+100+200; expected 300) · spill 200 (3rd direct is a product-2 ID; expected 100) · carry R 100 (expected 1,600).
+  B. Only ONE change to the data — the right direct R1 bought product 1 — gives direct 300 ✓, spill 100 ✓, carry R 1,600 ✓ … and binary 500 (expected 1,000):
+     the first pair fires when R1 arrives (left 1,000 is the double of right 500): it takes L 1,000 + R 500 and pays on the SMALL side (500).
+  C. Paying that first pair on the LARGE side (the "2" of 1:2 = 1,000) makes every number match: 1,000 + 300 + 100 = 1,400 and carry R 1,600.
+  So the owner's figures are reproduced by: (1) the right direct bought product 1, and (2) the 1:2 pair paying on the double leg's money. Binary param: payOn = "small" (default) | "large".
+  Please confirm both points; if (1) is wrong the totals differ by +100 direct and +100 spill (A/B above).`);
+
+// ══ SkyPlan v1 files ═════════════════════════════════════════════════════════════════════════════════════════════════
+const PF = await import("../src/features/mlmbiz/engine/planfile/index.ts");
+const X = await import("../src/features/mlmbiz/engine/expr.ts");
+const asText = JSON.stringify(PF.SKYPLAN_TEMPLATE);
+const trParsed = PF.parsePlanFile(asText);
+assert.ok(trParsed.ok, "the annotated template parses: " + (trParsed.ok ? "" : trParsed.issues.map((i) => `${i.path}: ${i.text}`).join(" | ")));
+console.log("OK  skyplan: the annotated template file parses (all _help comments ignored)");
+const parsed = Object.fromEntries(PF.SKYPLAN_EXAMPLES.map((e) => { const r = PF.parsePlanFile(JSON.stringify(e.file)); assert.ok(r.ok, `${e.id}: ` + (r.ok ? "" : r.issues.map((i) => `${i.path}: ${i.text}`).join(" | "))); return [e.id, r.plan]; }));
+console.log(`OK  skyplan: ${PF.SKYPLAN_EXAMPLES.length} example files parse and validate`);
+
+// Round trip: fromPlan(toPlan(x)) — every shipped template and every example comes back identical.
+const same = (p) => JSON.stringify(PF.toPlan(PF.fromPlan(p)), Object.keys(JSON.parse(JSON.stringify(p))).length ? undefined : undefined);
+const norm = (o) => JSON.parse(JSON.stringify(o));
+const rtBad = [];
+for (const [name, p] of [...TEMPLATES.map((t) => [t.slug, t.plan]), ...Object.entries(parsed)]) {
+  try { assert.deepStrictEqual(norm(PF.toPlan(PF.fromPlan(p))), norm(p)); } catch (e) { rtBad.push(name + ": " + String(e.message).split("\n").slice(0, 12).join(" ").slice(0, 300)); }
+  const again = PF.parsePlanFile(JSON.stringify(PF.fromPlan(p)));
+  if (!again.ok) rtBad.push(name + " (re-parse): " + again.issues.map((i) => `${i.path}: ${i.text}`).join(" | "));
+}
+assert.equal(rtBad.length, 0, rtBad.join("\n"));
+console.log(`OK  skyplan: fromPlan → toPlan round-trips all ${TEMPLATES.length} templates and ${PF.SKYPLAN_EXAMPLES.length} examples (and the written file re-parses)`);
+
+// The owner's example written as RULES in a file gives the same money as the built-in components.
+const viaRules = runMoney(parsed["binary-money-1-2-then-1-1"], "p2", "D. The same example described entirely in a SkyPlan file (rules + volume)");
+assert.deepEqual(viaRules.total, asStated.total);
+assert.equal(viaRules.s.R, asStated.s.R);
+console.log("OK  skyplan: file rules (direct table, spill gated by pair_made, nth direct) = components → ₹1000 / ₹400 / ₹200, carry R 100");
+
+// Errors: exact path + plain-language fix.
+const badFile = (obj) => { const r = PF.parsePlanFile(typeof obj === "string" ? obj : JSON.stringify(obj)); assert.ok(!r.ok); return r.issues; };
+let is = badFile('{"skyplan": 1,, }');
+assert.equal(is[0].code, "json"); assert.match(is[0].fixText, /comma|quote|bracket/);
+is = badFile({ skyplan: 1, volumn: { basis: "pv" } });
+assert.equal(is[0].path, "volumn"); assert.match(is[0].fixText, /volume/);
+is = badFile({ skyplan: 1, structure: { legs: "two" } });
+assert.equal(is[0].path.startsWith("structure.legs"), true);
+is = badFile({ skyplan: 1, rules: [{ id: "a", on: "joinn", who: "sponsor", amount: { fixed: 1 } }] });
+assert.equal(is[0].path, "rules[0].on"); assert.match(is[0].fixText, /join/);
+is = badFile({ skyplan: 1, rules: [{ id: "a", on: "join", who: "sponsor", amount: { fixed: 1, pct: 5 } }] });
+assert.equal(is[0].path, "rules[0].amount"); assert.equal(is[0].code, "amount");
+is = badFile({ skyplan: 1, rules: [{ id: "a", on: "join", who: "sponsor", amount: { fixed: 1 }, if: "member.directz > 2" }] });
+assert.equal(is[0].path, "rules[0].if"); assert.match(is[0].fixText + is[0].text, /member.directs|Unknown variable/);
+is = badFile({ skyplan: 1, rules: [{ id: "a", on: "join", who: "sponsor", amount: { fixed: 1 } }, { id: "a", on: "join", who: "self", amount: { fixed: 1 } }] });
+assert.equal(is[0].code, "dup");
+console.log("OK  skyplan: errors name the exact path and a plain fix (bad JSON, typo, wrong type, bad enum, two amounts, unknown variable, duplicate id)");
+
+// Safe expressions.
+const ctx = (m) => (n) => m[n];
+const xe = (src, vars = {}) => X.evalExpr(X.compileExpr(src), ctx(vars));
+assert.equal(xe("min(order.price * 5 / 100, 200) + 10", { "order.price": 2800 }), 150);
+assert.equal(xe("member.directs >= 3 and not (order.kind == 'renewal')", { "member.directs": 3, "order.kind": "join" }), true);
+assert.equal(xe("product.id in ['p1','p3']", { "product.id": "p3" }), true);
+assert.equal(xe("if(member.pairs > 0, floor(order.bv / 3), 0)", { "member.pairs": 1, "order.bv": 800 }), 266);
+for (const evil of ["constructor", "process.exit(1)", "order.price.constructor", "__proto__", "x".repeat(401), "(".repeat(60) + "1" + ")".repeat(60), "1+".repeat(200) + "1"]) assert.ok(X.checkExpr(evil), "rejected: " + evil.slice(0, 20));
+console.log("OK  expressions: arithmetic, logic, lists, functions work; identifiers outside the documented variables, huge or deeply nested input are rejected (no eval)");
+
+// Files that describe other plan shapes actually run.
+const line = parsed["single-leg-line"];
+const lnodes = Array.from({ length: 13 }, (_, i) => ({ id: i + 1, parentId: i ? i : null, sponsorId: i ? i : null, side: null, seq: i + 1, pv: 1500, name: "M" + (i + 1), offerId: "pack" }));
+const lsim = E.simulate(line, lnodes);
+assert.equal(lsim.members[1].total, 10 * 15, "member 1 earns 1% of ₹1,500 from each of the next 10 joiners only");
+const pool = E.simulate(parsed["nodeless-pool"], [1, 2, 3, 4, 5, 6].map((i) => ({ id: i, parentId: i > 1 ? 1 : null, sponsorId: i > 1 ? 1 : null, side: null, seq: i, pv: 3000, name: "M" + i, offerId: "product" })));
+assert.ok(pool.payouts.some((p) => p.kind === "pool") && pool.payouts.some((p) => p.component === "welcome"));
+const mx = E.simulate(parsed["forced-matrix-3x3"], [1, 2, 3, 4, 5].map((i) => ({ id: i, parentId: i > 1 ? Math.floor((i + 1) / 3) || 1 : null, sponsorId: i > 1 ? 1 : null, side: null, seq: i, pv: 1500, name: "M" + i, offerId: "join" })));
+assert.ok(mx.payouts.some((p) => p.kind === "matrix"));
+console.log("OK  examples run: single-leg line, nodeless pool, forced matrix (each pays through the plugin registry)");
+
+// Messages for every new sentence.
+const miss2 = new Set();
+const walk2 = (m) => { if (!m || typeof m !== "object") return; if (m.k !== "seq" && m.k !== "list" && !(m.k in en)) miss2.add(m.k); for (const v of Object.values(m.p ?? {})) walk2(v); };
+for (const p of Object.values(parsed)) { for (const m of [...D.describePlanMsgs(p), ...D.exampleForPlanMsgs(p), ...E.validatePlanMsgs(p)]) { walk2(m); assert.ok(!/[{}]/.test(renderMsg(m)), "unresolved placeholder in " + m.k); } for (const pay of E.simulate(p, [1, 2, 3].map((i) => ({ id: i, parentId: i > 1 ? i - 1 : null, sponsorId: i > 1 ? i - 1 : null, side: i > 1 ? "L" : null, seq: i, pv: 1000, name: "M" + i, offerId: p.offers?.[0]?.id }))).payouts) walk2(pay.noteMsg); }
+for (const i of [...badFile({ skyplan: 1, volumn: 1 }), ...badFile({ skyplan: 1, rules: [{ id: "a", on: "join", who: "sponsor", amount: { fixed: 1 }, if: "foo" }] })]) { walk2(i.message); walk2(i.fix); }
+assert.equal([...miss2].length, 0, "missing keys: " + [...miss2].join(", "));
+console.log(`OK  i18n: all SkyPlan messages, validation errors and rule notes have dictionary keys (${Object.keys(en).length} keys)`);

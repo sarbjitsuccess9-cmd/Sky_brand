@@ -3,7 +3,7 @@
 import { resolved } from "./params";
 import { M, renderMsg } from "./messages/en";
 import type { Tree } from "./evaluate";
-import type { Component, Event, GateSpec, MState, Msg, Payout, Plan, Rank, Side, State, TNode } from "./types";
+import type { Component, CustomRule, Event, GateSpec, MState, Msg, Payout, Plan, Rank, Side, State, TNode } from "./types";
 
 export const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 export const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : Number(v) || 0);
@@ -24,6 +24,11 @@ export function rankFor(ranks: Rank[], s: { gpv: number; directs: number; pv: nu
 export type Structure = "binary" | "trinary" | "matrix" | "line" | "tree";
 /** How members are placed: decides slots in the simulator and the placement rule when someone joins. */
 export function structureOf(plan: Plan): Structure {
+  const L = plan.structure?.legs;
+  if (L === "none") return plan.components.some((x) => x.type === "matrix") ? "matrix" : "tree";
+  if (L === 1) return "line";
+  if (L === 2 && !plan.components.some((x) => x.type === "matrix")) return "binary";
+  if (L === 3) return "trinary";
   const t = plan.components.map((x) => x.type);
   if (t.includes("binary")) return "binary";
   if (t.includes("trinary")) return "trinary";
@@ -36,6 +41,9 @@ export const matrixWidth = (plan: Plan) => {
   return m ? Math.max(2, num(resolved(m).width)) : 3;
 };
 export const isLegComponent = (t: string) => t === "binary" || t === "trinary";
+
+/** Leg capacity per slot (L, M, R order): 1 unless the plan says otherwise; Infinity = unlimited. */
+export const legCaps = (plan: Plan): number[] => (plan.structure?.legWidth ?? []).map((w) => (w === "unlimited" ? Infinity : Math.max(1, num(w))));
 
 /** Directs on the weakest leg (binary / trinary) — or all directs when the plan has no legs. */
 export function legMinOf(plan: Plan, n: { directs: number; legDirects: Record<Side, number> }): number {
@@ -122,6 +130,9 @@ export function credit(c: Ctx, comp: Component, memberId: number, amount: number
   return paid;
 }
 
+/** The synthetic component a custom rule is paid under: its id is the rule id (caps and held pots are tracked per rule). */
+export const ruleComp = (r: CustomRule): Component => ({ id: r.id, type: "custom_rules", params: { capDaily: r.caps?.daily ?? 0, capWeekly: r.caps?.weekly ?? 0, capCycle: r.caps?.cycle ?? 0, capTotal: r.caps?.total ?? 0 } });
+
 /** Pays everything held back by a gate that is now open (called at the end of every event / cycle close). */
 export function releaseHeld(c: Ctx) {
   for (const [idStr, s] of Object.entries(c.state)) {
@@ -130,7 +141,7 @@ export function releaseHeld(c: Ctx) {
     if (!n) continue;
     const keep: typeof s.held = [];
     for (const h of s.held) {
-      const comp = c.plan.components.find((x) => x.id === h.comp);
+      const comp = c.plan.components.find((x) => x.id === h.comp) ?? (() => { const r = c.plan.payoutRules?.find((x) => x.id === h.comp); return r ? ruleComp(r) : undefined; })();
       if (!comp || !gateOK(c, n, h.gate)) { keep.push(h); continue; }
       credit(c, comp, n.id, h.amount, { volume: h.volume, sourceId: h.sourceId, msg: h.note, gate: { ...h.gate, requires: "none" }, released: true, keyOverride: `${h.key}:rel` });
     }

@@ -83,7 +83,8 @@ register({
       if (!s || (p.requireActive !== false && !s.active)) return;
       const idx = buyer.directIndex ?? c.tree.sponsorKids(s.id).findIndex((k) => k.id === buyer.id) + 1;
       if (idx <= num(p.afterDirects)) return;
-      const ov = offerById(c, s.offerId)?.payouts.spillPayout;
+      // The spill amount belongs to the product the recruited ID BOUGHT (like the direct amount).
+      const ov = (offerById(c, c.ev.offerId ?? buyer.offerId) ?? offerById(c, s.offerId))?.payouts.spillPayout;
       if (ov === 0) return;
       const amount = p.mode === "percent" ? (c.ev.pv * num(p.pct)) / 100 : ov ?? num(p.fixed);
       credit(c, comp, s.id, amount, { volume: c.ev.pv, sourceId: buyer.id, msg: M("note.spill_own", { n: idx, who: nm(c, buyer.id) }), sub: "own" });

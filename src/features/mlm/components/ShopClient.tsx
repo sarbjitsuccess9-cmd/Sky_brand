@@ -7,7 +7,7 @@ import { Sheet } from "@/components/ui/Interactive";
 import { LiquidToggle } from "@/components/ui/LiquidGlass";
 import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { placeMlmOrderAction, type MlmFormState } from "../actions";
+import { placeMlmOrderAction, previewCouponAction, type MlmFormState } from "../actions";
 import type { MlmProduct } from "../queries";
 
 type Line = { id: number; qty: number };
@@ -22,6 +22,9 @@ export function ShopClient({ kind, products, me }: { kind: "mlm" | "repurchase";
   const [open, setOpen] = useState(false);
   const [other, setOther] = useState(false);
   const [payment, setPayment] = useState<"online" | "cod">("online");
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponMsg, setCouponMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const router = useRouter();
   const [state, action, pending] = useActionState<MlmFormState, FormData>(placeMlmOrderAction, undefined);
 
@@ -48,6 +51,7 @@ export function ShopClient({ kind, products, me }: { kind: "mlm" | "repurchase";
   const lines = cart.filter((l) => byId.has(l.id)).map((l) => ({ ...l, p: byId.get(l.id)! }));
   const total = lines.reduce((t, l) => t + l.p.price * l.qty, 0);
   const commission = lines.reduce((t, l) => t + l.p.commission * l.qty, 0);
+  const payable = Math.max(0, total - (coupon?.discount ?? 0));
   const add = (p: MlmProduct, step = 1) => {
     const cur = cart.find((l) => l.id === p.id);
     const min = kind === "repurchase" ? p.moq : 1;
@@ -90,6 +94,7 @@ export function ShopClient({ kind, products, me }: { kind: "mlm" | "repurchase";
                   <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
                     <span className="rounded-full bg-glow/15 px-2 py-0.5 text-glow">Binary ₹{p.commission}</span>
                     {p.directBonus > 0 && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-amber-300">Direct ₹{p.directBonus}</span>}
+                    {p.spill > 0 && <span className="rounded-full bg-[#a78bfa]/20 px-2 py-0.5 text-[#c4b5fd]">Spill ₹{p.spill}</span>}
                   </div>
                 )}
                 <div className="mt-auto pt-3">
@@ -122,7 +127,7 @@ export function ShopClient({ kind, products, me }: { kind: "mlm" | "repurchase";
             <p className="font-bold">
               {lines.reduce((t, l) => t + l.qty, 0)} items · {formatINR(total)}
             </p>
-            {commission > 0 && <p className="text-white/55">Earns ₹{commission} for your uplines</p>}
+            {commission > 0 && <p className="text-white/55">Adds ₹{commission} to your uplines&apos; legs when it counts for a team</p>}
           </div>
           <button onClick={() => setOpen(true)} className="h-11 rounded-full bg-gradient-to-r from-brand to-glow px-6 text-[14px] font-bold">
             Checkout
@@ -136,6 +141,7 @@ export function ShopClient({ kind, products, me }: { kind: "mlm" | "repurchase";
           <input type="hidden" name="items" value={JSON.stringify(lines.map((l) => ({ id: l.id, qty: l.qty })))} />
           <input type="hidden" name="deliverTo" value={other ? "other" : "self"} />
           <input type="hidden" name="payment" value={payment} />
+          <input type="hidden" name="coupon" value={coupon?.code ?? ""} />
           <ul className="divide-y divide-line rounded-2xl border border-line">
             {lines.map((l) => (
               <li key={l.id} className="flex items-center gap-3 p-3">
@@ -157,6 +163,20 @@ export function ShopClient({ kind, products, me }: { kind: "mlm" | "repurchase";
             Send it to someone else
             <LiquidToggle checked={other} onChange={setOther} label="Send it to someone else" />
           </label>
+          <p className="-mt-2 rounded-xl bg-brand-50 p-3 text-[12.5px] text-brand-700">
+            {other ? "A team order: its binary value is added to your uplines' legs once it's paid." : "A personal purchase: you get the order and tracking, but it adds no team volume or commission."}
+          </p>
+          <div>
+            <div className="flex gap-2">
+              <input value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="Coupon code" className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-white px-3 text-[14px] uppercase outline-none focus:border-brand" />
+              <button type="button" className="h-11 rounded-xl bg-ink px-4 text-[13px] font-bold text-white" onClick={async () => {
+                const r = await previewCouponAction(couponInput, "products", total);
+                setCoupon(r.ok ? { code: couponInput, discount: r.discount } : null);
+                setCouponMsg({ ok: r.ok, text: r.message });
+              }}>Apply</button>
+            </div>
+            {couponMsg && <p className={cn("mt-1.5 text-[12.5px] font-medium", couponMsg.ok ? "text-ok" : "text-sale")}>{couponMsg.text}</p>}
+          </div>
           <div className="grid gap-3 sm:grid-cols-2" key={other ? "other" : "self"}>
             <F name="name" label="Receiver's name" value={other ? "" : me.name} />
             <F name="phone" label="Receiver's mobile" value={other ? "" : me.phone} type="tel" />
@@ -182,7 +202,7 @@ export function ShopClient({ kind, products, me }: { kind: "mlm" | "repurchase";
           </div>
           {state?.error && <p className="rounded-xl bg-sale/10 p-3 text-[13px] font-medium text-sale">{state.error}</p>}
           <button disabled={pending || !lines.length} className="h-12 w-full rounded-full bg-ink text-[15px] font-bold text-white transition hover:bg-brand disabled:opacity-50">
-            {pending ? "Placing your order…" : `Place order · ${formatINR(total)}`}
+            {pending ? "Placing your order…" : `Place order · ${formatINR(payable)}`}
           </button>
         </form>
       </Sheet>

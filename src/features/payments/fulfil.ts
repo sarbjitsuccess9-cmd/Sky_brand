@@ -10,6 +10,7 @@ import * as warehouse from "./handlers/warehouse";
 import * as mlm_order from "./handlers/mlm_order";
 import * as mlm_plan from "./handlers/mlm_plan";
 import * as subscription_cycle from "./handlers/subscription_cycle";
+import * as test_payment from "./handlers/test_payment";
 
 // One handler module per purpose. `default` = fulfil (runs once after payment); optional `quote` = server-side price.
 type HandlerModule = {
@@ -32,4 +33,5 @@ export const HANDLERS: Record<PaymentPurpose, ReturnType<typeof mod>> = {
   mlm_order: mod(mlm_order),
   mlm_plan: mod(mlm_plan),
   subscription_cycle: mod(subscription_cycle),
+  test_payment: mod(test_payment),
 };

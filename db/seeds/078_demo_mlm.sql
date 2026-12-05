@@ -680,3 +680,14 @@ INSERT IGNORE INTO mlm_service_tracking (order_id, item_name, step, status) SELE
 INSERT IGNORE INTO m_vendor_list (id, user_id, password, name, mobile, email, sponsor_id, position_id, city, state, country, is_kyc_verified, is_active, registration_date) VALUES
   (9050, 'MNET9050', '$2b$10$xCLmv2ho3n8RLbkiA9tFYuJyTSW9J7ASOWwknoas1sS8NAgRt.VhS', 'Waiting Wasim', '9800009050', 'wasim.mlm@example.in', 'MNET9001', 'left', 'Lucknow', 'Uttar Pradesh', 'India', 0, 1, NOW() - INTERVAL 1 DAY),
   (9051, 'MNET9051', '$2b$10$xCLmv2ho3n8RLbkiA9tFYuJyTSW9J7ASOWwknoas1sS8NAgRt.VhS', 'Waiting Warsha', '9800009051', 'warsha.mlm@example.in', 'MNET9001', 'right', 'Nagpur', 'Maharashtra', 'India', 0, 1, NOW() - INTERVAL 2 DAY);
+
+-- Product-based payouts (migration 064): spill amounts for the older demo products + the two example products from the plan card.
+UPDATE sky_product_channels SET mlm_binary_value = COALESCE(mlm_binary_value, mlm_commission), mlm_direct_income = COALESCE(mlm_direct_income, mlm_direct_bonus) WHERE product_id BETWEEN 9101 AND 9108;
+UPDATE sky_product_channels SET mlm_spill_income = 150 WHERE product_id = 9101 AND mlm_spill_income IS NULL;
+UPDATE sky_product_channels SET mlm_spill_income = 200 WHERE product_id = 9102 AND mlm_spill_income IS NULL;
+INSERT IGNORE INTO product_list (id, vendor_id, category_id, name, headline, sku, pack_name, pack_info, description, tags, reg_price, price, stock, image_path, status, delete_flag, tax, date_created) VALUES
+  (9120, NULL, 1, 'Sky Starter Pack', 'Join at ₹2,800', 'MLM-9120', '1 pack', 'Binary 500 · direct 100 · spill 100', 'Entry pack for the Sky network — wellness essentials worth the price.', 'mlm,network', '3300', '2800', '300', '/media/products/p-tea.jpg', 1, 0, '0', NOW()),
+  (9121, NULL, 1, 'Sky Growth Pack', 'Join at ₹4,800', 'MLM-9121', '1 pack', 'Binary 800 · direct 200 · spill 200', 'Bigger pack with a full wellness + skincare range.', 'mlm,network', '5600', '4800', '300', '/media/products/p-skincare-serum.jpg', 1, 0, '0', NOW());
+INSERT IGNORE INTO sky_product_channels (product_id, channel, mlm_commission, mlm_direct_bonus, mlm_binary_value, mlm_direct_income, mlm_spill_income, mlm_kind, is_joining_pack, listed_by_role, approved) VALUES
+  (9120, 'mlm_special', 500, 100, 500, 100, 100, 'kit', 1, 'admin', 1),
+  (9121, 'mlm_special', 800, 200, 800, 200, 200, 'kit', 1, 'admin', 1);

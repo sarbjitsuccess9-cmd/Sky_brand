@@ -1,0 +1,55 @@
+{
+  "_help": "No tree at all: a turnover pool shared by rank",
+  "skyplan": 1,
+  "name": "Turnover pool",
+  "structure": {
+    "legs": "none"
+  },
+  "offers": [
+    {
+      "id": "product",
+      "name": "Product",
+      "kind": "product",
+      "price": 1200,
+      "pv": 1200
+    }
+  ],
+  "payouts": [
+    {
+      "use": "pool",
+      "id": "pool",
+      "params": {
+        "pct": 3,
+        "minRank": 1,
+        "requireActive": false
+      }
+    }
+  ],
+  "ranks": [
+    {
+      "name": "Silver",
+      "minGroupPV": 10000,
+      "poolShares": 1
+    },
+    {
+      "name": "Gold",
+      "minGroupPV": 50000,
+      "poolShares": 3
+    }
+  ],
+  "rules": [
+    {
+      "id": "welcome",
+      "name": "Welcome bonus",
+      "on": "join",
+      "who": "sponsor",
+      "amount": {
+        "fixed": 100
+      }
+    }
+  ],
+  "settings": {
+    "activePV": 0,
+    "cycle": "monthly"
+  }
+}

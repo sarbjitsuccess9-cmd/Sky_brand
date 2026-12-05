@@ -4,6 +4,8 @@ import { requireRole } from "@/lib/session";
 import { getNetworkMember } from "@/features/accounts/network";
 import { ensureNode } from "@/features/mlm/engine";
 import { MlmShell } from "@/features/mlm/components/MlmShell";
+import { getHeaderInfo } from "@/features/mlm/profile/queries";
+import { guardMemberSession } from "@/features/mlm/profile/sessions";
 
 export const metadata: Metadata = { title: { default: "My network", template: "%s · Sky network" }, robots: { index: false } };
 
@@ -12,13 +14,15 @@ export default async function NetworkLayout({ children }: { children: React.Reac
   const s = await requireRole("network", "/network");
   const m = await getNetworkMember(s.uid);
   if (!m) redirect("/login?as=network");
+  if (!(await guardMemberSession(m.id))) redirect("/network/profile/signout"); // this device was signed out from Profile → Security
+  const head = await getHeaderInfo(m.id);
   try {
     await ensureNode(m.id, undefined, 0, { deferIfManual: true }); // members who joined through the PHP system get their seat on first visit
   } catch (e) {
     console.error("[mlm] ensureNode", e);
   }
   return (
-    <MlmShell name={m.name} code={m.user_id}>
+    <MlmShell name={head.displayName ?? m.name} code={m.user_id} avatar={head.avatar}>
       {children}
     </MlmShell>
   );

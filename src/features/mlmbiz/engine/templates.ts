@@ -19,8 +19,8 @@ export const newId = (type: string) => `${type}-${(++seq).toString(36)}${Math.ra
 /** A component with defaults + overrides. */
 export const comp = (type: ComponentType, params: Record<string, ParamValue> = {}, id?: string): Component => ({ id: id ?? newId(type), type, params: { ...defaultParams(type), ...params } });
 
-const T = (slug: string, name: string, family: Template["family"], goal: Template["goal"], summary: string, components: Component[], opts: { ranks?: Rank[]; rules?: Partial<Rules>; offers?: Offer[] } = {}): Template => ({
-  slug, name, family, goal, summary, plan: { components, ranks: opts.ranks ?? [], rules: { ...DEFAULT_RULES, ...opts.rules }, ...(opts.offers ? { offers: opts.offers } : {}) },
+const T = (slug: string, name: string, family: Template["family"], goal: Template["goal"], summary: string, components: Component[], opts: { ranks?: Rank[]; rules?: Partial<Rules>; offers?: Offer[]; volume?: Plan["volume"] } = {}): Template => ({
+  slug, name, family, goal, summary, plan: { components, ranks: opts.ranks ?? [], rules: { ...DEFAULT_RULES, ...opts.rules }, ...(opts.offers ? { offers: opts.offers } : {}), ...(opts.volume ? { volume: opts.volume } : {}) },
 });
 
 const R = (name: string, o: Partial<Rank>): Rank => ({ name, minGroupPV: 0, minDirects: 0, minPersonalPV: 0, pct: 0, poolShares: 0, capDaily: 0, ...o });
@@ -87,6 +87,14 @@ export const TEMPLATES: Template[] = [
   T("upline-levels-flex", "Flexible upline levels (₹ or %, unlimited depth)", "unilevel", "both", "Level 1 pays ₹100 flat (direct income), level 2 pays 5%, levels 3 onwards pay 2% for ever — each level can have its own ₹ or %, its own condition, and the last level repeats without limit.", [
     comp("upline_levels", { line: "sponsor", levels: 3, modes: [1, 0, 0], values: [100, 5, 2], gates: [0, 0, 0], directIncome: true, repeatLast: true, events: "first", requireActive: false }, "upline_levels"),
   ], { rules: { activePV: 0 }, offers: [pack("pack-2500", "ID — ₹2,500", 2500, 2500)] }),
+  T("sky-products-money-legs", "Money legs by product (binary value, direct, spill)", "binary", "recruit", "Each product has a price, a binary value, a direct income and a spill income. Legs count MONEY (binary values), not people. The first pair is 1:2 by money (either leg the double), every later pair 1:1; leftovers carry. Every ID you recruit pays you its product's direct amount; after your first two directs every further direct pays its product's spill amount (once the first pair exists).", [
+    comp("binary", { mode: "money", pairRatios: "1:2,1:1", openingDouble: "stronger", payPct: 100, fixed: 0, reqLeft: 0, reqRight: 0, carry: "forever" }, "binary"),
+    comp("direct", { pct: 0, fixed: 0, firstOnly: true, requireActive: false }, "direct"),
+    comp("spill", { spillKind: "own_directs_after", afterDirects: 2, mode: "fixed", fixed: 0, requires: "pair_made", gateHold: true, requireActive: false }, "spill"),
+  ], { rules: { activePV: 0, cycle: "monthly", repurchaseCounts: false, spillEligible: true }, offers: [
+    { id: "p1", kind: "product", name: "Product 1", price: 2800, pv: 2800, binaryValue: 500, payouts: { directBonus: 100, spillPayout: 100 } },
+    { id: "p2", kind: "product", name: "Product 2", price: 4800, pv: 4800, binaryValue: 800, payouts: { directBonus: 200, spillPayout: 200 } },
+  ], volume: { basis: "binaryValue" } }),
 ];
 
 export const templateBySlug = (slug: string | null | undefined) => TEMPLATES.find((t) => t.slug === slug);

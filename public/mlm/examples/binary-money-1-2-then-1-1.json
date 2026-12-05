@@ -1,0 +1,82 @@
+{
+  "_help": "Binary on money: first pair 1:2, then 1:1 (with direct and spill by product)",
+  "skyplan": 1,
+  "name": "Binary on money",
+  "structure": {
+    "legs": 2,
+    "placement": "breadth"
+  },
+  "volume": {
+    "basis": "binaryValue",
+    "pairRatios": [
+      "1:2",
+      "1:1"
+    ],
+    "firstPairDouble": "stronger",
+    "pay": {
+      "pct": 100
+    },
+    "carry": "forever"
+  },
+  "offers": [
+    {
+      "id": "p1",
+      "name": "Product 1",
+      "kind": "product",
+      "price": 2800,
+      "pv": 2800,
+      "binaryValue": 500,
+      "directIncome": 100,
+      "spillIncome": 100
+    },
+    {
+      "id": "p2",
+      "name": "Product 2",
+      "kind": "product",
+      "price": 4800,
+      "pv": 4800,
+      "binaryValue": 800,
+      "directIncome": 200,
+      "spillIncome": 200
+    }
+  ],
+  "rules": [
+    {
+      "id": "direct",
+      "name": "Direct income",
+      "on": "join",
+      "who": "sponsor",
+      "amount": {
+        "table": {
+          "p1": 100,
+          "p2": 200
+        }
+      }
+    },
+    {
+      "id": "spill",
+      "name": "Spill income",
+      "on": "join",
+      "who": "sponsor",
+      "directOnly": true,
+      "nthDirect": {
+        "atLeast": 3
+      },
+      "amount": {
+        "table": {
+          "p1": 100,
+          "p2": 200
+        }
+      },
+      "gate": {
+        "requires": "pair_made",
+        "hold": true
+      }
+    }
+  ],
+  "settings": {
+    "activePV": 0,
+    "repurchaseCounts": false,
+    "cycle": "monthly"
+  }
+}

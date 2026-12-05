@@ -1,3 +1,4 @@
+import { listJoinProducts } from "@/features/mlm/queries";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -21,5 +22,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
     if (v && typeof v === "object") prefill = { name: String((v as { name?: unknown }).name ?? "").slice(0, 120), email: String((v as { email?: unknown }).email ?? "").slice(0, 190) };
   } catch {}
   const shopTypes = (await listShopTypes()).map(({ id, name }) => ({ id, name }));
-  return <AuthScreen mode="signup" initialRole={parseRole(sp.as)} next={sp.next} shopTypes={shopTypes} sponsor={sp.sponsor?.slice(0, 50)} prefill={prefill} />;
+  const role = parseRole(sp.as);
+  const joinProducts = await listJoinProducts(); // the role switcher can reach "network" from any tab
+  return <AuthScreen mode="signup" initialRole={role} next={sp.next} shopTypes={shopTypes} sponsor={sp.sponsor?.slice(0, 50)} joinProducts={joinProducts} product={sp.product?.slice(0, 12)} prefill={prefill} />;
 }

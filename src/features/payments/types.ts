@@ -10,7 +10,8 @@ export type PaymentPurpose =
   | "warehouse" // warehousing booking (refId = booking id)
   | "mlm_order" // MLM shop order (refId = order_list.id)
   | "mlm_plan" // joining / upgrading an MLM plan (handler owned by the MLM workstream, src/features/payments/handlers/mlm_plan.ts)
-  | "subscription_cycle"; // Business Engine plan for a billing cycle (refId = "<plan_id>:<monthly|halfyearly|yearly>")
+  | "subscription_cycle"
+  | "test_payment"; // ₹1 self-test from Admin → Support → Payments (does nothing when paid) // Business Engine plan for a billing cycle (refId = "<plan_id>:<monthly|halfyearly|yearly>")
 
 export type PayInput = {
   purpose: PaymentPurpose;

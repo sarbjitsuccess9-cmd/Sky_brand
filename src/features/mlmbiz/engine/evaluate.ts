@@ -4,11 +4,13 @@
 import { resolved } from "./params";
 import { M, renderMsg } from "./messages/en";
 import { credit, isLegComponent, legMinOf, lst, newMState, num, r2, rankFor, releaseHeld, structureOf, type Ctx } from "./core";
+import { checkExpr, compileExpr, evalExpr, exprNumber } from "./expr";
+import { makeGet } from "./exprContext";
 import { getPlugin } from "./plugins/registry";
 import "./plugins/index";
 import type { Event, Msg, Payout, Plan, SimNode, State, TNode, Side } from "./types";
 
-export { r2, rankFor, legMinOf, structureOf, matrixWidth, isLegComponent, newMState } from "./core";
+export { r2, rankFor, legMinOf, structureOf, matrixWidth, isLegComponent, newMState, legCaps } from "./core";
 export type { Structure } from "./core";
 
 export type Tree = ReturnType<typeof buildTree>;
@@ -103,8 +105,20 @@ export function buildTree(plan: Plan, raw: SimNode[]) {
 const legsFirst = (plan: Plan) => [...plan.components].sort((a, b) => (getPlugin(a.type)?.phase ?? 1) - (getPlugin(b.type)?.phase ?? 1));
 
 /** Runs the whole plan for ONE paid order (or joining order). Mutates `state`, returns the money to credit. */
-export function evaluateEvent(plan: Plan, tree: Tree, state: State, ev: Event): Payout[] {
-  const buyer = tree.get(ev.memberId);
+/** What the plan counts as leg volume for one event (plan.volume.basis: pv | price | binaryValue | expr). */
+export function legValueOf(plan: Plan, tree: Tree, state: State, ev: Event, buyer: TNode): number {
+  const v = plan.volume;
+  if (!v || v.basis === "pv") return ev.pv;
+  if (v.basis === "price") return ev.amount ?? ev.pv;
+  const bv = ev.bv ?? (ev.offerId ? plan.offers?.find((o) => o.id === ev.offerId)?.binaryValue : undefined) ?? 0;
+  if (v.basis === "binaryValue") return bv;
+  if (v.expr && !checkExpr(v.expr)) return exprNumber(evalExpr(compileExpr(v.expr), makeGet({ plan, tree, state, ev: { ...ev, bv } }, { buyer })));
+  return ev.pv;
+}
+
+export function evaluateEvent(plan: Plan, tree: Tree, state: State, ev0: Event): Payout[] {
+  const buyer = tree.get(ev0.memberId);
+  const ev: Event = buyer ? { ...ev0, bv: ev0.bv ?? (ev0.offerId ? plan.offers?.find((o) => o.id === ev0.offerId)?.binaryValue : undefined), legValue: ev0.legValue ?? legValueOf(plan, tree, state, ev0, buyer) } : ev0;
   const c: Ctx = { plan, tree, state, ev, out: [], rankCaps: plan.components.some((x) => x.type === "rank_cap") };
   if (!buyer || !(ev.pv > 0) || buyer.activated === false) return [];
   // Leg plugins first: they open qualification gates ("a pair has been made") for the income plugins that follow.
@@ -204,7 +218,7 @@ export function simulate(plan: Plan, nodes: SimNode[]): SimResult {
   const state: State = {};
   const payouts: Payout[] = [];
   for (const n of tree.all().sort((a, b) => a.seq - b.seq)) {
-    if (n.pv > 0) payouts.push(...evaluateEvent(plan, tree, state, { id: `j${n.id}`, memberId: n.id, pv: n.pv, first: true, kind: "join", offerId: n.offerId }));
+    if (n.pv > 0) payouts.push(...evaluateEvent(plan, tree, state, { id: `j${n.id}`, memberId: n.id, pv: n.pv, amount: plan.offers?.find((o) => o.id === n.offerId)?.price ?? n.pv, first: true, kind: "join", offerId: n.offerId }));
     if ((n.repv ?? 0) > 0) payouts.push(...evaluateEvent(plan, tree, state, { id: `r${n.id}`, memberId: n.id, pv: n.repv ?? 0, first: false, kind: "product", offerId: n.offerId }));
   }
   const sales = tree.all().reduce((t, n) => t + n.pvCycle, 0);

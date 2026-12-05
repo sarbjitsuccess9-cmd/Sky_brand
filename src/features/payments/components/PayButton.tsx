@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { buttonClass } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
-import { createPaymentAction, verifyPaymentAction } from "../actions";
+import { createPaymentAction, paymentModeAction, verifyPaymentAction } from "../actions";
 import type { PayInput } from "../types";
 
 // <PayButton input={{ purpose: "plan", refId: "ignite", amount: 2999, gstPercent: 18, description: "Ignite — 1 month" }} label="Pay & activate" />
@@ -32,8 +32,20 @@ function loadCheckout(): Promise<boolean> {
   });
 }
 
+// One lookup per page load, shared by every PayButton (so many buttons don't each hit the server).
+let modeProbe: Promise<{ online: boolean; test: boolean }> | null = null;
+const probeMode = () => (modeProbe ??= paymentModeAction().catch(() => ({ online: false, test: false })));
+
 export function PayButton({ input, label, className, variant = "primary", size = "md", onDone, disabled }: Props) {
   const [busy, setBusy] = useState(false);
+  const [test, setTest] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    probeMode().then((m) => alive && setTest(m.test));
+    return () => {
+      alive = false;
+    };
+  }, []);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -85,6 +97,7 @@ export function PayButton({ input, label, className, variant = "primary", size =
     <button type="button" onClick={pay} disabled={busy || disabled} className={cn(buttonClass({ variant, size }), "gap-2 disabled:opacity-60", className)}>
       {busy ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
       {label}
+      {test && <span className="rounded-full bg-warn/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-warn" title="Razorpay test keys — no real money moves">Test mode</span>}
     </button>
   );
 }

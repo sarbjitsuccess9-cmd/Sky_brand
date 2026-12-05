@@ -6,7 +6,7 @@ import { Select } from "@/components/ui/Form";
 import { cn } from "@/lib/utils";
 import { matrixWidth, simulate, structureOf } from "../engine/evaluate";
 import type { Plan, Side } from "../engine/types";
-import { checkExpectation, hasCycleMode, compLabel, demoOffers, joinable, warningsFor, whyZero, type DemoOffer } from "../ui/bench";
+import { checkExpectation, hasCycleMode, compLabel, offerMeta, demoOffers, joinable, warningsFor, whyZero, type DemoOffer } from "../ui/bench";
 import { Genealogy, Legend, type GNode } from "../ui/genealogy";
 import { Hint, SustainMeter } from "../ui/kit";
 import { NAMES, SLOTS, healthFromResult, inr } from "../ui/model";
@@ -23,13 +23,20 @@ export function TestBench({ plan, fallback }: { plan: Plan; fallback: DemoOffer[
   const cl = (c: Plan["components"][number]) => (c.type === "extra" ? compLabel(c) : rm({ k: `comp.${c.type}` }));
   const offers = useMemo(() => demoOffers(plan, fallback), [plan, fallback]);
   const buyable = useMemo(() => joinable(offers), [offers]);
+  const sp = plan.structure;
   const st = structureOf(plan);
-  const fixed = SLOTS[st];
-  const autoW = st === "matrix" ? matrixWidth(plan) : st === "line" ? 1 : 3;
-  const limit = st === "matrix" ? matrixWidth(plan) : st === "line" ? 1 : 99;
+  // the plan file can say how many legs there are and how many members each leg takes (a number or "unlimited")
+  const legs = sp?.legs === 1 ? 1 : sp?.legs === 3 ? 3 : sp?.legs === 2 ? 2 : sp?.legs === "none" ? 0 : null;
+  const fixed = legs === 2 ? SLOTS.binary : legs === 3 ? SLOTS.trinary : legs === 1 || legs === 0 ? undefined : SLOTS[st];
+  const capOf = (key: Side): number => { const w = sp?.legWidth?.[key === "L" ? 0 : key === "M" ? 1 : fixed && fixed.length === 3 ? 2 : 1]; return w === undefined ? 1 : w === "unlimited" ? 99999 : Number(w) || 1; };
+  const lineW = legs === 1 ? (sp?.legWidth?.[0] === "unlimited" ? 99 : Number(sp?.legWidth?.[0] ?? 1) || 1) : null;
+  const autoW = lineW ?? (st === "matrix" ? matrixWidth(plan) : st === "line" ? 1 : 3);
+  const limit = lineW ?? (st === "matrix" ? matrixWidth(plan) : st === "line" ? 1 : 99);
+  const money = plan.volume?.basis === "price" || plan.volume?.basis === "binaryValue";
+  const view = { up: sp?.display?.orientation === "up", colors: sp?.display?.legColors, maxLevels: typeof sp?.visibility?.levelsDown === "number" ? sp.visibility.levelsDown : undefined, showNames: sp?.visibility?.showNames, showVolumes: sp?.visibility?.showVolumes, money };
 
   const mkNode = (id: number, o: DemoOffer, qty: number, parentId: number | null, sponsorId: number | null, side: Side | null, seq: number): BNode => ({
-    id, parentId, sponsorId, side, seq, pv: o.pv * qty, repv: 0, name: NAMES[id - 1] ?? `M${id}`, offerId: o.id, label: qty > 1 ? `${o.name} x${qty}` : o.name, price: o.price * qty, qty,
+    id, parentId, sponsorId, side, seq, pv: o.pv * qty, repv: 0, name: NAMES[id - 1] ?? `M${id}`, offerId: o.id, label: qty > 1 ? `${o.name} x${qty}` : o.name, price: o.price * qty, qty, meta: offerMeta(o),
   });
   const [h, setH] = useState<Hist>(() => {
     const o = buyable[0]!;
@@ -71,7 +78,7 @@ export function TestBench({ plan, fallback }: { plan: Plan; fallback: DemoOffer[
         cur = next.id;
       }
     }
-    if (from != null && want && fixed) return kids(from).some((k) => k.side === want) ? "That spot is already taken. Pick another side or leave it on Auto." : { parentId: from, side: want };
+    if (from != null && want && fixed) return kids(from).filter((k) => k.side === want).length >= capOf(want) ? "That leg is full. Pick another side or leave it on Auto." : { parentId: from, side: want };
     if (from != null && !fixed && kids(from).length >= limit) return "That member's row is full. Pick another member.";
     if (from != null && !fixed && parent !== "auto") return { parentId: from, side: null };
     const queue = [from ?? 1];
@@ -79,7 +86,7 @@ export function TestBench({ plan, fallback }: { plan: Plan; fallback: DemoOffer[
       const id = queue.shift()!;
       const k = kids(id).sort((a, b) => a.seq - b.seq);
       if (fixed) {
-        const free = fixed.find((f) => !k.some((c) => c.side === f.key));
+        const free = fixed.find((f) => k.filter((c) => c.side === f.key).length < capOf(f.key));
         if (free) return { parentId: id, side: free.key };
       } else if (k.length < autoW) return { parentId: id, side: null };
       queue.push(...k.map((c) => c.id));
@@ -175,7 +182,7 @@ export function TestBench({ plan, fallback }: { plan: Plan; fallback: DemoOffer[
       <Legend />
       <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-4">
-          <Genealogy nodes={nodes} members={res.members} showCycles={hasCycleMode(plan)} selected={selected.id} onSelect={(id) => { setSel(id); setParent(String(id)); }} fresh={fresh} />
+          <Genealogy view={view} nodes={nodes} members={res.members} showCycles={hasCycleMode(plan)} selected={selected.id} onSelect={(id) => { setSel(id); setParent(String(id)); }} fresh={fresh} />
           <div className="overflow-hidden rounded-3xl border-2 border-line bg-white">
             <p className="bg-ink px-4 py-2.5 text-[13px] font-extrabold text-white">{t("b.results", { n: nodes.length })}</p>
             <div className="max-h-72 overflow-auto">

@@ -1,0 +1,46 @@
+{
+  "_help": "Three-level percentage up the sponsor line",
+  "skyplan": 1,
+  "name": "3-level upline",
+  "structure": {
+    "legs": "none"
+  },
+  "offers": [
+    {
+      "id": "pack",
+      "name": "Starter pack",
+      "kind": "joining_pack",
+      "price": 2500,
+      "pv": 2500
+    }
+  ],
+  "rules": [
+    {
+      "id": "levels",
+      "name": "Level income",
+      "on": "order",
+      "who": {
+        "line": "sponsor",
+        "levels": 3
+      },
+      "amount": {
+        "levels": [
+          {
+            "pct": 10
+          },
+          {
+            "pct": 5
+          },
+          {
+            "pct": 3
+          }
+        ],
+        "of": "price"
+      }
+    }
+  ],
+  "settings": {
+    "activePV": 0,
+    "cycle": "monthly"
+  }
+}

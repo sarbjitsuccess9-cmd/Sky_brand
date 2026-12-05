@@ -2,4 +2,5 @@
 import "./legs";
 import "./lines";
 import "./bonus";
+import "./rules";
 export * from "./registry";

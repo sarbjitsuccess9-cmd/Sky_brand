@@ -1,0 +1,41 @@
+{
+  "_help": "Binary where the first leg takes any number and the second leg one",
+  "skyplan": 1,
+  "name": "Unlimited first leg",
+  "structure": {
+    "legs": 2,
+    "legWidth": [
+      "unlimited",
+      1
+    ],
+    "maxDepth": "unlimited",
+    "placement": "extreme",
+    "overflow": "spill"
+  },
+  "volume": {
+    "basis": "pv",
+    "pairRatios": [
+      "1:1"
+    ],
+    "pay": {
+      "pct": 10
+    },
+    "carry": "forever",
+    "caps": {
+      "weekly": 50000
+    }
+  },
+  "offers": [
+    {
+      "id": "pack",
+      "name": "Pack",
+      "kind": "joining_pack",
+      "price": 2500,
+      "pv": 2500
+    }
+  ],
+  "settings": {
+    "activePV": 0,
+    "cycle": "weekly"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "_help": "Single-leg line: each order pays the 10 members who joined before",
+  "skyplan": 1,
+  "name": "Single line",
+  "structure": {
+    "legs": 1,
+    "placement": "breadth"
+  },
+  "offers": [
+    {
+      "id": "pack",
+      "name": "Pack",
+      "kind": "joining_pack",
+      "price": 1500,
+      "pv": 1500
+    }
+  ],
+  "rules": [
+    {
+      "id": "line",
+      "name": "Line bonus",
+      "on": "join",
+      "who": {
+        "line": "placement",
+        "levels": [
+          1,
+          10
+        ]
+      },
+      "amount": {
+        "pct": 1,
+        "of": "price"
+      }
+    }
+  ],
+  "settings": {
+    "activePV": 0,
+    "cycle": "monthly"
+  }
+}

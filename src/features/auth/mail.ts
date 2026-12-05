@@ -1,7 +1,8 @@
 import "server-only";
+import { emailjsEnabled, sendEmail } from "@/features/email/emailjs";
 
-// Transactional email. Sends through Resend's HTTP API when RESEND_API_KEY and MAIL_FROM are set
-// (no extra package needed). Without them, development prints the message to the server console;
+// Auth email (password reset). Order: EmailJS (src/features/email/emailjs.ts) when its keys exist, else Resend's HTTP API
+// when RESEND_API_KEY and MAIL_FROM are set. Without either, development prints the message to the server console;
 // production logs a warning only, so links never end up in production logs.
 //   RESEND_API_KEY=re_xxx
 //   MAIL_FROM="Sky Brand <hello@your-domain.com>"
@@ -9,10 +10,11 @@ import "server-only";
 export type Mail = { to: string; subject: string; text: string; html?: string };
 
 export function mailEnabled() {
-  return Boolean(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
+  return emailjsEnabled() || Boolean(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
 }
 
 export async function sendMail(m: Mail): Promise<boolean> {
+  if (emailjsEnabled()) return (await sendEmail({ to: m.to, subject: m.subject, templateParams: { message: m.text } })).sent;
   if (!mailEnabled()) {
     if (process.env.NODE_ENV !== "production") {
       console.info(`\n[mail:dev] To: ${m.to}\n[mail:dev] Subject: ${m.subject}\n${m.text}\n`);

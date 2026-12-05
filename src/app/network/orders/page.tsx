@@ -10,10 +10,12 @@ export const metadata = { title: "My orders" };
 
 export default async function NetworkOrders() {
   const s = await requireRole("network", "/network/orders");
-  const orders = await myOrders(s.uid);
+  const orders = await myOrders(s.uid, "team");
   return (
     <>
-      <PageTitle eyebrow="Orders" title="Everything you've" accent="ordered." />
+      <PageTitle eyebrow="Orders" title="Joins and team" accent="orders.">
+        <Link href="/network/purchases" className="rounded-full bg-white/10 px-4 py-2 text-[13px] font-semibold hover:bg-white/15">My purchases (personal use)</Link>
+      </PageTitle>
       <Glass className="p-2 sm:p-3">
         {orders.length === 0 && (
           <div className="p-10 text-center">

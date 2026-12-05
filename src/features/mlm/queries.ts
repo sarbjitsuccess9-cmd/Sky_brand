@@ -16,7 +16,7 @@ export type MemberSummary = {
   joinedAt: string;
   sponsor: { code: string; name: string } | null;
   side: "L" | "R" | null;
-  legs: { leftTotal: number; rightTotal: number; leftCarry: number; rightCarry: number; matched: number };
+  legs: { leftTotal: number; rightTotal: number; leftCarry: number; rightCarry: number; matched: number; firstPairDone: boolean };
   wallet: { balance: number; earned: number; withdrawn: number };
   team: { left: number; right: number; direct: number };
   kyc: boolean;
@@ -27,7 +27,7 @@ export async function getMemberSummary(memberId: number): Promise<MemberSummary 
   const r = await one<Record<string, unknown>>(
     `SELECT m.id, m.user_id, m.name, m.city, m.state, m.registration_date, m.is_kyc_verified, m.upi_id, m.bank_account_number,
             n.position, n.joined_at, s.user_id AS sponsor_code, s.name AS sponsor_name,
-            v.left_total, v.right_total, v.left_carry, v.right_carry, v.matched_total,
+            v.left_total, v.right_total, v.left_carry, v.right_carry, v.matched_total, v.first_pair_done,
             w.balance, w.total_earned, w.withdrawn,
             (SELECT COUNT(*) FROM mlm_closure c WHERE c.ancestor_id = m.id AND c.leg = 'L') AS team_l,
             (SELECT COUNT(*) FROM mlm_closure c WHERE c.ancestor_id = m.id AND c.leg = 'R') AS team_r,
@@ -51,7 +51,7 @@ export async function getMemberSummary(memberId: number): Promise<MemberSummary 
     joinedAt: String(r.joined_at ?? r.registration_date ?? ""),
     sponsor: r.sponsor_code ? { code: String(r.sponsor_code), name: String(r.sponsor_name ?? "") } : null,
     side: (r.position as "L" | "R" | null) ?? null,
-    legs: { leftTotal: num(r.left_total), rightTotal: num(r.right_total), leftCarry: num(r.left_carry), rightCarry: num(r.right_carry), matched: num(r.matched_total) },
+    legs: { leftTotal: num(r.left_total), rightTotal: num(r.right_total), leftCarry: num(r.left_carry), rightCarry: num(r.right_carry), matched: num(r.matched_total), firstPairDone: Boolean(num(r.first_pair_done)) },
     wallet: { balance: num(r.balance), earned: num(r.total_earned), withdrawn: num(r.withdrawn) },
     team: { left: num(r.team_l), right: num(r.team_r), direct: num(r.direct) },
     kyc: Boolean(r.is_kyc_verified),
@@ -181,8 +181,9 @@ export type MlmProduct = {
   price: number;
   mrp: number;
   stock: number;
-  commission: number;
-  directBonus: number;
+  commission: number; // binary value (money added to uplines' legs)
+  directBonus: number; // direct income to the recruiter
+  spill: number; // spill income to the recruiter (3rd+ direct, after their first pair)
   kind: string | null;
   moq: number;
   joining: boolean;
@@ -198,10 +199,10 @@ export async function shopProducts(kind: "mlm" | "repurchase", q = ""): Promise<
     params.push(`%${q.trim()}%`);
   }
   const rows = await query<Record<string, unknown>>(
-    `SELECT p.id, p.name, p.image_path, p.price, p.reg_price, p.stock, pc.mlm_commission, pc.mlm_direct_bonus, pc.mlm_kind, pc.moq, pc.is_joining_pack
+    `SELECT p.id, p.name, p.image_path, p.price, p.reg_price, p.stock, pc.mlm_commission, pc.mlm_direct_bonus, pc.mlm_binary_value, pc.mlm_direct_income, pc.mlm_spill_income, pc.mlm_kind, pc.moq, pc.is_joining_pack
      FROM product_list p ${CHANNEL_JOIN}
      WHERE p.status = 1 AND p.delete_flag = 0 AND ${where}${search}
-     ORDER BY pc.is_joining_pack DESC, pc.mlm_commission DESC, p.id DESC LIMIT 60`,
+     ORDER BY pc.is_joining_pack DESC, COALESCE(pc.mlm_binary_value, pc.mlm_commission) DESC, p.id DESC LIMIT 60`,
     params,
   );
   return rows.map(toProduct);
@@ -214,8 +215,9 @@ const toProduct = (r: Record<string, unknown>): MlmProduct => ({
   price: toNumber(r.price as string),
   mrp: toNumber(r.reg_price as string),
   stock: toNumber(r.stock as string),
-  commission: num(r.mlm_commission),
-  directBonus: num(r.mlm_direct_bonus),
+  commission: num(r.mlm_binary_value ?? r.mlm_commission),
+  directBonus: num(r.mlm_direct_income ?? r.mlm_direct_bonus),
+  spill: num(r.mlm_spill_income),
   kind: (r.mlm_kind as string) ?? null,
   moq: Math.max(1, num(r.moq) || 1),
   joining: Boolean(r.is_joining_pack),
@@ -225,7 +227,7 @@ const toProduct = (r: Record<string, unknown>): MlmProduct => ({
 export async function productsForCheckout(ids: number[]) {
   if (!ids.length) return [];
   const rows = await query<Record<string, unknown>>(
-    `SELECT p.id, p.name, p.image_path, p.price, p.reg_price, p.stock, pc.mlm_commission, pc.mlm_direct_bonus, pc.mlm_kind, pc.moq, pc.is_joining_pack,
+    `SELECT p.id, p.name, p.image_path, p.price, p.reg_price, p.stock, pc.mlm_commission, pc.mlm_direct_bonus, pc.mlm_binary_value, pc.mlm_direct_income, pc.mlm_spill_income, pc.mlm_kind, pc.moq, pc.is_joining_pack,
             ${CHANNEL_SQL} AS channel, pc.approved
      FROM product_list p ${CHANNEL_JOIN}
      WHERE p.status = 1 AND p.delete_flag = 0 AND p.id IN (${ids.map(() => "?").join(",")})`,
@@ -235,20 +237,21 @@ export async function productsForCheckout(ids: number[]) {
 }
 
 /* ── Orders, wallet ───────────────────────────────────────────────────────────────────── */
-export type MlmOrder = { id: number; code: string; total: number; status: number; paymentStatus: string; paymentMethod: string; kind: string; deliverTo: string; recipient: string; createdAt: string; commission: number; commissioned: boolean };
+export type MlmOrder = { purpose: string; id: number; code: string; total: number; status: number; paymentStatus: string; paymentMethod: string; kind: string; deliverTo: string; recipient: string; createdAt: string; commission: number; commissioned: boolean };
 
-export async function myOrders(memberId: number): Promise<MlmOrder[]> {
+export async function myOrders(memberId: number, scope: "all" | "personal" | "team" = "all"): Promise<MlmOrder[]> {
   const rows = await query<Record<string, unknown>>(
     `SELECT o.id, o.code, o.total_amount, o.status, o.payment_status, o.payment_method, o.recipient_name, o.date_created,
-            mo.kind, mo.deliver_to, mo.commission_total, (r.order_id IS NOT NULL) AS commissioned
+            mo.kind, mo.deliver_to, mo.purpose, mo.commission_total, (r.order_id IS NOT NULL) AS commissioned
      FROM mlm_orders mo JOIN order_list o ON o.id = mo.order_id LEFT JOIN mlm_order_runs r ON r.order_id = mo.order_id
-     WHERE mo.member_id = ? ORDER BY o.date_created DESC LIMIT 100`,
-    [memberId],
+     WHERE mo.member_id = ? AND (? = 'all' OR (? = 'personal' AND mo.purpose = 'personal') OR (? = 'team' AND mo.purpose <> 'personal')) ORDER BY o.date_created DESC LIMIT 100`,
+    [memberId, scope, scope, scope],
   );
   return rows.map(toOrder);
 }
 
 const toOrder = (r: Record<string, unknown>): MlmOrder => ({
+  purpose: String(r.purpose ?? "team"),
   id: num(r.id),
   code: String(r.code),
   total: num(r.total_amount),
@@ -266,7 +269,7 @@ const toOrder = (r: Record<string, unknown>): MlmOrder => ({
 export async function myOrder(memberId: number, orderId: number) {
   const r = await one<Record<string, unknown>>(
     `SELECT o.id, o.code, o.total_amount, o.status, o.payment_status, o.payment_method, o.recipient_name, o.recipient_phone, o.delivery_address,
-            o.tracking_id, o.date_created, mo.kind, mo.deliver_to, mo.commission_total, (r.order_id IS NOT NULL) AS commissioned
+            o.tracking_id, o.date_created, mo.kind, mo.deliver_to, mo.purpose, mo.discount, mo.coupon_code, mo.commission_total, (r.order_id IS NOT NULL) AS commissioned
      FROM mlm_orders mo JOIN order_list o ON o.id = mo.order_id LEFT JOIN mlm_order_runs r ON r.order_id = mo.order_id
      WHERE mo.member_id = ? AND mo.order_id = ?`,
     [memberId, orderId],
@@ -283,7 +286,7 @@ export async function myOrder(memberId: number, orderId: number) {
       [orderId],
     ),
   ]);
-  return { ...toOrder(r), phone: String(r.recipient_phone ?? ""), address: String(r.delivery_address ?? ""), tracking: (r.tracking_id as string) ?? null, items, log, services };
+  return { ...toOrder(r), discount: num(r.discount), couponCode: (r.coupon_code as string) ?? null, phone: String(r.recipient_phone ?? ""), address: String(r.delivery_address ?? ""), tracking: (r.tracking_id as string) ?? null, items, log, services };
 }
 
 export type LedgerRow = { id: number; kind: string; leg: string | null; amount: number; note: string | null; order_code: string | null; created_at: string };
@@ -329,8 +332,9 @@ export async function adminWithdrawals(): Promise<WithdrawalRow[]> {
 }
 
 export async function adminPendingProducts() {
-  return query<{ product_id: number; name: string; price: string; mlm_commission: string | null; mlm_direct_bonus: string | null; mlm_kind: string | null; listed_by_role: string; listed_by_id: number | null; approved: number }>(
-    `SELECT pc.product_id, p.name, p.price, pc.mlm_commission, pc.mlm_direct_bonus, pc.mlm_kind, pc.listed_by_role, pc.listed_by_id, pc.approved
+  return query<{ product_id: number; name: string; price: string; binary: string | null; direct: string | null; spill: string | null; mlm_kind: string | null; listed_by_role: string; listed_by_id: number | null; approved: number }>(
+    `SELECT pc.product_id, p.name, p.price, COALESCE(pc.mlm_binary_value, pc.mlm_commission) AS \`binary\`, COALESCE(pc.mlm_direct_income, pc.mlm_direct_bonus) AS direct,
+            pc.mlm_spill_income AS spill, pc.mlm_kind, pc.listed_by_role, pc.listed_by_id, pc.approved
      FROM sky_product_channels pc JOIN product_list p ON p.id = pc.product_id
      WHERE pc.channel = 'mlm_special' ORDER BY pc.approved, pc.updated_at DESC LIMIT 200`,
   );
@@ -371,4 +375,17 @@ export async function waitingDirects(memberId: number): Promise<WaitingMember[]>
     [memberId],
   );
   return rows.map((r) => ({ id: num(r.id), code: String(r.user_id), name: String(r.name ?? ""), city: (r.city as string) ?? null }));
+}
+
+/* ── Joining products (share links + sign-up chooser) ─────────────────────────────────────────────────────────── */
+export type JoinProduct = { id: number; name: string; price: number; image: string; kind: string | null };
+
+/** Approved MLM products someone can join with. Public data only (no commission amounts). */
+export async function listJoinProducts(): Promise<JoinProduct[]> {
+  const rows = await query<Record<string, unknown>>(
+    `SELECT p.id, p.name, p.price, p.image_path, pc.mlm_kind FROM product_list p JOIN sky_product_channels pc ON pc.product_id = p.id
+     WHERE pc.channel = 'mlm_special' AND pc.approved = 1 AND p.status = 1 AND p.delete_flag = 0
+     ORDER BY pc.is_joining_pack DESC, p.price LIMIT 40`,
+  );
+  return rows.map((r) => ({ id: num(r.id), name: String(r.name ?? ""), price: toNumber(r.price as string), image: resolveImage(r.image_path as string), kind: (r.mlm_kind as string) ?? null }));
 }
