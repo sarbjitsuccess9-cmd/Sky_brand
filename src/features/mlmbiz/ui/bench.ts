@@ -1,7 +1,7 @@
 // Pure helpers for the visual demo (ready plans) and the live test bench (custom plans). All money comes from the real evaluator.
 import { simulate, type SimMember, type SimResult } from "../engine/evaluate";
 import { resolved, TYPE_LABEL } from "../engine/params";
-import type { Component, Payout, Plan, SimNode } from "../engine/types";
+import type { Component, Msg, Payout, Plan, SimNode } from "../engine/types";
 import type { GNode } from "./genealogy";
 import { inr, sampleNodes } from "./model";
 
@@ -27,16 +27,17 @@ export function demoNodes(plan: Plan, offers: DemoOffer[]): GNode[] {
   });
 }
 
-export type DemoEvent = { kind: "join" | "repeat"; id: number; text: string };
+export type DemoEvent = { kind: "join" | "repeat"; id: number; name: string; pkg: string; price: number; side: string | null; pts: number };
 export function demoEvents(nodes: GNode[], offers: DemoOffer[]): DemoEvent[] {
-  const ev: DemoEvent[] = nodes.map((n) => ({ kind: "join", id: n.id, text: n.id === 1 ? `${n.name} starts the team with ${n.label} (${inr(n.price ?? 0)}).` : `${n.name} joins with ${n.label} for ${inr(n.price ?? 0)}${n.side ? `, placed on the ${n.side === "L" ? "left" : n.side === "R" ? "right" : "middle"}` : ""}.` }));
+  const ev: DemoEvent[] = nodes.map((n) => ({ kind: "join", id: n.id, name: n.name, pkg: n.label ?? "", price: n.price ?? 0, side: n.side, pts: n.pv }));
   const rep = nodes.filter((n) => n.id !== 1 && (n.repv ?? 0) > 0).slice(0, 3);
   void offers;
-  for (const n of rep) ev.push({ kind: "repeat", id: n.id, text: `${n.name} orders again (${(n.repv ?? 0).toLocaleString("en-IN")} points of repeat purchases).` });
+  for (const n of rep) ev.push({ kind: "repeat", id: n.id, name: n.name, pkg: n.label ?? "", price: n.price ?? 0, side: n.side, pts: n.repv ?? 0 });
   return ev;
 }
 
-export type DemoStep = { visible: GNode[]; res: SimResult; lines: string[]; fresh: number | null };
+export type DemoLine = { who: string; amt: number; msg: Msg; note: string };
+export type DemoStep = { visible: GNode[]; res: SimResult; lines: DemoLine[]; more: number; fresh: number | null };
 /** Results after each event, computed with the real evaluator; lines = payouts that only appeared at this step. */
 export function demoSteps(plan: Plan, nodes: GNode[], events: DemoEvent[]): DemoStep[] {
   const out: DemoStep[] = [];
@@ -44,7 +45,7 @@ export function demoSteps(plan: Plan, nodes: GNode[], events: DemoEvent[]): Demo
   const repeated = new Set<number>();
   let prev = new Set<string>();
   const empty = simulate(plan, [{ id: 1, parentId: null, sponsorId: null, side: null, seq: 0, pv: 0, noPay: true }]);
-  out.push({ visible: [], res: empty, lines: [], fresh: null });
+  out.push({ visible: [], res: empty, lines: [], more: 0, fresh: null });
   for (const e of events) {
     if (e.kind === "join") joined.add(e.id); else repeated.add(e.id);
     const vis = nodes.filter((n) => joined.has(n.id));
@@ -52,11 +53,9 @@ export function demoSteps(plan: Plan, nodes: GNode[], events: DemoEvent[]): Demo
     const res = simulate(plan, sim);
     const name = (id: number) => nodes.find((n) => n.id === id)?.name ?? `#${id}`;
     const fresh = res.payouts.filter((p: Payout) => !prev.has(p.key) && p.amount > 0);
-    const lines = fresh.slice(0, 8).map((p) => `${name(p.memberId)} ${name(p.memberId) === "You" ? "earn" : "earns"} ${inr(p.amount)}. ${p.note}.`.replace(/\.\./g, "."));
-    if (fresh.length > 8) lines.push(`...and ${fresh.length - 8} more payouts.`);
-    if (!fresh.length) lines.push("Nobody earns from this one yet. The volume is waiting to be matched or the conditions are not met yet.");
+    const lines = fresh.slice(0, 8).map((p) => ({ who: name(p.memberId), amt: p.amount, msg: p.noteMsg, note: p.note }));
     prev = new Set(res.payouts.map((p) => p.key));
-    out.push({ visible: vis, res, lines, fresh: e.kind === "join" ? e.id : null });
+    out.push({ visible: vis, res, lines, more: Math.max(0, fresh.length - 8), fresh: e.kind === "join" ? e.id : null });
   }
   return out;
 }

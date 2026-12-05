@@ -1,6 +1,9 @@
 // Resource-based quote for a plan. Pure: the server recomputes it from the saved plan (the browser's number is never trusted).
+import { renderMsg, M } from "./messages/en";
 import { resolved } from "./params";
-import type { Plan } from "./types";
+import { costOf } from "./plugins/registry";
+import "./plugins/index";
+import type { Msg, Plan } from "./types";
 
 export const GST_PERCENT = 18;
 export const BANDS = { normal: { min: 9000, max: 15000 }, powerful: { min: 20000, max: 25000 } } as const;
@@ -20,37 +23,36 @@ export const FEATURES = [
 ] as const;
 
 const BASE = 5000;
-const WEIGHT: Record<string, number> = { binary: 2200, trinary: 2600, unilevel: 1500, repurchase: 1300, matrix: 2400, direct: 600, matching: 1200, stairstep: 2200, generation: 1600, passup: 900, monoline: 1000, board: 1500, pool: 1800, rank_cap: 700, extra: 500, spill: 1200, retail: 800, slab: 1000 };
-const NAMES: Record<string, string> = { binary: "Binary", trinary: "Trinary", unilevel: "Unilevel", repurchase: "Repurchase levels", matrix: "Forced matrix", direct: "Direct bonus", matching: "Matching bonus", stairstep: "Stair-step ranks", generation: "Generation bonus", passup: "Pass-up", monoline: "Single line", board: "Board", pool: "Global pool", rank_cap: "Rank-based cap", extra: "Custom bonus", spill: "Spill income", retail: "Retail margin", slab: "Turnover slabs" };
-
-export type BillLine = { label: string; detail: string; amount: number };
+// label / detail are English fallbacks; labelMsg / detailMsg are the translatable forms.
+export type BillLine = { label: string; detail: string; amount: number; labelMsg: Msg; detailMsg: Msg };
 export type Quote = { lines: BillLine[]; raw: number; subtotal: number; tier: "normal" | "powerful" | "custom"; gstPercent: number; gst: number; total: number; needsCall: boolean };
+const line = (labelMsg: Msg, detailMsg: Msg, amount: number): BillLine => ({ label: renderMsg(labelMsg), detail: renderMsg(detailMsg), amount, labelMsg, detailMsg });
 
 export function quoteBill(plan: Plan, capacity: number, features: string[]): Quote {
-  const lines: BillLine[] = [{ label: "Programme platform", detail: "Member site, wallets, team tree, orders, payouts and your own support desk", amount: BASE }];
+  const lines: BillLine[] = [line(M("bill.platform"), M("bill.platform_d"), BASE)];
   for (const c of plan.components) {
     const p = resolved(c);
+    const amount = costOf(c.type, p);
     const lv = Number(p.levels ?? p.depth ?? p.gens ?? 0);
-    const extraLv = c.type === "matrix" || c.type === "unilevel" || c.type === "repurchase" ? Math.max(0, lv - 5) : 0;
-    const amount = (WEIGHT[c.type] ?? 800) + extraLv * 150;
-    const name = c.type === "extra" ? String(p.name || "Custom bonus") : NAMES[c.type] ?? c.type;
-    lines.push({ label: name, detail: extraLv ? `${lv} levels (${extraLv} beyond the first five)` : "Plan component", amount });
+    const label: Msg = c.type === "extra" ? M("bill.custom_named", { name: String(p.name || "Custom bonus") }) : M(`comp.${c.type}`);
+    lines.push(line(label, ["unilevel", "repurchase", "matrix", "upline_levels"].includes(c.type) && lv > 5 ? M("bill.levels_d", { n: lv, extra: lv - 5 }) : M("bill.component_d"), amount));
   }
-  if (plan.ranks.length > 3) lines.push({ label: "Ranks", detail: `${plan.ranks.length} ranks (first 3 included)`, amount: (plan.ranks.length - 3) * 350 });
+  if (plan.ranks.length > 3) lines.push(line(M("bill.ranks"), M("bill.ranks_d", { n: plan.ranks.length }), (plan.ranks.length - 3) * 350));
   // Resources beyond the components: offers with their own payouts, subscriptions (renewal engine), rank rules, payout settings, caps.
   const offers = plan.offers ?? [];
-  if (offers.length > 2) lines.push({ label: "Offers", detail: `${offers.length} packs / subscriptions / products (first 2 included)`, amount: (offers.length - 2) * 300 });
+  if (offers.length > 2) lines.push(line(M("bill.offers"), M("bill.offers_d", { n: offers.length }), (offers.length - 2) * 300));
   const custom = offers.filter((o) => Object.values(o.payouts ?? {}).some((v) => v !== undefined)).length;
-  if (custom) lines.push({ label: "Per-offer payouts", detail: `${custom} offer${custom > 1 ? "s" : ""} with their own pair / spill / level values`, amount: 400 + custom * 150 });
-  if (offers.some((o) => o.kind === "subscription")) lines.push({ label: "Subscriptions & autoship", detail: "Renewal events, autoship eligibility", amount: 600 });
-  if (plan.ranks.some((r) => (r.minCycles ?? 0) > 0 || (r.minLegDirects ?? 0) > 0 || (r.minActiveMonths ?? 0) > 0)) lines.push({ label: "Rank rules", detail: "Ranks by matched cycles, directs per leg or active months", amount: 500 });
-  if (plan.ranks.some((r) => (r.rewardCash ?? 0) > 0 || (r.boostPct ?? 0) > 0 || (r.capLift ?? 0) > 0)) lines.push({ label: "Rank rewards", detail: "Cash rewards, bonus boost or cap lifts", amount: 500 });
+  if (custom) lines.push(line(M("bill.offer_payouts"), M("bill.offer_payouts_d", { n: custom }), 400 + custom * 150));
+  if (offers.some((o) => o.kind === "subscription")) lines.push(line(M("bill.subscriptions"), M("bill.subscriptions_d"), 600));
+  if (plan.ranks.some((r) => (r.minCycles ?? 0) > 0 || (r.minLegDirects ?? 0) > 0 || (r.minActiveMonths ?? 0) > 0)) lines.push(line(M("bill.rank_rules"), M("bill.rank_rules_d"), 500));
+  if (plan.ranks.some((r) => (r.rewardCash ?? 0) > 0 || (r.boostPct ?? 0) > 0 || (r.capLift ?? 0) > 0)) lines.push(line(M("bill.rank_rewards"), M("bill.rank_rewards_d"), 500));
   const pr = plan.rules.payout;
-  if (pr && (pr.adminChargePct > 0 || pr.tdsPct > 0)) lines.push({ label: "Payout settings", detail: "Admin charge and TDS deducted at credit", amount: 400 });
-  if ((plan.rules.capDailyAll ?? 0) > 0 || (plan.rules.capWeeklyAll ?? 0) > 0) lines.push({ label: "Plan-wide caps", detail: "Daily / weekly cap on everything a member earns", amount: 300 });
+  if (pr && (pr.adminChargePct > 0 || pr.tdsPct > 0)) lines.push(line(M("bill.payout_settings"), M("bill.payout_settings_d"), 400));
+  if ((plan.rules.capDailyAll ?? 0) > 0 || (plan.rules.capWeeklyAll ?? 0) > 0) lines.push(line(M("bill.plan_caps"), M("bill.plan_caps_d"), 300));
+  if (plan.components.some((c) => resolved(c).requires && resolved(c).requires !== "none")) lines.push(line(M("bill.gates"), M("bill.gates_d"), 300));
   const cap = CAPACITY_TIERS.find((t) => capacity <= t.members) ?? CAPACITY_TIERS[CAPACITY_TIERS.length - 1]!;
-  if (cap.price > 0) lines.push({ label: "Member capacity", detail: cap.label, amount: cap.price });
-  for (const f of FEATURES) if (features.includes(f.id)) lines.push({ label: f.label, detail: "Add-on", amount: f.price });
+  if (cap.price > 0) lines.push(line(M("bill.capacity"), M("bill.capacity_d", { n: cap.members }), cap.price));
+  for (const f of FEATURES) if (features.includes(f.id)) lines.push(line(M(`bill.feature.${f.id}`), M("bill.addon"), f.price));
   const raw = lines.reduce((t, l) => t + l.amount, 0);
   let tier: Quote["tier"] = "normal";
   let subtotal = Math.min(BANDS.normal.max, Math.max(BANDS.normal.min, raw));
@@ -60,7 +62,7 @@ export function quoteBill(plan: Plan, capacity: number, features: string[]): Quo
   }
   const needsCall = raw > BANDS.powerful.max;
   if (needsCall) tier = "custom";
-  if (subtotal !== raw) lines.push({ label: tier === "normal" ? "Normal plan band" : "Powerful plan band", detail: tier === "normal" ? "Normal plans are priced ₹9,000 – ₹15,000" : "Powerful plans are priced ₹20,000 – ₹25,000", amount: subtotal - raw });
+  if (subtotal !== raw) lines.push(line(M(tier === "normal" ? "bill.band_normal" : "bill.band_powerful"), M(tier === "normal" ? "bill.band_normal_d" : "bill.band_powerful_d"), subtotal - raw));
   const gst = Math.round(subtotal * GST_PERCENT) / 100;
   return { lines, raw, subtotal, tier, gstPercent: GST_PERCENT, gst, total: subtotal + gst, needsCall };
 }

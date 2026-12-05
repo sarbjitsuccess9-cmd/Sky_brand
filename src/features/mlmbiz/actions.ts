@@ -7,6 +7,7 @@ import { planAtLeast } from "@/features/home/planRank";
 import { engineUid, fail, ok, type ActionResult } from "@/features/engine/shared/context";
 import { getEntrepreneur } from "@/features/accounts/entrepreneurs";
 import { quoteBill } from "./engine/bill";
+import { M } from "./engine/messages/en";
 import { parsePlan, placeMember, post, processOrder } from "./engine/persist";
 import { validatePlan } from "./engine/evaluate";
 import { draftSchema } from "./schema";
@@ -198,7 +199,7 @@ export async function settleWithdrawalAction(id: number, status: "approved" | "p
     if (w.status === "paid" || w.status === "rejected") return `Already ${w.status}.`;
     await q.x("UPDATE mlmbiz_withdrawals SET status = ?, reference = COALESCE(?, reference), processed_at = NOW() WHERE id = ?", [status, reference?.slice(0, 100) || null, id]);
     if (status === "paid") await q.x("UPDATE mlmbiz_wallets SET withdrawn = withdrawn + ? WHERE member_id = ?", [w.amount, w.member_id]);
-    if (status === "rejected") await post(q, { programId: m.program.id, memberId: w.member_id, kind: "withdrawal_refund", amount: Number(w.amount), key: `wdr:${id}`, note: `Withdrawal #${id} rejected` });
+    if (status === "rejected") await post(q, { programId: m.program.id, memberId: w.member_id, kind: "withdrawal_refund", amount: Number(w.amount), key: `wdr:${id}`, noteMsg: M("led.withdrawal_refund", { id }) });
     return `Withdrawal #${id} ${status}.`;
   });
   done();

@@ -55,10 +55,10 @@ function Big({ d, v, set, group }: { d: ParamDef; v: number; set: (n: number) =>
   );
 }
 
-export function ParamControls({ comp, groups, onChange }: { comp: Component; groups: ParamDef["group"][]; onChange: (p: Record<string, ParamValue>) => void }) {
+export function ParamControls({ comp, groups, onChange, omit }: { comp: Component; groups: ParamDef["group"][]; onChange: (p: Record<string, ParamValue>) => void; omit?: string[] }) {
   const p = resolved(comp);
   const set = (k: string, v: ParamValue) => onChange({ ...comp.params, ...p, [k]: v });
-  const defs = PARAM_DEFS[comp.type].filter((d) => groups.includes(d.group) && visible(d, p));
+  const defs = PARAM_DEFS[comp.type].filter((d) => groups.includes(d.group) && !omit?.includes(d.key) && visible(d, p));
   if (!defs.length) return null;
   return (
     <div className="space-y-5">

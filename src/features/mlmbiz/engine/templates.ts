@@ -1,5 +1,6 @@
 // Ready-made plans (the gallery). Source of truth for db/seeds/079_mlm_plan_templates.sql (generated from this file).
 import { defaultParams } from "./params";
+import "./plugins/index";
 import type { Component, ComponentType, Offer, ParamValue, Plan, Rank, Rules } from "./types";
 
 export type Template = { slug: string; name: string; family: "binary" | "unilevel" | "matrix" | "rank" | "hybrid" | "other"; goal: "recruit" | "retail" | "both"; summary: string; plan: Plan };
@@ -78,6 +79,14 @@ export const TEMPLATES: Template[] = [
     comp("unilevel", { levels: 3, pcts: [5, 3, 2], requireActive: true }, "unilevel"),
     comp("slab", { tiers: 3, thresholds: [20000, 100000, 500000], pcts: [1, 2, 3], basis: "group" }, "slab"),
   ], { rules: { activePV: 500, minJoinAmount: 0 }, offers: [{ id: "free", kind: "free_join", name: "Free membership", price: 0, pv: 0, payouts: {} }, { id: "starter-kit", kind: "product", name: "Starter product kit", price: 1999, pv: 1999, payouts: {} }] }),
+  T("pack-1-2-then-1-1", "Pack: 1:2 opening pair, then 1:1 pairs", "binary", "recruit", "One ₹2,500 pack. The FIRST pair needs 1:2 (whichever leg is the double) and uses up those 3 IDs; every later pair is 1:1. Each pair pays a flat ₹500. ₹100 direct income for every ID you recruit yourself, plus ₹50 spill for each direct recruit after your first two. Nothing is paid until a pair has been made — then everything you earned is released.", [
+    comp("binary", { mode: "fixed", opening: "1:2", pairUnit: 2500, fixed: 500, reqLeft: 0, reqRight: 0, carry: "forever" }, "binary"),
+    comp("direct", { pct: 0, fixed: 100, firstOnly: true, requires: "pair_made", gateHold: true, requireActive: false }, "direct"),
+    comp("spill", { spillKind: "own_directs_after", afterDirects: 2, mode: "fixed", fixed: 50, requires: "pair_made", gateHold: true, requireActive: false }, "spill"),
+  ], { rules: { activePV: 0, cycle: "weekly", repurchaseCounts: false, spillEligible: true }, offers: [pack("pack-2500", "ID — ₹2,500", 2500, 2500)] }),
+  T("upline-levels-flex", "Flexible upline levels (₹ or %, unlimited depth)", "unilevel", "both", "Level 1 pays ₹100 flat (direct income), level 2 pays 5%, levels 3 onwards pay 2% for ever — each level can have its own ₹ or %, its own condition, and the last level repeats without limit.", [
+    comp("upline_levels", { line: "sponsor", levels: 3, modes: [1, 0, 0], values: [100, 5, 2], gates: [0, 0, 0], directIncome: true, repeatLast: true, events: "first", requireActive: false }, "upline_levels"),
+  ], { rules: { activePV: 0 }, offers: [pack("pack-2500", "ID — ₹2,500", 2500, 2500)] }),
 ];
 
 export const templateBySlug = (slug: string | null | undefined) => TEMPLATES.find((t) => t.slug === slug);

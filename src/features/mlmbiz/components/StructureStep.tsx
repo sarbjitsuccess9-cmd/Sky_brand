@@ -3,17 +3,18 @@
 import { useMemo, useState } from "react";
 import { Check, Play, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { exampleForPlan } from "../engine/describe";
-import { TYPE_LABEL } from "../engine/params";
+import { exampleForPlanMsgs } from "../engine/describe";
 import { comp, type Template } from "../engine/templates";
 import type { ComponentType, Plan } from "../engine/types";
 import { StructureDiagram } from "../ui/art";
+import { useT } from "../i18n";
 import { Hint, tone } from "../ui/kit";
 import { BLOCKS, GOOD_FOR, blockFit, rankTemplates, type ModelKind } from "../ui/model";
 
 const FAMILIES = [["all", "All"], ["binary", "Left & right"], ["unilevel", "Levels"], ["matrix", "Matrix"], ["rank", "Ranks"], ["hybrid", "Mixed"], ["other", "Other"]] as const;
 
 export function StructureStep({ plan, setPlan, model, templates, slug, onPreview }: { plan: Plan; setPlan: (f: (p: Plan) => Plan) => void; model: ModelKind | null; templates: Template[]; slug: string | null; onPreview: (t: Template) => void }) {
+  const { t: tr, msg } = useT();
   const [fam, setFam] = useState<(typeof FAMILIES)[number][0]>("all");
   const [all, setAll] = useState(false);
   const has = (t: ComponentType) => plan.components.some((c) => c.type === t);
@@ -31,10 +32,10 @@ export function StructureStep({ plan, setPlan, model, templates, slug, onPreview
     <div className="space-y-8">
       <section>
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <h3 className="font-display text-xl font-extrabold">Pick one or more ways to pay</h3>
-          {plan.components.length > 0 && <span className="rounded-full bg-brand px-3 py-1 text-[12.5px] font-bold text-white">{plan.components.length} chosen</span>}
+          <h3 className="font-display text-xl font-extrabold">{tr("st.pick")}</h3>
+          {plan.components.length > 0 && <span className="rounded-full bg-brand px-3 py-1 text-[12.5px] font-bold text-white">{tr("st.chosen", { n: plan.components.length })}</span>}
         </div>
-        <p className="mb-4 text-[14px] text-muted">Tap a card to add it. Mix as many as you like. Most good plans use two or three.</p>
+        <p className="mb-4 text-[14px] text-muted">{tr("st.pickSub")}</p>
         <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2">
           {blocks.map((b) => {
             const on = has(b.type);
@@ -44,10 +45,10 @@ export function StructureStep({ plan, setPlan, model, templates, slug, onPreview
               <button key={b.type} type="button" onClick={() => toggle(b.type)} aria-pressed={on} className={cn("relative flex gap-3 overflow-hidden rounded-3xl border-2 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:shadow-lift", on ? cn(t.border, "ring-4", t.ring) : "border-line")}>
                 <span className={cn("grid w-[112px] shrink-0 place-items-center rounded-2xl", t.soft)}><StructureDiagram type={b.type} className="h-[84px] w-full" /></span>
                 <span className="min-w-0 flex-1 pr-6">
-                  <b className="block font-display text-[16px] leading-tight">{b.title}</b>
-                  <span className="mt-1 block text-[13px] leading-snug text-muted">{b.feel}</span>
+                  <b className="block font-display text-[16px] leading-tight">{tr(`block.${b.type}.t`)}</b>
+                  <span className="mt-1 block text-[13px] leading-snug text-muted">{tr(`block.${b.type}.f`)}</span>
                   <span className="mt-2 flex flex-wrap gap-1.5">
-                    {fit >= 4 && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-bold text-white"><Sparkles className="size-3" /> Fits your model</span>}
+                    {fit >= 4 && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-bold text-white"><Sparkles className="size-3" /> {tr("st.fits")}</span>}
                     {b.goodFor.map((g) => <span key={g} className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", t.chip)}>{g}</span>)}
                   </span>
                 </span>
@@ -60,17 +61,17 @@ export function StructureStep({ plan, setPlan, model, templates, slug, onPreview
       </section>
 
       <section>
-        <h3 className="font-display text-xl font-extrabold">Or start from a ready-made plan</h3>
-        <p className="mb-3 text-[14px] text-muted">{model ? "Sorted for your business model. " : ""}Tap one to watch a sample team earn, then use it. It fills in the cards above. You can still change everything.</p>
+        <h3 className="font-display text-xl font-extrabold">{tr("st.ready")}</h3>
+        <p className="mb-3 text-[14px] text-muted">{tr("st.readySub")}</p>
         <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto">
-          {FAMILIES.map(([k, l]) => (
-            <button key={k} type="button" onClick={() => setFam(k)} className={cn("h-10 shrink-0 rounded-full border-2 px-4 text-[13.5px] font-bold", fam === k ? "border-ink bg-ink text-white" : "border-line bg-white")}>{l}</button>
+          {FAMILIES.map(([k]) => (
+            <button key={k} type="button" onClick={() => setFam(k)} className={cn("h-10 shrink-0 rounded-full border-2 px-4 text-[13.5px] font-bold", fam === k ? "border-ink bg-ink text-white" : "border-line bg-white")}>{tr(`fam.${k}`)}</button>
           ))}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {shown.map((t) => {
             const on = slug === t.slug;
-            const ex = exampleForPlan(t.plan)[0];
+            const ex = exampleForPlanMsgs(t.plan)[0];
             return (
               <button key={t.slug} type="button" onClick={() => onPreview(t)} className={cn("flex flex-col rounded-2xl border-2 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lift", on ? "border-brand ring-4 ring-brand/15" : "border-line")}>
                 <span className="flex items-start gap-2">
@@ -80,15 +81,15 @@ export function StructureStep({ plan, setPlan, model, templates, slug, onPreview
                 <span className="mt-1 text-[13px] leading-snug text-muted">{t.summary}</span>
                 <span className="mt-2 flex flex-wrap gap-1.5">
                   <span className="rounded-full bg-mist px-2 py-0.5 text-[11px] font-bold text-muted">Good for: {GOOD_FOR[t.family]}</span>
-                  {t.plan.components.slice(0, 3).map((c) => <span key={c.id} className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-bold text-brand">{TYPE_LABEL[c.type]}</span>)}
+                  {t.plan.components.slice(0, 3).map((c) => <span key={c.id} className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-bold text-brand">{msg({ k: `comp.${c.type}` })}</span>)}
                 </span>
-                {ex && <span className="mt-2 rounded-lg bg-mist px-2.5 py-1.5 text-[12.5px] font-medium">{ex}</span>}
-                <span className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-bold text-brand"><Play className="size-3.5" /> Watch it work</span>
+                {ex && <span className="mt-2 rounded-lg bg-mist px-2.5 py-1.5 text-[12.5px] font-medium">{msg(ex)}</span>}
+                <span className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-bold text-brand"><Play className="size-3.5" /> {tr("st.watch")}</span>
               </button>
             );
           })}
         </div>
-        {!all && ranked.length > 6 && <button type="button" onClick={() => setAll(true)} className="mt-3 h-11 rounded-full border-2 border-line px-5 text-[13.5px] font-bold hover:border-ink">Show all {ranked.length} plans</button>}
+        {!all && ranked.length > 6 && <button type="button" onClick={() => setAll(true)} className="mt-3 h-11 rounded-full border-2 border-line px-5 text-[13.5px] font-bold hover:border-ink">{tr("st.showAll", { n: ranked.length })}</button>}
       </section>
     </div>
   );

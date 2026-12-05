@@ -1,10 +1,12 @@
 // THE CONTRACT the wizard UI builds on: what the owner tells us (Intake) → a Plan, plus plain-language text with real numbers.
 // Pure. Everything here runs in the browser and on the server.
-import { buildTree, evaluateEvent, rankFor, legMinOf } from "./evaluate";
-import { describeComponent } from "./describe";
+import { buildTree, evaluateEvent, rankFor } from "./evaluate";
+import { describeComponentMsg } from "./describe";
+import { M, renderMsg } from "./messages/en";
+import "./plugins/index";
 import { defaultParams } from "./params";
 import { comp, CYCLE_RANKS, DEFAULT_RULES, STD_RANKS } from "./templates";
-import type { Component, ComponentType, Event, Offer, OfferKind, OfferPayouts, ParamValue, Payout, Plan, SimNode, State } from "./types";
+import type { Component, ComponentType, Event, Msg, Offer, OfferKind, OfferPayouts, ParamValue, Payout, Plan, SimNode, State } from "./types";
 
 export type { Offer, OfferKind, OfferPayouts } from "./types";
 
@@ -75,16 +77,18 @@ export function intakeToPlan(intake: Intake): Plan {
 }
 
 /** One sentence about one component with the owner's current numbers — for the live "your plan in words" panel. */
-export function plainSentence(component: Component, params: Record<string, ParamValue>, plan?: Plan): string {
+export function plainSentenceMsg(component: Component, params: Record<string, ParamValue>, plan?: Plan): Msg {
   const p: Plan = plan ?? { components: [], ranks: [], rules: { ...DEFAULT_RULES } };
-  return describeComponent({ ...component, params }, p);
+  return describeComponentMsg({ ...component, params }, p);
 }
+export const plainSentence = (component: Component, params: Record<string, ParamValue>, plan?: Plan): string => renderMsg(plainSentenceMsg(component, params, plan));
 
 // ── worked examples ─────────────────────────────────────────────────────────────────────────────────────────────────
+export type WorkedExampleMsg = { title: Msg; story: Msg[]; rows: { label: Msg; value: string }[] };
 export type WorkedExample = { title: string; story: string[]; rows: { label: string; value: string }[] };
 type Spec = { id: number; name: string; parent: number | null; side: "L" | "R" | null; sponsor: number | null; offer?: Offer };
 
-/** Runs the real evaluator on a tiny hand-built tree and returns the payouts of the LAST event. */
+/** Runs the real evaluator on a tiny hand-built tree; returns every payout and the state. */
 function run(plan: Plan, specs: Spec[], events: { id: number; offer?: Offer; kind?: Event["kind"]; first: boolean }[]) {
   const nodes: SimNode[] = specs.map((s, i) => ({ id: s.id, parentId: s.parent, sponsorId: s.sponsor, side: s.side, seq: i + 1, pv: s.offer?.pv ?? 0, name: s.name, offerId: s.offer?.id, ageDays: 0 }));
   const tree = buildTree(plan, nodes);
@@ -93,18 +97,19 @@ function run(plan: Plan, specs: Spec[], events: { id: number; offer?: Offer; kin
   events.forEach((e, i) => all.push(evaluateEvent(plan, tree, state, { id: `ex${i}`, memberId: e.id, pv: e.offer?.pv ?? 0, first: e.first, kind: e.kind ?? (e.first ? "join" : "product"), offerId: e.offer?.id })));
   return { tree, state, last: all[all.length - 1] ?? [], all: all.flat() };
 }
+const sum = (ps: Payout[]) => ps.reduce((t, p) => t + p.amount, 0);
+const rowsOf = (ps: Payout[], name: (id: number) => string): WorkedExampleMsg["rows"] => ps.map((p) => ({ label: M("wex.row", { name: name(p.memberId), kind: p.component === "rank" ? M("wex.rank_reward") : M(`comp.${p.kind}`) }), value: inr(p.amount) }));
 
-const rowsOf = (ps: Payout[], name: (id: number) => string) => ps.map((p) => ({ label: `${name(p.memberId)} — ${p.component === "rank" ? "rank reward" : p.kind}`, value: inr(p.amount) }));
-
-/** Plain-language stories that use THEIR numbers; every figure comes from running the evaluator. */
-export function workedExamples(plan: Plan, intake: Intake): WorkedExample[] {
-  const out: WorkedExample[] = [];
+/** Plain-language stories that use THEIR numbers; every figure comes from running the evaluator. Translatable form. */
+export function workedExamplesMsg(plan: Plan, intake: Intake): WorkedExampleMsg[] {
+  const out: WorkedExampleMsg[] = [];
   const offers = plan.offers?.length ? plan.offers : intake.offers;
   const join = offers.find((o) => o.kind === "joining_pack" || o.kind === "product") ?? offers.find((o) => o.pv > 0);
   const sub = offers.find((o) => o.kind === "subscription");
   const has = (t: ComponentType) => plan.components.some((c) => c.type === t);
   const exPlan: Plan = { ...plan, rules: { ...plan.rules, activePV: 0, minJoinAmount: 0, requireAutoship: false, capDailyAll: 0, capWeeklyAll: 0 }, ranks: plan.ranks };
   const nm = (specs: Spec[]) => (id: number) => specs.find((s) => s.id === id)?.name ?? `#${id}`;
+  const rp = (c: Component) => ({ ...defaultParams(c.type), ...c.params });
 
   // 1. A new member joins — who earns what.
   if (join && join.pv > 0) {
@@ -116,68 +121,74 @@ export function workedExamples(plan: Plan, intake: Intake): WorkedExample[] {
       { id: 5, name: "Ravi", parent: 4, side: "L", sponsor: 4, offer: join },
     ];
     const r = run(exPlan, specs, [{ id: 5, offer: join, first: true }]);
-    const total = r.last.reduce((t, p) => t + p.amount, 0);
+    const total = sum(r.last);
     out.push({
-      title: "A new member joins",
+      title: M("wex.join.title"),
       story: [
-        `Ravi joins with "${join.name}" — he pays ${inr(join.price)} and ${join.pv.toLocaleString("en-IN")} PV is counted.`,
-        "Dev recruited him and he is placed under Dev. Above Dev sit Bhavna and Asha.",
-        has("binary") || has("trinary") ? `His ${join.pv.toLocaleString("en-IN")} PV goes up the left leg of his 3 uplines (Dev, Bhavna, Asha) and waits there until it pairs with the other side.` : "His purchase now flows up his sponsor line.",
-        r.last.length ? `Right away this pays ${inr(total)} in total — ${join.price > 0 ? `${Math.round((total / join.price) * 1000) / 10}% of his ${inr(join.price)}` : "from a free join"}.` : "No bonus is paid yet on this joining — income starts when volume pairs, renews or is re-ordered.",
+        M("wex.join.1", { name: join.name, price: join.price, pv: join.pv }),
+        M("wex.join.2"),
+        has("binary") || has("trinary") ? M("wex.join.3_legs", { pv: join.pv }) : M("wex.join.3_line"),
+        r.last.length ? (join.price > 0 ? M("wex.join.4_paid", { total, pct: Math.round((total / join.price) * 1000) / 10, price: join.price }) : M("wex.join.4_free", { total })) : M("wex.join.4_none"),
       ],
       rows: rowsOf(r.last, nm(specs)),
     });
   }
 
-  // 2. Binary cycles / pairs.
+  // 2. Binary: the opening pair, then pairs / cycles.
   const bin = plan.components.find((c) => c.type === "binary");
   if (bin && join) {
-    const p = { ...defaultParams("binary"), ...bin.params };
-    const [a = 1, b = 2] = String(p.cycleRatio).split(":").map(Number);
+    const p = rp(bin);
     const cyc = p.mode === "cycle";
-    const nL = cyc ? Math.max(a, b) + 1 : 2;
-    const nR = cyc ? Math.min(a, b) : 1;
+    const opening = !cyc && String(p.opening) !== "1:1";
+    const [oa = 1, ob = 2] = String(p.opening).split(":").map(Number);
+    const [a = 1, b = 2] = String(p.cycleRatio).split(":").map(Number);
+    const nL = cyc ? Math.max(a, b) + 1 : opening ? Math.min(oa, ob) : 2;
+    const nR = cyc ? Math.min(a, b) : opening ? Math.max(oa, ob) : 1;
     const specs: Spec[] = [{ id: 1, name: "Asha", parent: null, side: null, sponsor: null, offer: join }];
     let id = 2;
-    const mk = (side: "L" | "R", count: number) => { let par = 1; for (let i = 0; i < count; i++) { specs.push({ id, name: `${side === "L" ? "Left" : "Right"} ID ${i + 1}`, parent: par, side: i === 0 ? side : "L", sponsor: 1, offer: join }); par = id++; } };
+    const mk = (side: "L" | "R", count: number) => { let par = 1; for (let i = 0; i < count; i++) { specs.push({ id, name: `${side === "L" ? "L" : "R"}${i + 1}`, parent: par, side: i === 0 ? side : "L", sponsor: 1, offer: join }); par = id++; } };
     mk("L", nL);
     mk("R", nR);
-    const evs = specs.slice(1).map((s) => ({ id: s.id, offer: join, first: true }));
-    const r = run({ ...exPlan, components: [bin] }, specs, evs);
+    const others = plan.components.filter((c) => c.type === "direct" || (c.type === "spill" && rp(c).spillKind === "own_directs_after"));
+    const r = run({ ...exPlan, components: [bin, ...others] }, specs, specs.slice(1).map((s) => ({ id: s.id, offer: join, first: true })));
     const asha = r.all.filter((x) => x.memberId === 1);
     const st = r.state[1];
+    const binPaid = sum(asha.filter((x) => x.component === bin.id));
     out.push({
-      title: cyc ? `Cycles of ${a + b} IDs` : "Matching the two legs",
+      title: cyc ? M("wex.cycles.title", { ids: a + b }) : opening ? M("wex.opening.title", { ratio: String(p.opening) }) : M("wex.pairs.title"),
       story: [
-        `Asha's left leg brings ${nL} ID${nL > 1 ? "s" : ""} and her right leg ${nR} ID${nR > 1 ? "s" : ""}, each ${join.pv.toLocaleString("en-IN")} PV.`,
-        cyc ? `One cycle is ${a + b} IDs: ${a} on one leg and ${b} on the other (either leg may be the bigger one). That is ${(a + b) * join.pv} PV.` : `Whatever can be paired is paid; the stronger side keeps the rest.`,
-        `She completes ${st?.cycles ?? 0} cycle${(st?.cycles ?? 0) === 1 ? "" : "s"} and earns ${inr(asha.reduce((t, x) => t + x.amount, 0))}.`,
-        `Left over and carried: left ${(st?.L ?? 0).toLocaleString("en-IN")} PV, right ${(st?.R ?? 0).toLocaleString("en-IN")} PV${p.carry === "none" ? " — flushed at the cycle close" : ""}.`,
-      ],
-      rows: [...rowsOf(asha, nm(specs)), { label: "Carry left / right", value: `${st?.L ?? 0} / ${st?.R ?? 0}` }],
+        M("wex.legs.1", { nL, nR, pv: join.pv }),
+        cyc ? M("wex.cycles.2", { ids: a + b, a, b, vol: (a + b) * join.pv }) : opening ? M("wex.opening.2", { ratio: String(p.opening), amt: binPaid }) : M("wex.pairs.2"),
+        M("wex.legs.3", { n: st?.cycles ?? 0, amt: binPaid }),
+        M("wex.legs.4", { l: st?.L ?? 0, r: st?.R ?? 0, flush: p.carry === "none" ? M("wex.flush_suffix") : "" }),
+        others.length ? M("wex.legs.5", { amt: sum(asha) - binPaid, n: nL + nR }) : null,
+      ].filter((x): x is Msg => !!x),
+      rows: [...rowsOf(asha, nm(specs)), { label: M("wex.carry_row"), value: `${st?.L ?? 0} / ${st?.R ?? 0}` }],
     });
   }
 
   // 3. Spill.
   const sp = plan.components.find((c) => c.type === "spill");
   if (sp && join) {
-    const specs: Spec[] = [
-      { id: 1, name: "Asha", parent: null, side: null, sponsor: null, offer: join },
-      { id: 2, name: "Bhavna", parent: 1, side: "L", sponsor: 1, offer: join },
-      { id: 3, name: "Chirag", parent: 1, side: "R", sponsor: 1, offer: join },
-      { id: 4, name: "Dev", parent: 2, side: "L", sponsor: 2, offer: join },
-    ];
-    const r = run({ ...exPlan, components: [sp] }, specs, specs.map((s) => ({ id: s.id, offer: join, first: true })));
-    const a = r.all.filter((x) => x.memberId === 1);
-    out.push({
-      title: "Spill income",
-      story: [
-        "Asha recruited Bhavna (left) and Chirag (right). Bhavna then recruits Dev, who lands under Bhavna — in Asha's team, but not recruited by Asha.",
-        `That is a spill ID for Asha. Because she already has ${num(resolvedP(sp).startLeft)} left and ${num(resolvedP(sp).startRight)} right member${num(resolvedP(sp).startLeft) + num(resolvedP(sp).startRight) > 2 ? "s" : ""}, she earns ${inr(a.reduce((t, x) => t + x.amount, 0))}.`,
-        `Every spill ID after the start rule is met pays the same.`,
-      ],
-      rows: rowsOf(a, nm(specs)),
-    });
+    const p = rp(sp);
+    if (p.spillKind === "own_directs_after") {
+      const n = num(p.afterDirects) + 1;
+      const specs: Spec[] = [{ id: 1, name: "Asha", parent: null, side: null, sponsor: null, offer: join }];
+      for (let i = 0; i < n; i++) specs.push({ id: i + 2, name: `ID ${i + 1}`, parent: 1, side: i % 2 ? "R" : "L", sponsor: 1, offer: join });
+      const r = run({ ...exPlan, components: [sp] }, specs, specs.slice(1).map((s) => ({ id: s.id, offer: join, first: true })));
+      const a = r.all.filter((x) => x.memberId === 1);
+      out.push({ title: M("wex.spillown.title"), story: [M("wex.spillown.1", { after: num(p.afterDirects), n }), M("wex.spillown.2", { amt: sum(a) }), M("wex.spillown.3")], rows: rowsOf(a, nm(specs)) });
+    } else {
+      const specs: Spec[] = [
+        { id: 1, name: "Asha", parent: null, side: null, sponsor: null, offer: join },
+        { id: 2, name: "Bhavna", parent: 1, side: "L", sponsor: 1, offer: join },
+        { id: 3, name: "Chirag", parent: 1, side: "R", sponsor: 1, offer: join },
+        { id: 4, name: "Dev", parent: 2, side: "L", sponsor: 2, offer: join },
+      ];
+      const r = run({ ...exPlan, components: [sp] }, specs, specs.map((s) => ({ id: s.id, offer: join, first: true })));
+      const a = r.all.filter((x) => x.memberId === 1);
+      out.push({ title: M("wex.spill.title"), story: [M("wex.spill.1"), M("wex.spill.2", { l: num(p.startLeft), r: num(p.startRight), amt: sum(a) }), M("wex.spill.3")], rows: rowsOf(a, nm(specs)) });
+    }
   }
 
   // 4. Subscription renewal.
@@ -188,10 +199,9 @@ export function workedExamples(plan: Plan, intake: Intake): WorkedExample[] {
       { id: 3, name: "Ravi", parent: 2, side: "L", sponsor: 2, offer: join ?? sub },
     ];
     const r = run(exPlan, specs, [{ id: 3, offer: sub, first: false, kind: "renewal" }]);
-    const total = r.last.reduce((t, p) => t + p.amount, 0);
     out.push({
-      title: `A ${sub.cycle ?? "monthly"} renewal`,
-      story: [`Ravi renews "${sub.name}" for ${inr(sub.price)} (${sub.pv.toLocaleString("en-IN")} PV).`, plan.rules.repurchaseCounts ? "Renewals count as repeat volume: they feed the levels and the legs of his uplines." : "Renewals keep him active but do not pay his uplines.", `This renewal pays ${inr(total)} in total.`],
+      title: M("wex.renew.title", { cycle: M(`cycle.${sub.cycle ?? "monthly"}`) }),
+      story: [M("wex.renew.1", { name: sub.name, price: sub.price, pv: sub.pv }), plan.rules.repurchaseCounts ? M("wex.renew.2_counts") : M("wex.renew.2_not"), M("wex.renew.3", { total: sum(r.last) })],
       rows: rowsOf(r.last, nm(specs)),
     });
   }
@@ -204,22 +214,26 @@ export function workedExamples(plan: Plan, intake: Intake): WorkedExample[] {
       { id: 2, name: "Customer", parent: 1, side: "L", sponsor: 1, offer: prod },
     ];
     const r = run(exPlan, specs, [{ id: 2, offer: prod, first: false, kind: "product" }]);
-    out.push({ title: "A customer buys a product", story: [`A customer Asha brought buys "${prod.name}" for ${inr(prod.price)}.`, `Asha earns ${inr(r.last.reduce((t, p) => t + p.amount, 0))} as her margin.`], rows: rowsOf(r.last, nm(specs)) });
+    out.push({ title: M("wex.product.title"), story: [M("wex.product.1", { name: prod.name, price: prod.price }), M("wex.product.2", { amt: sum(r.last) })], rows: rowsOf(r.last, nm(specs)) });
   }
 
   // 6. Ranks.
   if (plan.ranks.length) {
+    const cond = (k: Plan["ranks"][number]): Msg[] => [num(k.minCycles) && M("wex.cond.cycles", { n: num(k.minCycles) }), num(k.minDirects) && M("wex.cond.directs", { n: num(k.minDirects) }), num(k.minLegDirects) && M("wex.cond.legs", { n: num(k.minLegDirects) }), num(k.minGroupPV) && M("wex.cond.group", { n: num(k.minGroupPV) }), num(k.minPersonalPV) && M("wex.cond.personal", { n: num(k.minPersonalPV) }), num(k.minActiveMonths) && M("wex.cond.months", { n: num(k.minActiveMonths) })].filter((x): x is Msg => !!x);
+    const perks = (k: Plan["ranks"][number]): Msg[] => [num(k.rewardCash) && M("wex.perk.reward", { amt: num(k.rewardCash) }), num(k.boostPct) && M("wex.perk.boost", { pct: num(k.boostPct) }), num(k.capLift) && M("wex.perk.caplift", { amt: num(k.capLift) })].filter((x): x is Msg => !!x);
+    const list = (ms: Msg[]): Msg | string => (ms.length ? { k: "list", p: Object.fromEntries(ms.map((m, i) => [`i${String(i).padStart(2, "0")}`, m])) } : "");
     out.push({
-      title: "Ranks and rewards",
-      story: plan.ranks.map((k, i) => {
-        const bits = [num(k.minCycles) && `${num(k.minCycles)} matched cycles`, num(k.minDirects) && `${num(k.minDirects)} directs`, num(k.minLegDirects) && `${num(k.minLegDirects)} directs on each leg`, num(k.minGroupPV) && `${num(k.minGroupPV).toLocaleString("en-IN")} group PV`, num(k.minPersonalPV) && `${num(k.minPersonalPV)} personal PV`, num(k.minActiveMonths) && `${num(k.minActiveMonths)} active months`].filter(Boolean).join(", ");
-        const perks = [num(k.rewardCash) && `${inr(num(k.rewardCash))} reward`, num(k.boostPct) && `+${num(k.boostPct)}% on all bonuses`, num(k.capLift) && `caps raised by ${inr(num(k.capLift))}`].filter(Boolean).join(", ");
-        return `${i + 1}. ${k.name}: ${bits || "no conditions"}${perks ? ` → ${perks}` : ""}.`;
-      }),
-      rows: plan.ranks.map((k, i) => ({ label: `Rank ${i + 1} · ${k.name}`, value: rankFor(plan.ranks, { gpv: 1e12, directs: 1e6, pv: 1e6, cycles: num(k.minCycles), legMin: 1e6, activeMonths: 1e6 }) >= i + 1 ? "reachable" : "check conditions" })),
+      title: M("wex.ranks.title"),
+      story: plan.ranks.map((k, i) => M("wex.rank_item", { i: i + 1, name: k.name, cond: cond(k).length ? list(cond(k)) : M("wex.cond.none"), perks: perks(k).length ? M("wex.perk_arrow", { list: list(perks(k)) }) : "" })),
+      rows: plan.ranks.map((k, i) => ({ label: M("wex.rank_row", { i: i + 1, name: k.name }), value: rankFor(plan.ranks, { gpv: 1e12, directs: 1e6, pv: 1e6, cycles: num(k.minCycles), legMin: 1e6, activeMonths: 1e6 }) >= i + 1 ? "✓" : "?" })),
     });
   }
-  void legMinOf;
   return out;
 }
 const resolvedP = (c: Component) => ({ ...defaultParams(c.type), ...c.params });
+void resolvedP;
+
+/** English rendering of workedExamplesMsg (kept for callers that only need strings). */
+export function workedExamples(plan: Plan, intake: Intake): WorkedExample[] {
+  return workedExamplesMsg(plan, intake).map((e) => ({ title: renderMsg(e.title), story: e.story.map((m) => renderMsg(m)), rows: e.rows.map((r) => ({ label: renderMsg(r.label), value: r.value })) }));
+}

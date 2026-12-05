@@ -8,20 +8,22 @@ import { Select } from "@/components/ui/Form";
 import { LiquidSlider, LiquidToggle } from "@/components/ui/LiquidGlass";
 import { cn } from "@/lib/utils";
 import { quoteBill } from "../engine/bill";
-import { describeComponent, exampleFor } from "../engine/describe";
+import { describeComponentMsg, exampleForMsg } from "../engine/describe";
 import { validatePlan } from "../engine/evaluate";
 import { PARAM_DEFS, TYPE_LABEL } from "../engine/params";
 import { clonePlan, comp, DEFAULT_RULES, type Template } from "../engine/templates";
 import type { ComponentType, Plan } from "../engine/types";
 import { ackComplianceAction, createBillAction, offlinePaymentNoticeAction, saveDraftAction, saveProductsAction } from "../actions";
+import { I18nProvider, LanguagePicker, useT, type Lang } from "../i18n";
 import { ExplainProvider, ExplainToggle, GlossaryBar, GroupCard, Hint, KitStyles, StepChips, SustainMeter, tone } from "../ui/kit";
-import { MODELS, PRESETS, applyPreset, defaultIntake, healthOf, inr, intakeFromPlan, pvRatioOf, storyOffer, syncPlan, type BizIntake, type PresetKey } from "../ui/model";
+import { MODELS, PRESETS, newOffer, applyPreset, defaultIntake, healthOf, inr, intakeFromPlan, pvRatioOf, storyOffer, syncPlan, type BizIntake, type PresetKey } from "../ui/model";
 import { Examples } from "./Examples";
 import { ComplianceStep, SummaryStep } from "./FinalSteps";
 import { OfferPayouts } from "./OfferPayouts";
 import { ModelStep, capacityFor } from "./ModelStep";
 import { savePayoutSettingsAction } from "./modelActions";
 import { ParamControls } from "./ParamControls";
+import { RuleCanvas } from "./RuleCanvas";
 import { Num, RankEditor } from "./ParamEditor";
 import { TemplateDemo } from "./TemplateDemo";
 import { TestBench } from "./TestBench";
@@ -49,17 +51,20 @@ const STEPS = [
 
 const sectionTitle = "font-display text-2xl font-extrabold tracking-tight sm:text-[32px] sm:leading-tight";
 
-export function Builder(props: BuilderProps) {
+export function Builder(props: BuilderProps & { lang?: Lang }) {
   return (
-    <ExplainProvider>
-      <KitStyles />
-      <BuilderInner {...props} />
-    </ExplainProvider>
+    <I18nProvider initial={props.lang ?? "en"}>
+      <ExplainProvider>
+        <KitStyles />
+        <BuilderInner {...props} />
+      </ExplainProvider>
+    </I18nProvider>
   );
 }
 
 function BuilderInner({ program, templates, products, bill }: BuilderProps) {
   const router = useRouter();
+  const { t, msg } = useT();
   const [pending, start] = useTransition();
   const [step, setStep] = useState(Math.min(9, Math.max(1, program.step)));
   const [plan, setPlanRaw] = useState<Plan>(program.plan ?? { components: [], ranks: [], rules: { ...DEFAULT_RULES } });
@@ -115,6 +120,7 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
 
   const offer = useMemo(() => storyOffer(intake), [intake]);
   const [demo, setDemo] = useState<Template | null>(null);
+  const [view, setView] = useState<"tree" | "cards">("tree");
   const demoFallback = useMemo(() => intake.offers.map((o) => ({ id: o.id, name: o.name, price: o.price, pv: o.pv, kind: o.kind === "pack" ? "joining_pack" : o.kind === "free" ? "free_join" : o.kind })), [intake.offers]);
   const quote = useMemo(() => quoteBill(plan, capacity, features), [plan, capacity, features]);
   const errors = useMemo(() => validatePlan(plan), [plan]);
@@ -124,6 +130,18 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
 
   const updComp = (id: string, params: Record<string, number | boolean | string | number[]>) => { base.current = null; setPreset(null); setPlan((p) => ({ ...p, components: p.components.map((c) => (c.id === id ? { ...c, params } : c)) })); };
   const addComp = (t: ComponentType) => setPlan((p) => ({ ...p, components: [...p.components, comp(t)] }), true);
+  const reorderComp = (from: number, to: number) => setPlan((p) => { const c = [...p.components]; const [m] = c.splice(from, 1); c.splice(to, 0, m!); return { ...p, components: c }; });
+  /** The reference plan: pack, 1:2 opening pair then 1:1 pairs, direct income, spill for own directs once a pair exists. */
+  const fillExample = () => {
+    const o = storyOffer(intake);
+    if (!intake.offers.length) setIntake((i) => ({ ...i, model: "pack", offers: [newOffer("pack")] }));
+    const pv = o.pv > 0 ? o.pv : 2500;
+    setPlan((p) => ({ ...p, components: [
+      comp("binary", { mode: "fixed", opening: "1:2", fixed: 500, pairUnit: pv, reqLeft: 0, reqRight: 0, carry: "forever" }),
+      comp("direct", { pct: 0, fixed: 100, firstOnly: true, requireActive: false }),
+      comp("spill", { spillKind: "own_directs_after", afterDirects: 2, mode: "fixed", fixed: 50, requires: "pair_made", requireActive: false }),
+    ] }), true);
+  };
   const removeComp = (id: string) => setPlan((p) => ({ ...p, components: p.components.filter((x) => x.id !== id) }), true);
 
   const pickTemplate = (t: Template) => {
@@ -200,11 +218,11 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
     return (
       <GroupCard key={c.id} g={g} title={title}>
         <ParamControls comp={c} groups={groups} onChange={(p) => updComp(c.id, p)} />
-        {g === "core" && c.type !== "rank_cap" && <p className="mt-4 rounded-xl bg-mist px-3 py-2.5 text-[13px] font-medium">{exampleFor(c, plan) || describeComponent(c, plan)}</p>}
+        {g === "core" && c.type !== "rank_cap" && <p className="mt-4 rounded-xl bg-mist px-3 py-2.5 text-[13px] font-medium">{msg(exampleForMsg(c, plan) ?? describeComponentMsg(c, plan))}</p>}
       </GroupCard>
     );
   };
-  const nameOf = (c: Plan["components"][number]) => (c.type === "extra" ? String(c.params.name ?? "Custom bonus") : TYPE_LABEL[c.type]);
+  const nameOf = (c: Plan["components"][number]) => (c.type === "extra" ? String(c.params.name ?? "Custom bonus") : msg({ k: `comp.${c.type}` }));
 
   const showAside = step !== 7 && step < 8;
   const nutshell = intake.model ? MODELS.find((m) => m.key === intake.model) : null;
@@ -213,22 +231,22 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
     <div className="pb-44 lg:pb-32">
       <TemplateDemo template={demo} fallback={demoFallback} onClose={() => setDemo(null)} onUse={pickTemplate} />
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <ExplainToggle />
+        <ExplainToggle /><LanguagePicker />
         <span className="ml-auto flex items-center gap-1.5 text-[12.5px] font-semibold text-muted" aria-live="polite">
-          {save.s === "saving" && <><Loader2 className="size-3.5 animate-spin" /> Saving...</>}
-          {save.s === "saved" && <><Check className="size-3.5 text-emerald-600" /> Saved {save.at}</>}
-          {save.s === "dirty" && <>Unsaved changes</>}
+          {save.s === "saving" && <><Loader2 className="size-3.5 animate-spin" /> {t("save.saving")}</>}
+          {save.s === "saved" && <><Check className="size-3.5 text-emerald-600" /> {t("save.saved", { at: save.at ?? "" })}</>}
+          {save.s === "dirty" && <>{t("save.dirty")}</>}
           {save.s === "error" && <span className="flex items-center gap-1 text-sale"><CloudOff className="size-3.5" /> {save.msg}</span>}
-          {save.s === "idle" && <>Saves as you go</>}
+          {save.s === "idle" && <>{t("save.idle")}</>}
         </span>
       </div>
-      <StepChips steps={STEPS} step={step} maxOpen={plan.components.length ? 9 : step} onGo={setStep} />
+      <StepChips steps={STEPS.map((_, i) => [t(`step.${i + 1}.t`), t(`step.${i + 1}.s`)] as const)} step={step} maxOpen={plan.components.length ? 9 : step} onGo={setStep} />
 
       <div className={cn("grid gap-6", showAside && "lg:grid-cols-[1fr_340px]")}>
         <section className="min-w-0">
-          <p className="eyebrow mb-1 text-brand">Step {step} of 9</p>
-          <h2 className={sectionTitle}>{STEPS[step - 1]![0]}</h2>
-          <p className="mb-5 mt-1 text-[14.5px] text-muted">{STEPS[step - 1]![1]}</p>
+          <p className="eyebrow mb-1 text-brand">{t("nav.stepOf", { n: step })}</p>
+          <h2 className={sectionTitle}>{t(`step.${step}.t`)}</h2>
+          <p className="mb-5 mt-1 text-[14.5px] text-muted">{t(`step.${step}.s`)}</p>
 
           {program.status === "pending_review" && <div className="mb-4 rounded-2xl border border-brand/30 bg-brand/5 p-4 text-[14px]">Your payment is noted. Our team confirms it and switches your programme on, usually within a few hours.</div>}
           {program.staffNote && <div className="mb-4 rounded-2xl border border-gold/40 bg-gold/10 p-4 text-[14px]">Note from our team: {program.staffNote}</div>}
@@ -240,31 +258,41 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
           {step === 3 && (
             <div className="space-y-5">
               <div>
-                <p className="mb-2 text-[14px] font-bold">Quick start: pick a feel, then fine-tune</p>
+                <p className="mb-2 text-[14px] font-bold">{t("tune.quick")}</p>
                 <div className="grid gap-2.5 sm:grid-cols-3">
                   {PRESETS.map((p, i) => (
                     <button key={p.key} type="button" onClick={() => { if (!base.current) base.current = plan; setPlan(() => applyPreset(base.current!, p.key)); setPreset(p.key); }} className={cn("rounded-2xl border-2 p-3.5 text-left transition hover:-translate-y-0.5", preset === p.key ? "border-brand bg-brand/5 ring-4 ring-brand/15" : "border-line bg-white", i === 0 && preset !== p.key && "hover:border-sky-400")}>
-                      <b className={cn("font-display text-[17px]", i === 0 ? "text-sky-600" : i === 1 ? "text-emerald-600" : "text-orange-600")}>{p.title}</b>
-                      <span className="mt-0.5 block text-[12.5px] text-muted">{p.sub}</span>
+                      <b className={cn("font-display text-[17px]", i === 0 ? "text-sky-600" : i === 1 ? "text-emerald-600" : "text-orange-600")}>{t(`preset.${p.key}.t`)}</b>
+                      <span className="mt-0.5 block text-[12.5px] text-muted">{t(`preset.${p.key}.s`)}</span>
                     </button>
                   ))}
                 </div>
               </div>
               <GlossaryBar />
-              {plan.components.filter((c) => c.type !== "extra").map((c) => (
-                <div key={c.id} className="relative">
-                  {planCard(c, ["core"], nameOf(c))}
-                  <button type="button" aria-label={`Remove ${nameOf(c)}`} onClick={() => removeComp(c.id)} className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-white/25 text-white hover:bg-white/50"><Trash2 className="size-4" /></button>
-                </div>
-              ))}
-              <div className="flex flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed border-line p-3">
-                <Plus className="size-4 text-brand" />
-                <span className="text-[13.5px] font-bold">Add another way to pay</span>
-                <Select className="max-w-[260px]" value="" onChange={(e) => e.target.value && addComp(e.target.value as ComponentType)}>
-                  <option value="">Choose...</option>
-                  {(Object.keys(TYPE_LABEL) as ComponentType[]).filter((t) => t !== "extra").map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
-                </Select>
+              <div className="inline-flex rounded-full bg-mist p-1">
+                {(["tree", "cards"] as const).map((v) => <button key={v} type="button" onClick={() => setView(v)} className={cn("h-10 rounded-full px-5 text-[13.5px] font-bold", view === v ? "bg-brand text-white shadow-glow" : "text-muted")}>{t(`rc.view.${v}`)}</button>)}
               </div>
+              {view === "tree" ? (
+                <RuleCanvas plan={plan} offer={offer} onChange={updComp} onAdd={addComp} onRemove={removeComp} onReorder={reorderComp} onExample={fillExample} />
+              ) : (
+                <>
+              {plan.components.filter((c) => c.type !== "extra").map((c) => (
+                  <div key={c.id} className="relative">
+                    {planCard(c, ["core"], nameOf(c))}
+                    <button type="button" aria-label={`Remove ${nameOf(c)}`} onClick={() => removeComp(c.id)} className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-white/25 text-white hover:bg-white/50"><Trash2 className="size-4" /></button>
+                  </div>
+                ))}
+                <div className="flex flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed border-line p-3">
+                  <Plus className="size-4 text-brand" />
+                  <span className="text-[13.5px] font-bold">{t("tune.addWay")}</span>
+                  <Select className="max-w-[260px]" value="" onChange={(e) => e.target.value && addComp(e.target.value as ComponentType)}>
+                    <option value="">{t("tune.choose")}</option>
+                    {(Object.keys(TYPE_LABEL) as ComponentType[]).filter((x) => x !== "extra").map((x) => <option key={x} value={x}>{msg({ k: `comp.${x}` })}</option>)}
+                  </Select>
+                </div>
+  
+                </>
+              )}
               {errors.map((e) => <p key={e} className="flex gap-2 text-[13.5px] font-semibold text-sale"><TriangleAlert className="mt-0.5 size-4 shrink-0" /> {e}</p>)}
               <OfferPayouts plan={plan} intake={intake} setIntake={setIntake} />
               <StoryCard plan={plan} offer={offer} />
@@ -275,18 +303,18 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
 
           {step === 4 && (
             <div className="space-y-5">
-              <GroupCard g="qual" title="Rules for everyone">
+              <GroupCard g="qual" title={t("q.rules")}>
                 <div className="space-y-4">
                   <div className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-violet-50 px-4 py-3">
-                    <span className="text-[14.5px] font-bold">Spill income counts<span className="block text-[12.5px] font-normal text-muted">Earn from members placed under you by others (<i>spill</i>).</span></span>
+                    <span className="text-[14.5px] font-bold">{t("q.spill")}<span className="block text-[12.5px] font-normal text-muted">{t("q.spillH")}</span></span>
                     <LiquidToggle checked={plan.rules.spillEligible} onChange={(v: boolean) => setPlan((p) => ({ ...p, rules: { ...p.rules, spillEligible: v } }))} label="Spill income eligible" />
                   </div>
                   <div className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-violet-50 px-4 py-3">
-                    <span className="text-[14.5px] font-bold">Repeat orders count as team volume<span className="block text-[12.5px] font-normal text-muted">Keeps members buying, not just joining.</span></span>
+                    <span className="text-[14.5px] font-bold">{t("q.repeat")}<span className="block text-[12.5px] font-normal text-muted">{t("q.repeatH")}</span></span>
                     <LiquidToggle checked={plan.rules.repurchaseCounts} onChange={(v: boolean) => setPlan((p) => ({ ...p, rules: { ...p.rules, repurchaseCounts: v } }))} label="Repeat orders count" />
                   </div>
                   <div>
-                    <label className="mb-2 block text-[14.5px] font-bold">Points a member must buy to be &ldquo;active&rdquo;</label>
+                    <label className="mb-2 block text-[14.5px] font-bold">{t("q.active")}</label>
                     <div className="flex items-center gap-3">
                       <LiquidSlider className="min-w-0 flex-1" value={Math.min(plan.rules.activePV, 10000)} min={0} max={10000} step={100} label="Active points" onChange={setActivePV} style={{ ["--lq-checked" as string]: "var(--color-brand)" }} />
                       <Num className="w-[110px] shrink-0" value={plan.rules.activePV} min={0} step={100} onChange={setActivePV} />
@@ -294,10 +322,10 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
                     <Hint>Active means: bought at least this many points this round. Inactive members do not earn.</Hint>
                   </div>
                   <div>
-                    <label className="mb-2 block text-[14.5px] font-bold">Where do new members go?</label>
+                    <label className="mb-2 block text-[14.5px] font-bold">{t("q.where")}</label>
                     <div className="grid gap-2 sm:grid-cols-2">
-                      {([["auto", "Placed automatically"], ["manual", "Sponsor drags them into place"]] as const).map(([k, t]) => (
-                        <button key={k} type="button" onClick={() => setPlan((p) => ({ ...p, rules: { ...p.rules, placement: k } }))} className={cn("min-h-12 rounded-2xl border-2 px-3.5 py-2 text-left text-[14px] font-semibold", plan.rules.placement === k ? "border-violet-300 bg-violet-50 ring-4 ring-violet-300/50" : "border-line")}>{t}</button>
+                      {([["auto", t("q.auto")], ["manual", t("q.manual")]] as const).map(([k, lbl]) => (
+                        <button key={k} type="button" onClick={() => setPlan((p) => ({ ...p, rules: { ...p.rules, placement: k } }))} className={cn("min-h-12 rounded-2xl border-2 px-3.5 py-2 text-left text-[14px] font-semibold", plan.rules.placement === k ? "border-violet-300 bg-violet-50 ring-4 ring-violet-300/50" : "border-line")}>{lbl}</button>
                       ))}
                     </div>
                   </div>
@@ -311,17 +339,17 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
 
           {step === 5 && (
             <div className="space-y-5">
-              <GroupCard g="caps" title="How often do you close the books?">
+              <GroupCard g="caps" title={t("l.books")}>
                 <div className="grid gap-2 sm:grid-cols-3">
-                  {([["daily", "Every day"], ["weekly", "Every week"], ["monthly", "Every month"]] as const).map(([k, t]) => (
-                    <button key={k} type="button" onClick={() => setPlan((p) => ({ ...p, rules: { ...p.rules, cycle: k } }))} className={cn("min-h-12 rounded-2xl border-2 px-3.5 text-[14.5px] font-bold", plan.rules.cycle === k ? "border-amber-300 bg-amber-50 ring-4 ring-amber-300/50" : "border-line")}>{t}</button>
+                  {([["daily", t("l.daily")], ["weekly", t("l.weekly")], ["monthly", t("l.monthly")]] as const).map(([k, lbl]) => (
+                    <button key={k} type="button" onClick={() => setPlan((p) => ({ ...p, rules: { ...p.rules, cycle: k } }))} className={cn("min-h-12 rounded-2xl border-2 px-3.5 text-[14.5px] font-bold", plan.rules.cycle === k ? "border-amber-300 bg-amber-50 ring-4 ring-amber-300/50" : "border-line")}>{lbl}</button>
                   ))}
                 </div>
                 <p className="mt-2 text-[12.5px] text-muted">Caps, saved points (carry), expiry (flush) and pools settle at each close. A <i>cycle</i> is one round between two closes.</p>
               </GroupCard>
               {plan.components.map((c) => planCard(c, ["caps"], `${nameOf(c)}: limits`))}
               <div className="rounded-2xl border-2 border-line bg-white p-4 sm:p-5">
-                <h3 className="font-display text-[18px] font-extrabold">Ranks</h3>
+                <h3 className="font-display text-[18px] font-extrabold">{t("l.ranks")}</h3>
                 <p className="mb-3 text-[13px] text-muted">{rankUse.pct || rankUse.pool || rankUse.cap || plan.components.some((c) => ["generation", "matching", "unilevel"].includes(c.type)) ? "Your plan uses ranks. The first three are included in your bill." : "Optional. Ranks give leaders something to climb to."}</p>
                 <RankEditor ranks={plan.ranks} show={rankUse} onChange={(r) => setPlan((p) => ({ ...p, ranks: r }))} />
               </div>
@@ -339,7 +367,7 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
                     <button type="button" aria-label="Remove bonus" onClick={() => removeComp(c.id)} className="ml-auto grid size-10 place-items-center rounded-full text-muted hover:bg-mist hover:text-sale"><Trash2 className="size-4" /></button>
                   </div>
                   <ParamControls comp={c} groups={["core", "qual", "caps"]} onChange={(p) => updComp(c.id, p)} />
-                  <p className="mt-3 rounded-xl bg-mist px-3 py-2.5 text-[13px] font-medium">{describeComponent(c, plan)}</p>
+                  <p className="mt-3 rounded-xl bg-mist px-3 py-2.5 text-[13px] font-medium">{msg(describeComponentMsg(c, plan))}</p>
                 </div>
               ))}
               <button type="button" onClick={() => addComp("extra")} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-dashed border-brand/60 px-5 text-[14px] font-bold text-brand hover:bg-brand/5"><Plus className="size-4" /> Add a bonus</button>
@@ -368,7 +396,7 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
                 </div>
               </div>
             ) : (
-              <PlanWords plan={plan} extra={<>{health && step >= 3 && <SustainMeter h={health} compact />}<p className="rounded-2xl bg-mist p-3 text-[12.5px] text-muted">Estimated setup: <b className="text-ink">{inr(quote.subtotal)}</b> + GST</p></>} />
+              <PlanWords plan={plan} extra={<>{health && step >= 3 && <SustainMeter h={health} compact />}<p className="rounded-2xl bg-mist p-3 text-[12.5px] text-muted">{t("words.est", { amt: inr(quote.subtotal) })}</p></>} />
             )}
           </aside>
         )}
@@ -377,12 +405,12 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
       {!lock && (
         <div className="fixed inset-x-0 bottom-[60px] z-30 border-t border-line bg-white/95 backdrop-blur lg:bottom-0 lg:left-[var(--engine-side,0px)]">
           <div className="wrap flex items-center justify-between gap-3 py-3">
-            <Button variant="outline" size="lg" disabled={step === 1 || pending} onClick={() => setStep(step - 1)}><ArrowLeft className="size-4" /> Back</Button>
-            <span className="hidden text-[13px] text-muted sm:block">{step < 9 ? `Next: ${STEPS[step]![0]}` : "Last step"}</span>
+            <Button variant="outline" size="lg" disabled={step === 1 || pending} onClick={() => setStep(step - 1)}><ArrowLeft className="size-4" /> {t("nav.back")}</Button>
+            <span className="hidden text-[13px] text-muted sm:block">{step < 9 ? t("nav.next", { name: t(`step.${step + 1}.t`) }) : t("nav.last")}</span>
             {step < 9 ? (
-              <Button size="lg" disabled={!canNext || pending} onClick={() => go(step + 1)}>{pending ? <Loader2 className="size-4 animate-spin" /> : null} Continue <ArrowRight className="size-4" /></Button>
+              <Button size="lg" disabled={!canNext || pending} onClick={() => go(step + 1)}>{pending ? <Loader2 className="size-4 animate-spin" /> : null} {t("nav.continue")} <ArrowRight className="size-4" /></Button>
             ) : (
-              <Button variant="outline" size="lg" onClick={() => router.refresh()}>Done</Button>
+              <Button variant="outline" size="lg" onClick={() => router.refresh()}>{t("nav.done")}</Button>
             )}
           </div>
         </div>

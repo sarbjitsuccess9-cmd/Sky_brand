@@ -6,7 +6,8 @@
 // columns kept up to date incrementally — never a scan of the whole programme. Only the cycle close reads everyone.
 // Money safety: every ledger row has a UNIQUE idem_key; an order is applied once (commission_run_at, programme row locked).
 import { buildTree, closeCycle, evaluateEvent, legMinOf, matrixWidth, newMState, r2, rankFor, rankRewards, rankUps, structureOf } from "./evaluate";
-import type { MState, Payout, Plan, PayoutRules, Side, SimNode, State } from "./types";
+import { M, renderMsg } from "./messages/en";
+import type { HeldItem, MState, Msg, Payout, Plan, PayoutRules, Side, SimNode, State } from "./types";
 
 export type Q = {
   q: <T>(sql: string, params?: unknown[]) => Promise<T[]>;
@@ -41,13 +42,15 @@ export function cycleKeyNow(cycle: Plan["rules"]["cycle"], d = new Date()): stri
 
 // ── ledger ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 const MOVES = new Set(["withdrawal", "withdrawal_refund", "wallet_spend", "flush", "admin_charge", "tds"]);
-export type Posting = { programId: number; memberId: number; kind: string; component?: string | null; amount: number; volume?: number | null; orderId?: number | null; sourceId?: number | null; key: string; note?: string | null; by?: number | null };
+export type Posting = { programId: number; memberId: number; kind: string; component?: string | null; amount: number; volume?: number | null; orderId?: number | null; sourceId?: number | null; key: string; note?: string | null; noteMsg?: Msg | null; by?: number | null };
+/** Flattens a Msg into the columns note_key / note_params (JSON) so histories can be shown in any language. */
+export const noteCols = (m?: Msg | null): [string | null, string | null] => (m ? [m.k, JSON.stringify(m.p ?? {})] : [null, null]);
 
 /** Writes one ledger row and moves the wallet, exactly once per key. Returns false when the key already existed. */
 export async function post(q: Q, e: Posting): Promise<boolean> {
   const r = await q.x(
-    "INSERT IGNORE INTO mlmbiz_ledger (program_id, member_id, kind, component, amount, volume, order_id, source_member_id, idem_key, note, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    [e.programId, e.memberId, e.kind, e.component ?? null, e.amount, e.volume ?? null, e.orderId ?? null, e.sourceId ?? null, e.key, (e.note ?? "").slice(0, 250) || null, e.by ?? null],
+    "INSERT IGNORE INTO mlmbiz_ledger (program_id, member_id, kind, component, amount, volume, order_id, source_member_id, idem_key, note, note_key, note_params, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [e.programId, e.memberId, e.kind, e.component ?? null, e.amount, e.volume ?? null, e.orderId ?? null, e.sourceId ?? null, e.key, ((e.noteMsg ? renderMsg(e.noteMsg) : e.note) ?? "").slice(0, 250) || null, noteCols(e.noteMsg)[0], noteCols(e.noteMsg)[1]?.slice(0, 900) ?? null, e.by ?? null],
   );
   if (!r.affectedRows) return false;
   if (e.amount !== 0) {
@@ -64,13 +67,17 @@ export async function postEarning(q: Q, payout: PayoutRules | undefined, e: Post
   if (payout && e.amount > 0) {
     const adm = r2((e.amount * num(payout.adminChargePct)) / 100);
     const tds = r2((e.amount * num(payout.tdsPct)) / 100);
-    if (adm > 0) await post(q, { programId: e.programId, memberId: e.memberId, kind: "admin_charge", amount: -adm, orderId: e.orderId, key: `${e.key}:adm`, note: `Admin charge ${payout.adminChargePct}%` });
-    if (tds > 0) await post(q, { programId: e.programId, memberId: e.memberId, kind: "tds", amount: -tds, orderId: e.orderId, key: `${e.key}:tds`, note: `TDS ${payout.tdsPct}%` });
+    if (adm > 0) await post(q, { programId: e.programId, memberId: e.memberId, kind: "admin_charge", amount: -adm, orderId: e.orderId, key: `${e.key}:adm`, noteMsg: M("led.admin_charge", { pct: payout.adminChargePct }) });
+    if (tds > 0) await post(q, { programId: e.programId, memberId: e.memberId, kind: "tds", amount: -tds, orderId: e.orderId, key: `${e.key}:tds`, noteMsg: M("led.tds", { pct: payout.tdsPct }) });
   }
   return true;
 }
 
-const toLedger = (programId: number, p: Payout, orderId: number | null): Posting => ({ programId, memberId: p.memberId, kind: p.kind, component: p.component, amount: p.amount, volume: p.volume ?? null, orderId, sourceId: p.sourceId ?? null, key: p.key, note: p.note });
+const toLedger = (programId: number, p: Payout, orderId: number | null): Posting => ({
+  programId, memberId: p.memberId, kind: p.kind, component: p.component, amount: p.amount, volume: p.volume ?? null, orderId, sourceId: p.sourceId ?? null, key: p.key, note: p.note,
+  // _capped / _released are flags for the UI: show the "(capped)" / "(released)" suffix keys after the note.
+  noteMsg: { k: p.noteMsg.k, p: { ...(p.noteMsg.p ?? {}), ...(p.capped ? { _capped: 1 } : {}), ...(p.released ? { _released: 1 } : {}) } },
+});
 
 // ── loading (upline only) ───────────────────────────────────────────────────────────────────────────────────────────
 type MRow = {
@@ -165,6 +172,14 @@ async function loadState(q: Q, program: ProgramRow, plan: Plan, ids: number[] | 
     s.day += num(u.d);
     s.week += num(u.w);
   }
+  const heldRows = await q.q<{ member_id: number; component: string; amount: number; volume: number | null; source_member_id: number | null; idem_key: string; note_key: string; note_params: string | null; gate_json: string }>(
+    `SELECT member_id, component, amount, volume, source_member_id, idem_key, note_key, note_params, gate_json FROM mlmbiz_held h WHERE ${ids ? "h.member_id IN (?)" : "h.program_id = ?"} ORDER BY id`,
+    [arg],
+  );
+  for (const h of heldRows) {
+    const s = (state[h.member_id] ??= newMState());
+    (s.held ??= []).push({ comp: h.component, amount: num(h.amount), volume: h.volume ?? undefined, sourceId: h.source_member_id ?? undefined, key: h.idem_key, note: { k: h.note_key, p: h.note_params ? JSON.parse(h.note_params) : {} }, gate: JSON.parse(h.gate_json) } satisfies HeldItem);
+  }
   if (plan.components.some((c) => num(c.params.capTotal) > 0)) {
     const tot = await q.q<{ member_id: number; component: string; t: number }>(`SELECT l.member_id, l.component, SUM(l.amount) AS t FROM mlmbiz_ledger l WHERE ${lw} AND l.component IS NOT NULL AND l.amount > 0 GROUP BY l.member_id, l.component`, [arg]);
     for (const t of tot) {
@@ -175,7 +190,7 @@ async function loadState(q: Q, program: ProgramRow, plan: Plan, ids: number[] | 
   return state;
 }
 
-const snap = (s: MState) => JSON.stringify([s.L, s.M, s.R, s.tL, s.tM, s.tR, s.opened, s.matched, s.flushed, s.cycles, s.reentries]);
+const snap = (s: MState) => JSON.stringify([s.L, s.M, s.R, s.tL, s.tM, s.tR, s.opened, s.matched, s.flushed, s.cycles, s.reentries, (s.held ?? []).map((h) => h.key)]);
 
 async function saveState(q: Q, programId: number, state: State, before: Map<number, string>) {
   for (const [idStr, s] of Object.entries(state)) {
@@ -189,6 +204,13 @@ async function saveState(q: Q, programId: number, state: State, before: Map<numb
       [id, programId, s.tL, s.tR, s.tM, s.L, s.R, s.M, s.opened ? 1 : 0, s.matched, s.flushed, s.cycles],
     );
     if (s.reentries) await q.x("UPDATE mlmbiz_members SET reentries = ? WHERE id = ?", [s.reentries, id]);
+    // Earnings waiting behind a qualification gate: replace this member's pot with the current one.
+    await q.x("DELETE FROM mlmbiz_held WHERE member_id = ?", [id]);
+    for (const h of s.held ?? [])
+      await q.x(
+        "INSERT IGNORE INTO mlmbiz_held (program_id, member_id, component, amount, volume, source_member_id, idem_key, note_key, note_params, gate_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [programId, id, h.comp, h.amount, h.volume ?? null, h.sourceId ?? null, h.key, h.note.k, JSON.stringify(h.note.p ?? {}).slice(0, 900), JSON.stringify(h.gate)],
+      );
   }
 }
 
@@ -273,7 +295,7 @@ export async function closeCycleRun(q: Q, programId: number, cycleKey?: string):
   for (const f of cc.flushed) {
     const t = r2(f.L + f.M + f.R);
     flushedPV = r2(flushedPV + t);
-    await post(q, { programId, memberId: f.memberId, kind: "flush", amount: 0, volume: t, key: `flush:${key}:${f.memberId}`, note: `Carry flushed at cycle ${key}: L ${f.L} / M ${f.M} / R ${f.R}` });
+    await post(q, { programId, memberId: f.memberId, kind: "flush", amount: 0, volume: t, key: `flush:${key}:${f.memberId}`, noteMsg: M("led.flush", { key, l: f.L, m: f.M, r: f.R }) });
   }
   await saveState(q, programId, state, before);
   // Rank held next cycle = what the member's stats say now; active months count cycles in which the member was active.

@@ -4,7 +4,13 @@ export type ParamValue = number | boolean | string | number[];
 export type ComponentType =
   | "binary" | "trinary" | "unilevel" | "repurchase" | "matrix" | "direct" | "matching" | "stairstep"
   | "generation" | "passup" | "monoline" | "board" | "pool" | "rank_cap" | "extra"
-  | "spill" | "retail" | "slab";
+  | "spill" | "retail" | "slab" | "upline_levels";
+/** Qualification gate usable on any earning component: the member earns only once it is met (earnings can be held and released). */
+export type GateSpec = { requires: "none" | "pair_made" | "legs_directs" | "rank"; directs: number; rank: number; hold: boolean };
+export type HeldItem = { comp: string; amount: number; volume?: number; sourceId?: number; key: string; note: Msg; gate: GateSpec };
+
+/** Translatable text: a dictionary key + params (params may themselves be Msgs). English defaults live in messages/en.ts. */
+export type Msg = { k: string; p?: Record<string, string | number | Msg> };
 
 export type Component = { id: string; type: ComponentType; params: Record<string, ParamValue> };
 
@@ -99,6 +105,7 @@ export type MState = {
   matched: number; flushed: number;
   cycles: number; // matched binary cycles / pairs, lifetime (rank input)
   used: Record<string, Used>;
+  held?: HeldItem[]; // earnings waiting for a qualification gate
   day: number; week: number; // all earnings today / this week (rank caps)
   pvTotal: number; reentries: number;
 };
@@ -115,5 +122,8 @@ export type Payout = {
   volume?: number;
   sourceId?: number;
   key: string; // idempotency key (unique per programme)
-  note: string;
+  note: string; // English text (legacy / fallback)
+  noteMsg: Msg; // translatable form: render with renderMsg(noteMsg, dict)
+  capped?: boolean; // the amount was cut by a cap
+  released?: boolean; // paid out of the held pot after a gate opened
 };

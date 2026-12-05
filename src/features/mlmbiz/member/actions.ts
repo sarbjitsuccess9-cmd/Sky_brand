@@ -6,6 +6,7 @@ import { z } from "zod";
 import { exec, one, query } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { toNumber } from "@/lib/format";
+import { M } from "../engine/messages/en";
 import { createMember, placeMember, post, processOrder } from "../engine/persist";
 import { getProgramBySlug, listOffers, listProgramProducts, planOf } from "../queries";
 import { tx } from "../runtime";
@@ -124,7 +125,7 @@ export async function orderAction(slug: string, _p: FormState, fd: FormData): Pr
     if (method === "wallet") {
       const w = (await q.q<{ balance: number }>("SELECT balance FROM mlmbiz_wallets WHERE member_id = ? FOR UPDATE", [me.id]))[0];
       if (!w || Number(w.balance) < amount) return { error: "Your wallet doesn't have enough balance for this order." };
-      await post(q, { programId: program.id, memberId: me.id, kind: "wallet_spend", amount: -amount, orderId: o.insertId, key: `ws:${o.insertId}`, note: `Order ${code}` });
+      await post(q, { programId: program.id, memberId: me.id, kind: "wallet_spend", amount: -amount, orderId: o.insertId, key: `ws:${o.insertId}`, noteMsg: M("led.wallet_spend", { code }) });
       await q.x("UPDATE mlmbiz_orders SET payment_status = 'paid', paid_at = NOW() WHERE id = ?", [o.insertId]);
       await processOrder(q, o.insertId);
     }
@@ -157,7 +158,7 @@ export async function withdrawAction(slug: string, _p: FormState, fd: FormData):
     const w = (await q.q<{ balance: number }>("SELECT balance FROM mlmbiz_wallets WHERE member_id = ? FOR UPDATE", [me.id]))[0];
     if (!w || Number(w.balance) < amount) return { error: "That's more than your wallet balance." };
     const ins = await q.x("INSERT INTO mlmbiz_withdrawals (program_id, member_id, amount, bank_snapshot) VALUES (?, ?, ?, ?)", [program.id, me.id, amount, bank]);
-    await post(q, { programId: program.id, memberId: me.id, kind: "withdrawal", amount: -amount, key: `wd:${ins.insertId}`, note: `Withdrawal #${ins.insertId} requested` });
+    await post(q, { programId: program.id, memberId: me.id, kind: "withdrawal", amount: -amount, key: `wd:${ins.insertId}`, noteMsg: M("led.withdrawal", { id: ins.insertId }) });
     return { ok: `Withdrawal of ₹${amount} requested. ${program.name} will pay it out and confirm here.` };
   });
   done(slug);

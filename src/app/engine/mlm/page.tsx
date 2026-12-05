@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { Network, Lock } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { getEngine } from "@/features/engine/shared/context";
@@ -8,6 +9,7 @@ import { BrandDashboard } from "@/features/mlmbiz/components/BrandDashboard";
 import { Builder } from "@/features/mlmbiz/components/Builder";
 import { StartButton } from "@/features/mlmbiz/components/StartButton";
 import { PreviewTemplates } from "@/features/mlmbiz/components/PreviewTemplates";
+import { COOKIE, isLang } from "@/features/mlmbiz/i18n/lang";
 import { getProgram, latestBill, listOwnProducts, listTemplates, planOf } from "@/features/mlmbiz/queries";
 
 export const metadata = { title: "MLM business" };
@@ -16,6 +18,8 @@ export default async function MlmBusinessPage({ searchParams }: { searchParams: 
   const { me } = await getEngine();
   const { tab = "overview" } = await searchParams;
   const templates = await listTemplates();
+  const c = (await cookies()).get(COOKIE)?.value;
+  const lang = isLang(c) ? c : "en";
 
   if (!planAtLeast(me.subscription_plan, "summit")) {
     return (
@@ -32,7 +36,7 @@ export default async function MlmBusinessPage({ searchParams }: { searchParams: 
           <LiveChatButton topic="mlm-business" label="Chat" variant="outline" className="bg-white/10 text-white" />
         </div>
         <p className="eyebrow mb-3 text-muted">A taste of the {templates.length} ready plans</p>
-        <PreviewTemplates templates={templates.slice(0, 9)} />
+        <PreviewTemplates templates={templates.slice(0, 9)} lang={lang} />
       </>
     );
   }
@@ -61,6 +65,7 @@ export default async function MlmBusinessPage({ searchParams }: { searchParams: 
     <>
       <PageHeader eyebrow="Grow · MLM business" title="Design your plan" description="One decision per step. Every example uses your own numbers, and your plan is explained in plain words as you go." />
       <Builder
+        lang={lang}
         program={{ id: program.id, name: program.name, tagline: program.tagline ?? "", goal: program.goal as "recruit" | "retail" | "both", status: program.status, step: program.builder_step, templateSlug: program.template_slug, capacity: program.member_capacity, features: (program.features ?? "").split(",").filter(Boolean), complianceAck: program.compliance_ack === 1, plan: planOf(program), staffNote: program.staff_note }}
         templates={templates}
         products={products.map((p) => ({ ...p, price: Number(p.price) }))}

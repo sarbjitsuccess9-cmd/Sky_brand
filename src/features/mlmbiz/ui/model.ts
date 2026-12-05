@@ -133,7 +133,8 @@ export function sampleNodes(plan: Plan, want: number, pv: number, repv: number, 
 }
 
 // ---- story: one real order through the real engine ----
-export type Story = { chain: { id: number; name: string; side: Side | null }[]; buyer: number; flows: { to: number; name: string; amount: number; label: string; onChain: boolean }[]; total: number; lines: string[]; headline: string };
+export type Story = { chain: { id: number; name: string; side: Side | null }[]; buyer: number; flows: { to: number; name: string; amount: number; label: string; onChain: boolean }[]; total: number; lines: string[]; headline: string; data: StoryData };
+export type StoryData = { verb: "join" | "start" | "buy"; offerName: string; price: number; pv: number; parent: string | null; side: Side | null; groups: { name: string; amt: number; kinds: string[] }[]; carry: { L: number; M: number; R: number } | null };
 
 export function buildStory(plan: Plan, offer: { id?: string; name: string; price: number; pv: number; kind?: OfferKind }, only?: string): Story | null {
   const comps = only ? plan.components.filter((c) => c.id === only || c.type === "rank_cap") : plan.components;
@@ -170,7 +171,15 @@ export function buildStory(plan: Plan, offer: { id?: string; name: string; price
     lines.push(`You now have ${[root.L && `${root.L.toLocaleString("en-IN")} on the left`, root.M && `${root.M.toLocaleString("en-IN")} in the middle`, root.R && `${root.R.toLocaleString("en-IN")} on the right`].filter(Boolean).join(" and ")} points saved for later (carry).`);
   }
   if (!flows.length) lines.push("This order pays nobody yet. Raise a percentage or relax a condition.");
-  return { chain, buyer: buyer.id, flows, total, lines, headline };
+  const kindOf = (p: Payout) => (p.component.startsWith("extra") ? "extra" : String(p.kind));
+  const groups = [...new Set(flows.map((f) => f.name))].map((nm) => {
+    const ps = last.filter((p) => p.amount > 0 && (byId.get(p.memberId)?.name ?? "Someone") === nm);
+    return { name: nm, amt: ps.reduce((t, p) => t + p.amount, 0), kinds: [...new Set(ps.map(kindOf))] };
+  });
+  const rt = state[1];
+  const carry = rt && (rt.L || rt.R || rt.M) && comps.some((c) => c.type === "binary" || c.type === "trinary") ? { L: rt.L, M: rt.M, R: rt.R } : null;
+  const data: StoryData = { verb: offer.kind === "subscription" ? "start" : offer.kind === "product" || offer.kind === "free" ? "buy" : "join", offerName: offer.name || "", price: offer.price, pv: offer.pv, parent: parent?.name ?? null, side: buyer.side, groups, carry };
+  return { chain, buyer: buyer.id, flows, total, lines, headline, data };
 }
 
 // ---- health meter ----

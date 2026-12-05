@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { isComponentType } from "./engine/plugins";
 
 const paramVal = z.union([z.number(), z.boolean(), z.string().max(120), z.array(z.number()).max(30)]);
-export const TYPES = ["binary", "trinary", "unilevel", "repurchase", "matrix", "direct", "matching", "stairstep", "generation", "passup", "monoline", "board", "pool", "rank_cap", "extra", "spill", "retail", "slab"] as const;
+/** Any registered component plugin (engine/plugins) is a valid type. */
+export const componentType = z.string().refine(isComponentType, "Unknown component type");
 const n0 = z.number().min(0);
 const offerPayouts = z.object({ pairPayout: n0.optional(), spillPayout: n0.optional(), directBonus: n0.optional(), repurchasePct: n0.max(100).optional(), levelPcts: z.array(n0.max(100)).max(20).optional() });
 export const offerSchema = z.object({
@@ -15,7 +17,7 @@ export const offerSchema = z.object({
   payouts: offerPayouts,
 });
 export const planSchema = z.object({
-  components: z.array(z.object({ id: z.string().min(1).max(40), type: z.enum(TYPES), params: z.record(z.string().max(40), paramVal) })).max(24),
+  components: z.array(z.object({ id: z.string().min(1).max(40), type: componentType.transform((t) => t as import("./engine/types").ComponentType), params: z.record(z.string().max(40), paramVal) })).max(24),
   ranks: z.array(z.object({
     name: z.string().min(1).max(40), minGroupPV: n0, minDirects: n0.max(1000), minPersonalPV: n0, pct: z.number().min(0).max(60), poolShares: n0.max(1000), capDaily: n0,
     minCycles: n0.optional(), minLegDirects: n0.max(1000).optional(), minActiveMonths: n0.max(1000).optional(), rewardCash: n0.optional(), boostPct: n0.max(200).optional(), capLift: n0.optional(),
@@ -34,7 +36,7 @@ export const intakeSchema = z.object({
   hasMinimumActivation: z.boolean(),
   activePVPerCycle: n0,
   expectedMembers: z.number().int().min(1).max(1000000),
-  structures: z.array(z.enum(TYPES)).max(24),
+  structures: z.array(componentType.transform((t) => t as import("./engine/types").ComponentType)).max(24),
   payoutRules: z.object({ adminChargePct: n0.max(50), tdsPct: n0.max(50), minWithdrawal: n0, payoutDay: z.number().int().min(0).max(28) }),
   weeklyCap: n0.optional(),
 });

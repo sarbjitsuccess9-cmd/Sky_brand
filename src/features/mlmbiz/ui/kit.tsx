@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { Lightbulb, X } from "lucide-react";
 import { LiquidToggle } from "@/components/ui/LiquidGlass";
 import { cn } from "@/lib/utils";
+import { useT } from "../i18n";
 import { GLOSSARY, type Health } from "./model";
 
 export const TONES = {
@@ -37,10 +38,11 @@ export function ExplainProvider({ children }: { children: ReactNode }) {
 }
 export function ExplainToggle() {
   const { on, set } = useExplain();
+  const { t } = useT();
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full border border-amber-300 bg-amber-50 py-1 pl-3.5 pr-2 text-[13px] font-semibold text-amber-900">
-      <Lightbulb className="size-4" /> Explain like I&apos;m new
-      <LiquidToggle checked={on} onChange={set} label="Explain like I'm new" />
+      <Lightbulb className="size-4" /> {t("explain.toggle")}
+      <LiquidToggle checked={on} onChange={set} label={t("explain.toggle")} />
     </label>
   );
 }
@@ -59,17 +61,19 @@ export function Hint({ children, className }: { children: ReactNode; className?:
 // ---- glossary chips ----
 export function Term({ k }: { k: keyof typeof GLOSSARY | string }) {
   const [open, setOpen] = useState(false);
+  const { t } = useT();
   const g = GLOSSARY[k];
   if (!g) return null;
+  const word = t(`g.${k}`);
   return (
     <span className="relative inline-block align-baseline">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="inline-flex items-center rounded-full border border-dashed border-brand/50 bg-brand/5 px-2 py-px text-[0.92em] font-semibold text-brand hover:bg-brand/10">
-        {g.word}
+        {word}
       </button>
       {open && (
         <span role="note" onClick={() => setOpen(false)} className="mlb-pop absolute left-0 top-full z-20 mt-1 block w-60 rounded-xl border border-line bg-white p-3 text-left text-[12.5px] font-normal leading-snug text-ink shadow-lift">
-          <b className="block text-brand">{g.word}</b>
-          {g.def}
+          <b className="block text-brand">{word}</b>
+          {t(`g.${k}.d`)}
         </span>
       )}
     </span>
@@ -95,9 +99,10 @@ export function Glossified({ text }: { text: string }) {
   return <>{parts}</>;
 }
 export function GlossaryBar() {
+  const { t } = useT();
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted">
-      <span className="font-semibold">Tap a word:</span>
+      <span className="font-semibold">{t("g.tap")}</span>
       {Object.keys(GLOSSARY).map((k) => <Term key={k} k={k} />)}
     </div>
   );
@@ -106,6 +111,7 @@ export function GlossaryBar() {
 // ---- meter ----
 const LV = { green: { bar: "bg-emerald-500", box: "border-emerald-300 bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-500" }, amber: { bar: "bg-amber-400", box: "border-amber-300 bg-amber-50", text: "text-amber-700", dot: "bg-amber-400" }, red: { bar: "bg-rose-500", box: "border-rose-300 bg-rose-50", text: "text-rose-700", dot: "bg-rose-500" } };
 export function SustainMeter({ h, compact }: { h: Health | null; compact?: boolean }) {
+  const { t } = useT();
   if (!h) return null;
   const v = LV[h.level];
   return (
@@ -115,8 +121,8 @@ export function SustainMeter({ h, compact }: { h: Health | null; compact?: boole
           {(["green", "amber", "red"] as const).map((l) => <span key={l} className={cn("size-4 rounded-full transition", h.level === l ? LV[l].dot : "bg-slate-200")} />)}
         </span>
         <div className="min-w-0">
-          <p className={cn("font-display text-lg font-extrabold leading-tight", v.text)}>{h.title}</p>
-          <p className="text-[12.5px] text-muted">Of every ₹100 sold, about <b className="text-ink">₹{Math.round(h.pct)}</b> goes to members</p>
+          <p className={cn("font-display text-lg font-extrabold leading-tight", v.text)}>{t(`meter.${h.level}`)}</p>
+          <p className="text-[12.5px] text-muted">{t("meter.of100", { n: Math.round(h.pct) })}</p>
         </div>
       </div>
       <div className="relative mt-3 h-3 overflow-hidden rounded-full bg-white/80">
@@ -132,14 +138,15 @@ export function SustainMeter({ h, compact }: { h: Health | null; compact?: boole
 // ---- cards ----
 export function GroupCard({ g, children, title }: { g: keyof typeof GROUPS; children: ReactNode; title?: string }) {
   const G = GROUPS[g];
+  const { t: tr } = useT();
   const t = TONES[G.tone];
   return (
     <div className={cn("overflow-hidden rounded-2xl border-2 bg-white", t.border)}>
       <div className={cn("flex items-center gap-3 bg-gradient-to-r px-4 py-2.5 text-white", t.grad, G.tone === "amber" && "text-amber-950")}>
         <span className="grid size-8 place-items-center rounded-full bg-white/25 text-[15px] font-extrabold">{G.icon}</span>
         <div className="min-w-0">
-          <b className="block font-display text-[16px] leading-tight">{title ?? G.title}</b>
-          <span className="block text-[12px] opacity-90">{G.sub}</span>
+          <b className="block font-display text-[16px] leading-tight">{title ?? tr(`group.${g}.t`)}</b>
+          <span className="block text-[12px] opacity-90">{tr(`group.${g}.s`)}</span>
         </div>
       </div>
       <div className="p-4">{children}</div>

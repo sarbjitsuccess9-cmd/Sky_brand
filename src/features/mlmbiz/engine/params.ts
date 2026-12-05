@@ -1,4 +1,5 @@
 // Parameter catalogue: drives the builder forms AND supplies the defaults the evaluators fall back to. Pure data.
+import { PARAM_DEFS as REG_DEFS, TYPE_LABEL as REG_LABEL } from "./plugins/registry";
 import type { Component, ComponentType, ParamValue } from "./types";
 
 export type ParamDef = {
@@ -16,6 +17,13 @@ export type ParamDef = {
   def: ParamValue;
 };
 
+/** Qualification gate: add to any earning component. Earnings can be kept and paid once the member qualifies. */
+export const GATE: ParamDef[] = [
+  { key: "requires", label: "Needs before it pays", kind: "select", group: "qual", def: "none", options: [{ value: "none", label: "Nothing" }, { value: "pair_made", label: "A pair has been made (opening pair done)" }, { value: "legs_directs", label: "Directs on each leg" }, { value: "rank", label: "A rank" }], help: "The member earns this only once the requirement is met." },
+  { key: "gateDirects", label: "Directs needed on each leg", kind: "number", group: "qual", min: 0, max: 20, def: 1, showIf: { key: "requires", in: ["legs_directs"] } },
+  { key: "gateRank", label: "Rank needed (number)", kind: "number", group: "qual", min: 1, max: 12, def: 1, showIf: { key: "requires", in: ["rank"] } },
+  { key: "gateHold", label: "Keep earnings until they qualify", kind: "bool", group: "qual", def: true, showIf: { key: "requires", in: ["pair_made", "legs_directs", "rank"] }, help: "On: what they earn before qualifying is paid the moment they qualify. Off: it is lost." },
+];
 const CAPS: ParamDef[] = [
   { key: "capDaily", label: "Daily cap per member", kind: "money", group: "caps", min: 0, step: 100, def: 0, help: "Most a member can earn from this bonus in a day. 0 = no cap." },
   { key: "capWeekly", label: "Weekly cap per member", kind: "money", group: "caps", min: 0, step: 500, def: 0, help: "0 = no cap." },
@@ -27,7 +35,9 @@ const CARRY: ParamDef[] = [
   { key: "carryMax", label: "Carry limit (PV per leg)", kind: "number", group: "caps", min: 0, step: 500, def: 5000, help: "Only used when carry is limited." },
 ];
 
-export const PARAM_DEFS: Record<ComponentType, ParamDef[]> = {
+/** Parameter catalogue by component type (built-ins are declared here; plugins add theirs when registered). */
+export const PARAM_DEFS = REG_DEFS;
+Object.assign(PARAM_DEFS, {
   binary: [
     { key: "mode", label: "Payout type", kind: "select", group: "core", def: "percent", options: [{ value: "percent", label: "% of matched volume" }, { value: "fixed", label: "Fixed ₹ per pair" }, { value: "cycle", label: "Ratio cycles (a:b IDs) — every cycle pays" }] },
     { key: "opening", label: "First pair needs", kind: "select", group: "core", def: "1:1", showIf: { key: "mode", in: ["percent", "fixed"] }, options: [{ value: "1:1", label: "1:1 (same as every pair)" }, { value: "1:2", label: "1:2 (one side double)" }, { value: "2:1", label: "2:1 (one side double)" }], help: "Opening pair rule. Either leg may be the bigger one." },
@@ -132,12 +142,14 @@ export const PARAM_DEFS: Record<ComponentType, ParamDef[]> = {
   ],
   rank_cap: [],
   spill: [
+    { key: "spillKind", label: "Spill means", kind: "select", group: "core", def: "placed_by_others", options: [{ value: "placed_by_others", label: "IDs recruited by someone else but placed under me" }, { value: "own_directs_after", label: "My own directs after the first few" }], help: "Choose which IDs count as spill." },
+    { key: "afterDirects", label: "Pays after this many direct recruits", kind: "number", group: "core", min: 0, max: 50, def: 2, showIf: { key: "spillKind", in: ["own_directs_after"] }, help: "Every further ID the member recruited directly pays. IDs recruited by someone else pay nothing." },
     { key: "mode", label: "Spill pays", kind: "select", group: "core", def: "fixed", options: [{ value: "fixed", label: "Fixed ₹ per spill ID" }, { value: "percent", label: "% of the new ID's volume" }] },
     { key: "fixed", label: "₹ per spill ID", kind: "money", group: "core", min: 0, step: 10, def: 100, showIf: { key: "mode", in: ["fixed"] }, help: "A pack can override this (or switch spill off with 0) in its own payouts." },
     { key: "pct", label: "% of the new ID's volume", kind: "percent", group: "core", min: 0, max: 30, step: 0.5, def: 4, showIf: { key: "mode", in: ["percent"] } },
-    { key: "depth", label: "Placement levels that earn", kind: "number", group: "core", min: 1, max: 99, def: 99, help: "99 = everyone above the new ID who did not recruit it. 1 = only the member it is placed directly under." },
-    { key: "startLeft", label: "Starts after this many members on the left", kind: "number", group: "qual", min: 0, max: 20, def: 1 },
-    { key: "startRight", label: "…and this many on the right", kind: "number", group: "qual", min: 0, max: 20, def: 1, help: "Every spill ID after the start rule is met pays." },
+    { key: "depth", label: "Placement levels that earn", kind: "number", group: "core", min: 1, max: 99, def: 99, showIf: { key: "spillKind", in: ["placed_by_others"] }, help: "99 = everyone above the new ID who did not recruit it. 1 = only the member it is placed directly under." },
+    { key: "startLeft", label: "Starts after this many members on the left", kind: "number", group: "qual", min: 0, max: 20, def: 1, showIf: { key: "spillKind", in: ["placed_by_others"] } },
+    { key: "startRight", label: "…and this many on the right", kind: "number", group: "qual", min: 0, max: 20, def: 1, showIf: { key: "spillKind", in: ["placed_by_others"] }, help: "Every spill ID after the start rule is met pays." },
     ACTIVE,
     ...CAPS,
   ],
@@ -167,24 +179,25 @@ export const PARAM_DEFS: Record<ComponentType, ParamDef[]> = {
     { key: "capTotal", label: "Lifetime cap per member (₹)", kind: "money", group: "caps", min: 0, step: 500, def: 0 },
     ...CAPS.slice(0, 2),
   ],
-};
+});
 
-export const TYPE_LABEL: Record<ComponentType, string> = {
+export const TYPE_LABEL = REG_LABEL;
+Object.assign(TYPE_LABEL, {
   binary: "Binary", trinary: "Trinary", unilevel: "Unilevel", repurchase: "Repurchase levels", matrix: "Forced matrix", direct: "Direct / fast-start bonus",
   matching: "Matching bonus", stairstep: "Stair-step ranks", generation: "Generation bonus", passup: "Pass-up (x-up)", monoline: "Single line", board: "Board / revolving",
   pool: "Global / leadership pool", rank_cap: "Rank-based income cap", extra: "Custom bonus", spill: "Spill income", retail: "Retail margin", slab: "Turnover slabs",
-};
+});
 
 export const defaultParams = (type: ComponentType): Record<string, ParamValue> => {
   const o: Record<string, ParamValue> = {};
-  for (const d of PARAM_DEFS[type]) o[d.key] = Array.isArray(d.def) ? [...d.def] : d.def;
+  for (const d of PARAM_DEFS[type] ?? []) o[d.key] = Array.isArray(d.def) ? [...d.def] : d.def;
   return o;
 };
 
 /** A component's params with defaults filled in and list lengths matched to their level counts. */
 export function resolved(c: Component): Record<string, ParamValue> {
   const out = { ...defaultParams(c.type), ...c.params };
-  for (const d of PARAM_DEFS[c.type]) {
+  for (const d of PARAM_DEFS[c.type] ?? []) {
     if (d.kind !== "list" || !d.lenKey) continue;
     const n = Math.max(1, Math.round(Number(out[d.lenKey]) || 1));
     const cur = Array.isArray(out[d.key]) ? (out[d.key] as number[]) : [];
@@ -193,3 +206,6 @@ export function resolved(c: Component): Record<string, ParamValue> {
   }
   return out;
 }
+
+// Every earning component can carry a gate.
+for (const t of ["direct", "spill", "unilevel", "repurchase", "matrix", "retail", "extra", "generation", "passup", "monoline", "matching", "slab", "stairstep"]) PARAM_DEFS[t] = [...(PARAM_DEFS[t] ?? []), ...GATE];

@@ -36,4 +36,60 @@ const big = E.simulate(plan, heap(3000));
 assert.equal(big.members[1].total, 80000);
 assert.ok(Math.max(...Object.values(big.members).map((x) => x.total)) <= 80000);
 console.log("OK  weekly cap: the biggest earner in a 3,000-ID team is held at ₹80,000");
-void at;
+
+// ── Reference plan "pack-1-2-then-1-1": ₹2,500 pack · first pair 1:2 (either leg double), then 1:1 · ₹500 a pair · ₹100 direct per ID ·
+//    ₹50 spill on a member's own directs after the first two · nothing pays until a pair has been made (then it is all released).
+const ref = TEMPLATES.find((t) => t.slug === "pack-1-2-then-1-1").plan;
+const x = (id, parent, side, sponsor, name) => ({ id, parentId: parent, sponsorId: sponsor, side, seq: id, pv: 2500, name, offerId: "pack-2500" });
+// A recruits B(L), C(R), D(R, under C), E(L, under B), F(R, under C); G is recruited by B (not by A).
+const nodes = [x(1, null, null, null, "A"), x(2, 1, "L", 1, "B"), x(3, 1, "R", 1, "C"), x(4, 3, "L", 1, "D"), x(5, 2, "L", 1, "E"), x(6, 3, "R", 1, "F"), x(7, 2, "R", 2, "G")];
+const ra = E.simulate(ref, nodes);
+const A = ra.members[1];
+assert.equal(A.byComp.binary, 1000, "opening pair (B | C+D) ₹500, then the 1:1 pair (E | F) ₹500");
+assert.equal(A.byComp.direct, 500, "₹100 for each of the 5 IDs A recruited (B, C released once the pair was made)");
+assert.equal(A.byComp.spill, 150, "spill ₹50 only on A's 3rd, 4th and 5th own directs (D, E, F)");
+assert.equal(A.held, 0);
+console.log("OK  reference plan: A earns 1000 (pairs) + 500 (direct) + 150 (spill) = 1650");
+const gp = ra.payouts.filter((p) => p.memberId === 1 && p.released).length;
+assert.equal(gp, 2, "B's and C's direct income were held until the opening pair, then released");
+console.log("OK  directs earned before the first pair are held and released when it is made");
+// The opening pair consumes its 3 IDs: B,C,D are not reused (pair 2 needed new IDs E and F, A's carry is 0 after F).
+assert.equal(A.cycles, 2);
+assert.equal(A.L + A.R, 2500, "G's volume (recruited by B) waits as carry — the consumed IDs were never reused");
+// Someone else's recruit pays A no spill; B (no pair yet) earns nothing and keeps ₹100 held for G.
+assert.equal(ra.members[2].total, 0);
+assert.equal(ra.members[2].held, 100);
+console.log("OK  IDs recruited by others pay no own-directs spill; B earns nothing until B makes a pair (₹100 held)");
+// Whichever leg is the double: mirror — B(L), C(L under B), D(R).
+const mir = E.simulate(ref, [x(1, null, null, null, "A"), x(2, 1, "L", 1, "B"), x(3, 2, "L", 1, "C"), x(4, 1, "R", 1, "D")]);
+assert.equal(mir.members[1].byComp.binary, 500);
+assert.equal(mir.members[1].byComp.direct, 300);
+assert.equal(mir.members[1].byComp.spill, 50);
+console.log("OK  1:2 works when the double is on the left too");
+
+// ── upline_levels: level 1 ₹100 flat, level 2 5%, levels 3+ 2% for ever (sponsor line).
+const ul = TEMPLATES.find((t) => t.slug === "upline-levels-flex").plan;
+const chain = Array.from({ length: 7 }, (_, i) => ({ id: i + 1, parentId: i ? i : null, sponsorId: i ? i : null, side: null, seq: i + 1, pv: 0, name: "L" + (i + 1) }));
+const tr = E.buildTree(ul, chain);
+const ev = E.evaluateEvent(ul, tr, {}, { id: "u", memberId: 7, pv: 2500, first: true, kind: "join" });
+assert.deepEqual(ev.map((p) => p.amount), [100, 125, 50, 50, 50, 50]);
+console.log("OK  upline_levels: ₹100 · 5% · then 2% repeating for every level above (unlimited depth)");
+
+// ── i18n: every message the engine produces has an English dictionary entry and renders without leftovers.
+const { en, renderMsg } = await import("../src/features/mlmbiz/engine/messages/en.ts");
+const D = await import("../src/features/mlmbiz/engine/describe.ts");
+const Bl = await import("../src/features/mlmbiz/engine/bill.ts");
+const missing = new Set();
+const walk = (m) => { if (!m || typeof m !== "object") return; if (m.k !== "seq" && m.k !== "list" && !(m.k in en)) missing.add(m.k); for (const v of Object.values(m.p ?? {})) walk(v); };
+const bad = [];
+for (const t of TEMPLATES) {
+  const msgs = [...D.describePlanMsgs(t.plan), ...D.exampleForPlanMsgs(t.plan), ...E.validatePlanMsgs(t.plan)];
+  const sim = E.simulate(t.plan, [1, 2, 3, 4, 5, 6, 7].map((i) => ({ id: i, parentId: i > 1 ? Math.floor(i / 2) : null, sponsorId: i > 1 ? Math.floor(i / 3) || 1 : null, side: i > 1 ? (i % 2 ? "R" : "L") : null, seq: i, pv: t.plan.offers?.[0]?.pv || 1000, repv: 500, name: "M" + i, offerId: t.plan.offers?.[0]?.id })));
+  msgs.push(...sim.payouts.map((p) => p.noteMsg), ...sim.warningMsgs);
+  for (const l of Bl.quoteBill(t.plan, 1000, ["auto_cycle"]).lines) msgs.push(l.labelMsg, l.detailMsg);
+  for (const c of t.plan.components) { const d = D.diagramFor(c, t.plan); for (const n of d?.nodes ?? []) msgs.push(n.label); for (const e of d?.edges ?? []) if (e.label) msgs.push(e.label); }
+  for (const m of msgs) { walk(m); const r = renderMsg(m); if (/[{}]/.test(r) || r === m.k) bad.push(`${t.slug}: ${m.k} → ${r}`); }
+}
+assert.equal([...missing].length, 0, "missing keys: " + [...missing].join(", "));
+assert.equal(bad.length, 0, bad.slice(0, 3).join(" | "));
+console.log(`OK  i18n: all engine messages for ${TEMPLATES.length} templates have dictionary keys (${Object.keys(en).length} keys)`);

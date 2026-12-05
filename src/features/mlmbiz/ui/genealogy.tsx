@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight, Maximize2, Minus, Plus } from "lucide-react"
 import { cn } from "@/lib/utils";
 import type { SimMember } from "../engine/evaluate";
 import type { SimNode } from "../engine/types";
+import { useT } from "../i18n";
 import { inr } from "./model";
 
 export type GNode = SimNode & { name: string; label?: string; price?: number };
@@ -19,14 +20,15 @@ const SIDE = {
 } as const;
 
 export function Legend() {
+  const { t } = useT();
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl bg-mist px-3.5 py-2 text-[12.5px] font-semibold text-muted">
-      <span className="flex items-center gap-1.5"><i className="size-3 rounded-full bg-sky-500" /> Left</span>
-      <span className="flex items-center gap-1.5"><i className="size-3 rounded-full bg-orange-500" /> Right</span>
-      <span className="flex items-center gap-1.5"><i className="size-3 rounded-full bg-emerald-500" /> Level team</span>
-      <span className="flex items-center gap-1.5"><span aria-hidden>🪙</span> What they earn</span>
-      <span className="flex items-center gap-1.5"><i className="h-2 w-5 rounded-full bg-sky-500" /> points that arrived</span>
-      <span className="flex items-center gap-1.5"><i className="h-2 w-5 rounded-full bg-amber-300" /> saved for later (carry)</span>
+      <span className="flex items-center gap-1.5"><i className="size-3 rounded-full bg-sky-500" /> {t("leg.left")}</span>
+      <span className="flex items-center gap-1.5"><i className="size-3 rounded-full bg-orange-500" /> {t("leg.right")}</span>
+      <span className="flex items-center gap-1.5"><i className="size-3 rounded-full bg-emerald-500" /> {t("leg.level")}</span>
+      <span className="flex items-center gap-1.5"><span aria-hidden>🪙</span> {t("leg.earn")}</span>
+      <span className="flex items-center gap-1.5"><i className="h-2 w-5 rounded-full bg-sky-500" /> {t("leg.arrived")}</span>
+      <span className="flex items-center gap-1.5"><i className="h-2 w-5 rounded-full bg-amber-300" /> {t("leg.carry")}</span>
     </div>
   );
 }
