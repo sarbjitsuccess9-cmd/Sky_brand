@@ -119,7 +119,7 @@ export const hi: Record<string, string> = {
   "msg.desc.unilevel": "यूनिलेवल: {n} लेवल हर ऑर्डर का {list} देते हैं।", "msg.desc.repurchase": "दोबारा ख़रीद: दोबारा ऑर्डर पर {n} लेवल ऊपर तक {list} मिलता है।", "msg.desc.compress": "निष्क्रिय सदस्यों को छोड़ दिया जाता है।",
   "msg.desc.upline_levels": "अपलाइन लेवल: {n} लेवल {line} में ऊपर की ओर {list} देते हैं।", "msg.desc.line_placement": "प्लेसमेंट लाइन (पेड़ में जगह)", "msg.desc.line_sponsor": "स्पॉन्सर लाइन (किसने किसे जोड़ा)",
   "msg.desc.upline_repeat": "आख़िरी लेवल ({last}) हमेशा दोहराया जाता है, इसलिए गहराई की कोई सीमा नहीं।", "msg.desc.upline_no_direct": "लेवल 1 (सीधी कमाई) बंद है।", "msg.desc.upline_gates": "कुछ लेवल की अपनी शर्त है।",
-  "msg.desc.direct": "सीधा बोनस: स्पॉन्सर को {when} {pct}% मिलता है{fast}{fixed}।", "msg.desc.direct_every": "हर ऑर्डर पर", "msg.desc.direct_first": "जोड़े गए सदस्य के पहले ऑर्डर पर", "msg.desc.direct_plus": " और ₹{amt}",
+  "msg.desc.direct": "सीधा बोनस: स्पॉन्सर को {when} {pct}% मिलता है{fast}{fixed}।", "msg.desc.direct_every": "हर ऑर्डर पर", "msg.desc.direct_first": "जोड़े गए सदस्य के पहले ऑर्डर पर", "msg.desc.direct_plus": ", और ₹{amt}",
   "msg.desc.retail": "रिटेल मार्जिन: विक्रेता को अपने लाए ग्राहकों और सदस्यों की उत्पाद ख़रीद पर {pct}% मिलता है{ren}।", "msg.desc.retail_ren": ", सब्सक्रिप्शन नवीनीकरण समेत",
   "msg.desc.pct_of_volume": "नई ID के वॉल्यूम का {pct}%", "msg.desc.amt_per_id": "हर स्पिल ID पर ₹{amt}", "msg.desc.depth_up": " ({n} लेवल ऊपर तक)",
   "msg.desc.spill_own": "स्पिल कमाई: सदस्य के पहले {n} सीधे जुड़ाव के बाद, उसने जिस हर ID को सीधे जोड़ा उस पर {pay} मिलता है। किसी और के जोड़े ID पर स्पिल नहीं मिलता।",
@@ -130,4 +130,6 @@ export const hi: Record<string, string> = {
   "msg.ex.chain": "₹1,000 का ऑर्डर ऊपर की लाइन में {list} देता है, कुल ₹{total} (ऑर्डर का {pct}%)।", "msg.ex.legs": "{vols} → ₹{pays} मिलते हैं, {carry}।", "msg.ex.vols2": "बायाँ {l} PV, दायाँ {r} PV",
   "msg.ex.carries": "{c} PV आगे बचते हैं", "msg.ex.carries_none": "कुछ आगे नहीं बचता", "msg.ex.spill_own": "सदस्य के पहले {n} जुड़ाव पर स्पिल नहीं मिलता; जुड़ाव #{next} से {amt} मिलता है।",
   "msg.ex.spill_placed": "किसी और का जोड़ा सदस्य आपके नीचे आए तो आपको {amt} मिलते हैं।",
+  "m.panel": "मेरा पैनल", "m.signout": "साइन आउट", "m.signin": "साइन इन", "m.footer": "Sky Brand द्वारा संचालित। कमाई असली उत्पाद बिक्री पर निर्भर है और कभी पक्की नहीं होती।", "m.tab.overview": "सार", "m.tab.team": "मेरी टीम", "m.tab.shop": "दोबारा ख़रीद", "m.tab.orders": "ऑर्डर", "m.tab.wallet": "वॉलेट",
+  "page.title": "अपना प्लान बनाइए", "page.desc": "हर चरण में एक फ़ैसला। हर उदाहरण आपके अपने आँकड़ों से बनता है, और आपका प्लान आसान शब्दों में समझाया जाता है।",
 };

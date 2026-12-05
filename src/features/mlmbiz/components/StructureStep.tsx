@@ -13,7 +13,7 @@ import { BLOCKS, GOOD_FOR, blockFit, rankTemplates, type ModelKind } from "../ui
 
 const FAMILIES = [["all", "All"], ["binary", "Left & right"], ["unilevel", "Levels"], ["matrix", "Matrix"], ["rank", "Ranks"], ["hybrid", "Mixed"], ["other", "Other"]] as const;
 
-export function StructureStep({ plan, setPlan, model, templates, slug, onPreview }: { plan: Plan; setPlan: (f: (p: Plan) => Plan) => void; model: ModelKind | null; templates: Template[]; slug: string | null; onPreview: (t: Template) => void }) {
+export function StructureStep({ pv, plan, setPlan, model, templates, slug, onPreview }: { pv?: number; plan: Plan; setPlan: (f: (p: Plan) => Plan) => void; model: ModelKind | null; templates: Template[]; slug: string | null; onPreview: (t: Template) => void }) {
   const { t: tr, msg } = useT();
   const [fam, setFam] = useState<(typeof FAMILIES)[number][0]>("all");
   const [all, setAll] = useState(false);
@@ -22,7 +22,7 @@ export function StructureStep({ plan, setPlan, model, templates, slug, onPreview
     setPlan((p) => {
       if (p.components.some((c) => c.type === t)) return { ...p, components: p.components.filter((c) => c.type !== t) };
       const drop = t === "binary" ? "trinary" : t === "trinary" ? "binary" : "";
-      return { ...p, components: [...p.components.filter((c) => c.type !== drop), comp(t)] };
+      return { ...p, components: [...p.components.filter((c) => c.type !== drop), comp(t, t === "binary" && pv ? { pairUnit: pv } : {})] };
     });
   const blocks = useMemo(() => [...BLOCKS].sort((a, b) => blockFit(b.type, model) - blockFit(a.type, model)), [model]);
   const ranked = useMemo(() => rankTemplates(templates, model).filter((t) => fam === "all" || t.family === fam), [templates, model, fam]);

@@ -76,7 +76,7 @@ function Rule({ c, plan, open, toggle, onChange, onRemove, onMove, first, last, 
       <div className={cn("overflow-hidden rounded-2xl border-2 bg-white shadow-card transition", open ? tn.border : "border-line")}>
         <div className="flex items-stretch">
           <button type="button" aria-label="Drag to reorder" {...sort.listeners} {...sort.attributes} className={cn("grid w-9 shrink-0 cursor-grab touch-none place-items-center active:cursor-grabbing", tn.solid)}><GripVertical className="size-4" /></button>
-          <button type="button" onClick={toggle} aria-expanded={open} className="min-w-0 flex-1 p-3 text-left">
+          <div role="button" tabIndex={0} onClick={toggle} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), toggle())} aria-expanded={open} className="min-w-0 flex-1 cursor-pointer p-3 text-left">
             <span className="flex flex-wrap items-center gap-1.5">
               <span className={cn("rounded-full px-2.5 py-0.5 text-[11.5px] font-extrabold", tn.chip)}>#{canvasIdx + 1} {label}</span>
               {badge && <span className="rounded-full bg-emerald-500 px-2.5 py-0.5 text-[12px] font-extrabold text-white">{badge}</span>}
@@ -85,7 +85,7 @@ function Rule({ c, plan, open, toggle, onChange, onRemove, onMove, first, last, 
               <span className="ml-auto text-muted">{open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</span>
             </span>
             <span className="mt-1.5 block text-[13px] leading-snug text-muted"><Glossified text={sentence} /></span>
-          </button>
+          </div>
           <div className="flex shrink-0 flex-col justify-center gap-0.5 pr-1.5">
             <button type="button" aria-label={t("rc.up")} disabled={first} onClick={() => onMove(-1)} className="grid size-8 place-items-center rounded-full text-muted hover:bg-mist disabled:opacity-30"><ArrowUp className="size-4" /></button>
             <button type="button" aria-label={t("rc.down")} disabled={last} onClick={() => onMove(1)} className="grid size-8 place-items-center rounded-full text-muted hover:bg-mist disabled:opacity-30"><ArrowDown className="size-4" /></button>

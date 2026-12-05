@@ -103,7 +103,7 @@ export const en: Dict = {
   "desc.monoline": "Single line: everyone is ordered by joining date and each order pays {pct}% to the {n} members before them.",
   "desc.board": "Board: every {size} joiners fill a board and its owner earns ₹{amt}{extra}.", "desc.board_pct": " + {pct}% of the volume",
   "desc.direct": "Direct bonus: the sponsor earns {pct}% {when}{fast}{fixed}.", "desc.direct_every": "of every order", "desc.direct_first": "on a recruit's first order",
-  "desc.direct_fast": " ({pct}% in the first {days} days)", "desc.direct_plus": " plus ₹{amt}",
+  "desc.direct_fast": "; {pct}% in the first {days} days", "desc.direct_plus": ", plus ₹{amt}",
   "desc.retail": "Retail margin: the seller earns {pct}% on product purchases by the customers and members they brought{ren}.", "desc.retail_ren": ", including subscription renewals",
   "desc.extra": "{name}: {val} to the {to} when {when}.", "desc.to_buyer": "member who ordered", "desc.to_parent": "placement parent", "desc.to_sponsor": "sponsor",
   "desc.when_first_order": "a new member orders for the first time", "desc.when_repurchase": "a repeat order comes in", "desc.when_milestone": "a member's volume reaches {pv} PV", "desc.when_any_order": "any order comes in",

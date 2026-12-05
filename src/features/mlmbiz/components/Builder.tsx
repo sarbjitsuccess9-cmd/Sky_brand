@@ -9,7 +9,7 @@ import { LiquidSlider, LiquidToggle } from "@/components/ui/LiquidGlass";
 import { cn } from "@/lib/utils";
 import { quoteBill } from "../engine/bill";
 import { describeComponentMsg, exampleForMsg } from "../engine/describe";
-import { validatePlan } from "../engine/evaluate";
+import { validatePlan, validatePlanMsgs } from "../engine/evaluate";
 import { PARAM_DEFS, TYPE_LABEL } from "../engine/params";
 import { clonePlan, comp, DEFAULT_RULES, type Template } from "../engine/templates";
 import type { ComponentType, Plan } from "../engine/types";
@@ -129,7 +129,7 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
   const rankUse = { pct: plan.components.some((c) => c.type === "stairstep"), pool: plan.components.some((c) => c.type === "pool"), cap: plan.components.some((c) => c.type === "rank_cap") };
 
   const updComp = (id: string, params: Record<string, number | boolean | string | number[]>) => { base.current = null; setPreset(null); setPlan((p) => ({ ...p, components: p.components.map((c) => (c.id === id ? { ...c, params } : c)) })); };
-  const addComp = (t: ComponentType) => setPlan((p) => ({ ...p, components: [...p.components, comp(t)] }), true);
+  const addComp = (ty: ComponentType) => setPlan((p) => ({ ...p, components: [...p.components, comp(ty, ty === "binary" && offer.pv > 0 ? { pairUnit: offer.pv } : {})] }), true);
   const reorderComp = (from: number, to: number) => setPlan((p) => { const c = [...p.components]; const [m] = c.splice(from, 1); c.splice(to, 0, m!); return { ...p, components: c }; });
   /** The reference plan: pack, 1:2 opening pair then 1:1 pairs, direct income, spill for own directs once a pair exists. */
   const fillExample = () => {
@@ -253,7 +253,7 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
 
           {step === 1 && <ModelStep intake={intake} setIntake={setIntake} name={name} setName={setName} goal={goal} setGoal={setGoal} products={products} picked={picked} setPicked={setPicked} activePV={plan.rules.activePV} setActivePV={setActivePV} />}
 
-          {step === 2 && <StructureStep plan={plan} setPlan={(f) => setPlan(f, true)} model={intake.model} templates={templates} slug={slug} onPreview={setDemo} />}
+          {step === 2 && <StructureStep pv={offer.pv} plan={plan} setPlan={(f) => setPlan(f, true)} model={intake.model} templates={templates} slug={slug} onPreview={setDemo} />}
 
           {step === 3 && (
             <div className="space-y-5">
@@ -293,7 +293,7 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
   
                 </>
               )}
-              {errors.map((e) => <p key={e} className="flex gap-2 text-[13.5px] font-semibold text-sale"><TriangleAlert className="mt-0.5 size-4 shrink-0" /> {e}</p>)}
+              {validatePlanMsgs(plan).map((e, i) => <p key={i} className="flex gap-2 text-[13.5px] font-semibold text-sale"><TriangleAlert className="mt-0.5 size-4 shrink-0" /> {msg(e)}</p>)}
               <OfferPayouts plan={plan} intake={intake} setIntake={setIntake} />
               <StoryCard plan={plan} offer={offer} />
               <Examples plan={plan} intake={intake} />

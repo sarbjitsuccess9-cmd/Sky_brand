@@ -10,6 +10,7 @@ import { Builder } from "@/features/mlmbiz/components/Builder";
 import { StartButton } from "@/features/mlmbiz/components/StartButton";
 import { PreviewTemplates } from "@/features/mlmbiz/components/PreviewTemplates";
 import { COOKIE, isLang } from "@/features/mlmbiz/i18n/lang";
+import { translate } from "@/features/mlmbiz/i18n/core";
 import { getProgram, latestBill, listOwnProducts, listTemplates, planOf } from "@/features/mlmbiz/queries";
 
 export const metadata = { title: "MLM business" };
@@ -63,7 +64,7 @@ export default async function MlmBusinessPage({ searchParams }: { searchParams: 
   const [products, bill] = await Promise.all([listOwnProducts(me.id, program.id), latestBill(program.id)]);
   return (
     <>
-      <PageHeader eyebrow="Grow · MLM business" title="Design your plan" description="One decision per step. Every example uses your own numbers, and your plan is explained in plain words as you go." />
+      <PageHeader eyebrow="Grow · MLM business" title={translate(lang, "page.title")} description={translate(lang, "page.desc")} />
       <Builder
         lang={lang}
         program={{ id: program.id, name: program.name, tagline: program.tagline ?? "", goal: program.goal as "recruit" | "retail" | "both", status: program.status, step: program.builder_step, templateSlug: program.template_slug, capacity: program.member_capacity, features: (program.features ?? "").split(",").filter(Boolean), complianceAck: program.compliance_ack === 1, plan: planOf(program), staffNote: program.staff_note }}

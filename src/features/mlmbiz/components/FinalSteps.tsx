@@ -98,7 +98,7 @@ export function SummaryStep(p: {
         <ul className="mt-3 divide-y divide-line text-[14px]">
           {quote.lines.map((l, i) => (
             <li key={i} className="flex items-start justify-between gap-3 py-3">
-              <span className="flex min-w-0 gap-3"><span className={cn("mt-1 size-3 shrink-0 rounded-full", l.amount < 0 ? "bg-emerald-500" : i === 0 ? "bg-brand" : "bg-glow")} /><span><b className="font-bold">{l.label}</b><span className="block text-[12.5px] text-muted">{l.detail}</span></span></span>
+              <span className="flex min-w-0 gap-3"><span className={cn("mt-1 size-3 shrink-0 rounded-full", l.amount < 0 ? "bg-emerald-500" : i === 0 ? "bg-brand" : "bg-glow")} /><span><b className="font-bold">{msg(l.labelMsg)}</b><span className="block text-[12.5px] text-muted">{msg(l.detailMsg)}</span></span></span>
               <span className={cn("shrink-0 font-display text-[16px] font-extrabold", l.amount < 0 && "text-emerald-600")}>{l.amount < 0 ? "−" : ""}{formatINR(Math.abs(l.amount))}</span>
             </li>
           ))}

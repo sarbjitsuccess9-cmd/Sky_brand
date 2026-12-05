@@ -5,37 +5,14 @@
 // Non-English dictionaries other than Hindi are best-effort: native review is recommended before launch.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Languages } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { renderMsg } from "../engine/messages/en";
-import type { Msg } from "../engine/types";
-import { bn } from "./bn";
-import { en } from "./en";
-import { gu } from "./gu";
-import { hi } from "./hi";
-import { kn } from "./kn";
-import { ml } from "./ml";
-import { mr } from "./mr";
-import { pa } from "./pa";
-import { ta } from "./ta";
-import { te } from "./te";
-
+import { DICTS, renderMsgT, translate } from "./core";
 import { COOKIE, LANGS, isLang, type Dict, type Lang } from "./lang";
-export { COOKIE, LANGS, isLang };
-export type { Dict, Lang };
-export const DICTS: Record<Lang, Dict> = { en, hi, mr, gu, pa, bn, ta, te, kn, ml };
-
-/** Structured engine message: a key plus parameters, rendered through the "msg.*" keys of the chosen dictionary (English from the engine). */
-export type { Msg };
+import type { Msg } from "../engine/types";
+export { COOKIE, LANGS, isLang, DICTS, translate, renderMsgT };
+export type { Dict, Lang, Msg };
 export type MsgLike = string | Msg;
-const engineDicts: Partial<Record<Lang, Dict>> = {};
-const engineDict = (lang: Lang): Dict => (engineDicts[lang] ??= Object.fromEntries(Object.entries(DICTS[lang]).filter(([k]) => k.startsWith("msg.")).map(([k, v]) => [k.slice(4), v])));
-export const renderMsgT = (lang: Lang, m: MsgLike): string => (typeof m === "string" ? m : renderMsg(m, engineDict(lang)));
-
-const fill = (s: string, p?: Record<string, string | number>) => (p ? s.replace(/\{(\w+)\}/g, (_, k) => (k in p ? String(p[k]) : `{${k}}`)) : s);
-export function translate(lang: Lang, key: string, p?: Record<string, string | number>): string {
-  return fill(DICTS[lang]?.[key] ?? en[key] ?? key, p);
-}
-
 type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (k: string, p?: Record<string, string | number>) => string; msg: (m: MsgLike) => string };
 const C = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (k, p) => translate("en", k, p), msg: (m) => renderMsgT("en", m) });
 export const useT = () => useContext(C);
@@ -77,13 +54,14 @@ export function I18nProvider({ initial = "en", children, className }: { initial?
   );
 }
 
-export function LanguagePicker({ className }: { className?: string }) {
+export function LanguagePicker({ className, refresh }: { className?: string; refresh?: boolean }) {
   const { lang, setLang, t } = useT();
+  const router = useRouter();
   return (
     <label className={cn("flex min-h-11 items-center gap-2 rounded-full border border-line bg-white py-1 pl-3 pr-2 text-[13px] font-semibold", className)}>
       <Languages className="size-4 text-brand" aria-hidden />
       <span className="sr-only">{t("lang.label")}</span>
-      <select value={lang} onChange={(e) => isLang(e.target.value) && setLang(e.target.value)} className="h-9 rounded-full bg-transparent pr-1 font-semibold outline-none" aria-label={t("lang.label")}>
+      <select value={lang} onChange={(e) => { if (isLang(e.target.value)) { setLang(e.target.value); if (refresh) setTimeout(() => router.refresh(), 50); } }} className="h-9 rounded-full bg-transparent pr-1 font-semibold outline-none" aria-label={t("lang.label")}>
         {LANGS.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}
       </select>
     </label>

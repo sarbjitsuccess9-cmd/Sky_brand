@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Bits";
 import { CopyLink } from "@/features/mlmbiz/components/BrandActions";
 import { OrderForm, WithdrawForms } from "@/features/mlmbiz/components/MemberForms";
+import { serverT } from "@/features/mlmbiz/i18n/server";
 import { TeamTree } from "@/features/mlmbiz/components/TeamTree";
 import { describePlan } from "@/features/mlmbiz/engine/describe";
 import { matrixWidth, structureOf } from "@/features/mlmbiz/engine/evaluate";
@@ -18,6 +19,7 @@ const TABS = [["overview", "Overview"], ["team", "My team"], ["shop", "Repurchas
 export default async function MemberPanel({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { slug } = await params;
   const { tab: t0 } = await searchParams;
+  const { t: tt } = await serverT();
   const program = (await getProgramBySlug(slug))!;
   const me = await requireMember(slug, program.id);
   const plan = planOf(program)!;
@@ -41,7 +43,7 @@ export default async function MemberPanel({ params, searchParams }: { params: Pr
         <div className="flex flex-wrap items-center gap-2"><Badge tone={me.status === "active" ? "ok" : "warn"}>{me.status === "waiting" ? "Waiting to be placed" : "In the team"}</Badge><CopyLink text={link} label={`Share my link · ${me.code}`} /></div>
       </div>
       <nav className="no-scrollbar flex gap-1.5 overflow-x-auto">
-        {TABS.map(([k, l]) => <Link key={k} href={`/m/${slug}/panel?tab=${k}`} className={cn("flex h-11 shrink-0 items-center rounded-full border px-4 text-[14px] font-semibold", tab === k ? "border-ink bg-ink text-white" : "border-line bg-white")}>{l}</Link>)}
+        {TABS.map(([k]) => <Link key={k} href={`/m/${slug}/panel?tab=${k}`} className={cn("flex h-11 shrink-0 items-center rounded-full border px-4 text-[14px] font-semibold", tab === k ? "border-ink bg-ink text-white" : "border-line bg-white")}>{tt(`m.tab.${k}`)}</Link>)}
       </nav>
 
       {tab === "overview" && (

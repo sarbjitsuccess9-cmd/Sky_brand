@@ -104,4 +104,6 @@ export const en: Record<string, string> = {
   "d.earns": "{name} earns {amt}. {note}", "d.youEarn": "You earn {amt}. {note}", "d.more": "...and {n} more payouts.", "d.noPay": "Nobody earns from this one yet. The volume is waiting to be matched or the conditions are not met yet.",
   "d.start": "{name} starts the team with {pkg} ({amt}).", "d.join": "{name} joins with {pkg} for {amt}{where}.", "d.whereL": ", placed on the left", "d.whereR": ", placed on the right", "d.whereM": ", placed in the middle", "d.repeat": "{name} orders again ({pts} points of repeat purchases).",
   "d.nobody": "Nobody has joined yet.",
+  "m.panel": "My panel", "m.signout": "Sign out", "m.signin": "Sign in", "m.footer": "Powered by Sky Brand. Earnings depend on genuine product sales and are never guaranteed.", "m.tab.overview": "Overview", "m.tab.team": "My team", "m.tab.shop": "Repurchase", "m.tab.orders": "Orders", "m.tab.wallet": "Wallet",
+  "page.title": "Design your plan", "page.desc": "One decision per step. Every example uses your own numbers, and your plan is explained in plain words as you go.",
 };
