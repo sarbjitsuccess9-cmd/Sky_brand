@@ -78,6 +78,15 @@ export function TestBench({ plan, fallback }: { plan: Plan; fallback: DemoOffer[
         cur = next.id;
       }
     }
+    if (from == null && want && fixed) {
+      // no member chosen but a side is: go down that side until a spot is free (the second "left" joins under the first)
+      let cur = 1;
+      for (let guard = 0; guard < 5000; guard++) {
+        const same = kids(cur).filter((k) => k.side === want).sort((x, y) => x.seq - y.seq);
+        if (same.length < capOf(want)) return { parentId: cur, side: want };
+        cur = same[0]!.id;
+      }
+    }
     if (from != null && want && fixed) return kids(from).filter((k) => k.side === want).length >= capOf(want) ? "That leg is full. Pick another side or leave it on Auto." : { parentId: from, side: want };
     if (from != null && !fixed && kids(from).length >= limit) return "That member's row is full. Pick another member.";
     if (from != null && !fixed && parent !== "auto") return { parentId: from, side: null };

@@ -15,9 +15,10 @@ import { clonePlan, comp, DEFAULT_RULES, type Template } from "../engine/templat
 import type { ComponentType, Plan } from "../engine/types";
 import { ackComplianceAction, createBillAction, offlinePaymentNoticeAction, saveDraftAction, saveProductsAction } from "../actions";
 import { I18nProvider, LanguagePicker, useT, type Lang } from "../i18n";
-import { ExplainProvider, ExplainToggle, GlossaryBar, GroupCard, Hint, KitStyles, StepChips, SustainMeter, tone } from "../ui/kit";
+import { BigSheet, ExplainProvider, ExplainToggle, GlossaryBar, GroupCard, Hint, KitStyles, StepChips, SustainMeter, tone } from "../ui/kit";
 import { MODELS, PRESETS, newOffer, applyPreset, defaultIntake, healthOf, inr, intakeFromPlan, pvRatioOf, storyOffer, syncPlan, type BizIntake, type PresetKey } from "../ui/model";
 import { Examples } from "./Examples";
+import { PlanFileStudio } from "./PlanFileStudio";
 import { ComplianceStep, SummaryStep } from "./FinalSteps";
 import { OfferPayouts } from "./OfferPayouts";
 import { ModelStep, capacityFor } from "./ModelStep";
@@ -121,6 +122,7 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
   const offer = useMemo(() => storyOffer(intake), [intake]);
   const [demo, setDemo] = useState<Template | null>(null);
   const [view, setView] = useState<"tree" | "cards">("tree");
+  const [studio, setStudio] = useState(false);
   const demoFallback = useMemo(() => intake.offers.map((o) => ({ id: o.id, name: o.name, price: o.price, pv: o.pv, kind: o.kind === "pack" ? "joining_pack" : o.kind === "free" ? "free_join" : o.kind })), [intake.offers]);
   const quote = useMemo(() => quoteBill(plan, capacity, features), [plan, capacity, features]);
   const errors = useMemo(() => validatePlan(plan), [plan]);
@@ -144,6 +146,18 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
   };
   const removeComp = (id: string) => setPlan((p) => ({ ...p, components: p.components.filter((x) => x.id !== id) }), true);
 
+  /** A plan loaded from a plan file replaces the draft: plan, products and payout settings all come from the file. */
+  const usePlanFile = (p: Plan) => {
+    setPlanRaw(p);
+    base.current = null;
+    setPreset(null);
+    setSlug(null);
+    const i = intakeFromPlan(p, intake.expected);
+    if (i) setIntakeRaw({ ...i, expected: intake.expected });
+    setStudio(false);
+    touch();
+    setStep(3);
+  };
   const pickTemplate = (t: Template) => {
     const p = clonePlan(t.plan);
     if (intake.offers.length) {
@@ -229,6 +243,9 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
 
   return (
     <div className="pb-44 lg:pb-32">
+      <BigSheet open={studio} onClose={() => setStudio(false)} title={t("sk.title")} sub={t("sk.openSub")}>
+        {studio && <PlanFileStudio currentPlan={plan} onUse={usePlanFile} />}
+      </BigSheet>
       <TemplateDemo template={demo} fallback={demoFallback} onClose={() => setDemo(null)} onUse={pickTemplate} />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <ExplainToggle /><LanguagePicker />
@@ -248,6 +265,12 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
           <h2 className={sectionTitle}>{t(`step.${step}.t`)}</h2>
           <p className="mb-5 mt-1 text-[14.5px] text-muted">{t(`step.${step}.s`)}</p>
 
+          {(step === 1 || step === 2) && !lock && (
+            <button type="button" onClick={() => setStudio(true)} className="mb-5 flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-brand/50 bg-brand/5 p-3 text-left hover:bg-brand/10">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white">⇪</span>
+              <span><b className="block text-[14.5px]">{t("sk.open")}</b><span className="text-[12.5px] text-muted">{t("sk.openSub")}</span></span>
+            </button>
+          )}
           {program.status === "pending_review" && <div className="mb-4 rounded-2xl border border-brand/30 bg-brand/5 p-4 text-[14px]">Your payment is noted. Our team confirms it and switches your programme on, usually within a few hours.</div>}
           {program.staffNote && <div className="mb-4 rounded-2xl border border-gold/40 bg-gold/10 p-4 text-[14px]">Note from our team: {program.staffNote}</div>}
 

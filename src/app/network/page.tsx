@@ -10,6 +10,7 @@ import { stateName } from "@/features/mlm/states";
 import { CopyLink } from "@/features/partners/components/CopyLink";
 import { Glass, GlassStat } from "@/features/mlm/components/ui";
 import { StatesMap } from "@/features/mlm/components/StatesMap";
+import { MemberMediaHero } from "@/features/mlm/media/components/MemberMediaHero";
 
 export default async function NetworkHome() {
   const s = await requireRole("network", "/network");
@@ -50,6 +51,8 @@ export default async function NetworkHome() {
           </div>
         </div>
       </section>
+
+      <MemberMediaHero memberId={s.uid} />
 
       {waiting.length > 0 && (
         <Link href="/network/tree" className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300/40 bg-amber-300/10 p-4 text-[14px] font-semibold transition hover:bg-amber-300/15">

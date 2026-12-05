@@ -125,4 +125,6 @@ export const en: Record<string, string> = {
   "sk.who.sponsor": "The sponsor", "sk.who.self": "The member themselves", "sk.who.buyer": "The buyer", "sk.who.placement_parent": "The placement parent", "sk.who.line": "Up a line of members", "sk.who.leg": "A leg", "sk.who.rank": "Members of rank", "sk.line.sponsor": "Sponsor line", "sk.line.placement": "Placement line", "sk.mid": "Middle",
   "sk.am.fixed": "A fixed ₹", "sk.am.pct": "A percentage", "sk.am.table": "Different ₹ per product", "sk.am.levels": "Different amount per level", "sk.am.of": "Of", "sk.money.products": "Money per product", "sk.money.rules": "Who gets what, when and how much", "sk.noRules": "No payout rules yet.", "sk.builtin": "Built-in bonus: {use}", "sk.mid2": "",
   "sk.open": "Upload your own structure (advanced)", "sk.openSub": "Describe any plan in a file: legs, levels, money per product. See it, edit it, test it.", "sk.back": "Back to the builder",
+  "sk.noDraft": "Start your programme in the builder first (Summit plan), then you can load a plan file as its draft. You can still explore and edit files here.",
+  "sk.benchBelow": "The test bench for this plan is full width, below.",
 };

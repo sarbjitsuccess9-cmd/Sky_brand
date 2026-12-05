@@ -245,10 +245,11 @@ export function PlanFileStudio({ onUse, currentPlan, useLabel }: { onUse?: (plan
           {tab === "example" && plan && (
             <div className="space-y-3"><StoryCard plan={plan} offer={offer} /><Examples plan={plan} intake={intake} /></div>
           )}
-          {tab === "bench" && plan && <TestBench key={benchKey} plan={plan} fallback={[]} />}
+          {tab === "bench" && plan && <p className="rounded-2xl bg-mist p-3 text-[13px] font-semibold text-muted">↓ {t("sk.benchBelow")}</p>}
           {onUse && <Button size="lg" disabled={!plan} onClick={() => plan && onUse(plan)}>{useLabel ?? t("sk.use")}</Button>}
         </div>
       </div>
+      {tab === "bench" && plan && <TestBench key={benchKey} plan={plan} fallback={[]} />}
     </div>
   );
 }
