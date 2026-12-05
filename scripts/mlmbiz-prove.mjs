@@ -93,3 +93,17 @@ for (const t of TEMPLATES) {
 assert.equal([...missing].length, 0, "missing keys: " + [...missing].join(", "));
 assert.equal(bad.length, 0, bad.slice(0, 3).join(" | "));
 console.log(`OK  i18n: all engine messages for ${TEMPLATES.length} templates have dictionary keys (${Object.keys(en).length} keys)`);
+
+// ── "The first pair pays nothing": opening pair 1:2 only qualifies; ₹500 starts from the second pair (and the opening IDs are never paid again).
+{
+  const ref = TEMPLATES.find((t) => t.slug === "pack-1-2-then-1-1").plan;
+  const mk = (pays) => ({ ...ref, components: ref.components.map((c) => (c.type === "binary" ? { ...c, params: { ...c.params, openingPays: pays } } : c)) });
+  // Asha: Bhavna L; Chirag + Dev R  → opening pair (1:2). Then Esha L + Farid R → a 1:1 pair.
+  const tree = [n(1, null, null, null, "Asha"), n(2, 1, "L", 1, "Bhavna"), n(3, 1, "R", 1, "Chirag"), n(4, 3, "R", 1, "Dev"), n(5, 2, "L", 1, "Esha"), n(6, 4, "R", 1, "Farid")];
+  const same = E.simulate(mk("same"), tree).members[1].byComp.binary ?? 0;
+  const none = E.simulate(mk("none"), tree).members[1].byComp.binary ?? 0;
+  const custom = E.simulate(mk("custom"), tree.map((x) => x)).members[1].byComp.binary ?? 0;
+  assert.equal(same - none, 500, "'nothing' removes exactly the first pair's ₹500");
+  assert.ok(none >= 0 && custom >= none, "custom amount sits on top of the later pairs");
+  console.log(`OK  first pair pays nothing: all pairs ₹${same} vs first pair free ₹${none} (difference ₹${same - none})`);
+}

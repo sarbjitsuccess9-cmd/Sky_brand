@@ -158,7 +158,7 @@ export function workedExamplesMsg(plan: Plan, intake: Intake): WorkedExampleMsg[
       title: cyc ? M("wex.cycles.title", { ids: a + b }) : opening ? M("wex.opening.title", { ratio: String(p.opening) }) : M("wex.pairs.title"),
       story: [
         M("wex.legs.1", { nL, nR, pv: join.pv }),
-        cyc ? M("wex.cycles.2", { ids: a + b, a, b, vol: (a + b) * join.pv }) : opening ? M("wex.opening.2", { ratio: String(p.opening), amt: binPaid }) : M("wex.pairs.2"),
+        cyc ? M("wex.cycles.2", { ids: a + b, a, b, vol: (a + b) * join.pv }) : opening ? M(p.openingPays === "none" ? "wex.opening.2n" : "wex.opening.2", { ratio: String(p.opening), amt: binPaid }) : M("wex.pairs.2"),
         M("wex.legs.3", { n: st?.cycles ?? 0, amt: binPaid }),
         M("wex.legs.4", { l: st?.L ?? 0, r: st?.R ?? 0, flush: p.carry === "none" ? M("wex.flush_suffix") : "" }),
         others.length ? M("wex.legs.5", { amt: sum(asha) - binPaid, n: nL + nR }) : null,

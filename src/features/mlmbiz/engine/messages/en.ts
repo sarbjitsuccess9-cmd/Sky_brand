@@ -87,6 +87,7 @@ export const en: Dict = {
   "desc.pay_pair_fixed": "₹{amt} for every {unit} PV pair", "desc.pay_pair_pct": "{pct}% of the matched volume",
   "desc.binary_cycle": "Binary cycles: every {ids} IDs of {unit} PV ({a}:{b}{either} on the two legs, either leg may be the bigger) make one cycle and pay {pay}. Every later cycle pays again; leftovers {carry}.",
   "desc.binary_pairs": "Binary: members with a left and a right team earn {pay}.",
+  "desc.binary_opening_none": "The first pair pays nothing — it only qualifies the member; bonus starts from the second pair.", "desc.binary_opening_custom": "The first pair pays ₹{amt}.", "wex.opening.2n": "The first pair needs {ratio} — whichever leg is the double. It pays nothing, it only qualifies you, and those IDs are used up for good; bonus starts from the second pair (every later pair is 1:1).",
   "desc.binary_opening": "The first pair needs {ratio} — whichever leg has the double — and every later pair is 1:1.",
   "desc.binary_req": "Needs {l} direct on the left and {r} on the right.",
   "desc.trinary": "Trinary: with three legs, members earn {pct}% on the volume matched across all three.",

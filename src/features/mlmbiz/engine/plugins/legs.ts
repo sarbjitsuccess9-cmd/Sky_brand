@@ -74,7 +74,8 @@ function binaryMatch(c: Ctx, comp: Component, p: P, a: TNode) {
     const [x = 1, y = 1] = String(p.opening ?? "1:1").split(":").map(Number);
     const lo = Math.min(x, y) * unit;
     const hi = Math.max(x, y) * unit;
-    if (lo === hi) s.opened = true;
+    const special = p.openingPays === "none" || p.openingPays === "custom"; // the first pair is paid differently (or not at all)
+    if (lo === hi && !special) s.opened = true;
     else {
       // The opening pair: one leg gives `lo`, the OTHER gives `hi` — whichever leg is the bigger one. Those IDs are used up for good.
       if (Math.min(s.L, s.R) < lo || Math.max(s.L, s.R) < hi) return;
@@ -85,7 +86,8 @@ function binaryMatch(c: Ctx, comp: Component, p: P, a: TNode) {
       s.opened = true;
       s.matched += lo;
       s.cycles += 1;
-      credit(c, comp, a.id, fixedMode ? fixed : (lo * pct) / 100, { volume: lo, msg: M("note.opening", { a: x, b: y, lo, hi }), sub: "open" });
+      const openAmt = p.openingPays === "none" ? 0 : p.openingPays === "custom" ? num(p.openingFixed) : fixedMode ? fixed : (lo * pct) / 100;
+      if (openAmt > 0) credit(c, comp, a.id, openAmt, { volume: lo, msg: M("note.opening", { a: x, b: y, lo, hi }), sub: "open" });
     }
   }
   let matched = Math.min(s.L, s.R);
@@ -146,6 +148,7 @@ register({
     return sentence(seq(
       M("desc.binary_pairs", { pay }),
       p.opening !== "1:1" ? M("desc.binary_opening", { ratio: String(p.opening) }) : null,
+      p.openingPays === "none" ? M("desc.binary_opening_none") : p.openingPays === "custom" ? M("desc.binary_opening_custom", { amt: num(p.openingFixed) }) : null,
       num(p.reqLeft) || num(p.reqRight) ? M("desc.binary_req", { l: num(p.reqLeft), r: num(p.reqRight) }) : null,
       carry,
     ), p);
