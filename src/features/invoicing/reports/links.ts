@@ -11,9 +11,9 @@ export const billLinks = (role: OwnerRole | "admin") => {
     create: `${base}/new`,
     view: (id: number) => `${base}/${id}`,
     edit: (id: number) => `${base}/${id}/edit`,
-    print: (id: number) => `${base}/${id}?print=1`,
+    print: (id: number) => `${base}/${id}`,
     duplicate: (id: number) => `${base}/new?duplicate=${id}`,
     creditNote: (id: number) => `${base}/new?creditNote=${id}`,
-    share: (token: string) => `/inv/${token}`,
+    share: (token: string) => `/i/${token}`,
   };
 };

@@ -84,7 +84,7 @@ export function calcTotals(lines: LineInput[], o: CalcOptions): Totals {
 export function paymentStatusFor(paid: number, grand: number): PaymentStatus {
   if (grand > 0 && paid >= grand - 0.005) return "paid";
   if (paid > 0.004) return "partial";
-  return grand <= 0 ? "paid" : "pending";
+  return "pending";
 }
 
 // ---------- amount in words (Indian system) ----------
