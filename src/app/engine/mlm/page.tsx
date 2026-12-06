@@ -11,6 +11,8 @@ import { StartButton } from "@/features/mlmbiz/components/StartButton";
 import { PreviewTemplates } from "@/features/mlmbiz/components/PreviewTemplates";
 import { COOKIE, isLang } from "@/features/mlmbiz/i18n/lang";
 import { translate } from "@/features/mlmbiz/i18n/core";
+import { wantsNetworking } from "@/features/engine/network/access";
+import { enableNetworkingAction } from "@/features/engine/network/actions";
 import { getProgram, latestBill, listOwnProducts, listTemplates, planOf } from "@/features/mlmbiz/queries";
 
 export const metadata = { title: "MLM business" };
@@ -18,6 +20,19 @@ export const metadata = { title: "MLM business" };
 export default async function MlmBusinessPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { me } = await getEngine();
   const { tab = "overview" } = await searchParams;
+  if (!(await wantsNetworking(me.id))) {
+    return (
+      <>
+        <PageHeader eyebrow="Grow · Networking" title="Is networking part of your business?" description="The MLM business builder is for businesses that grow through a referral team. Turn it on and it appears in your menu." />
+        <form action={enableNetworkingAction} className="max-w-xl rounded-3xl border border-brand/30 bg-gradient-to-b from-brand-50 to-white p-6">
+          <Network className="size-7 text-brand" />
+          <p className="mt-3 font-display text-xl font-bold">Turn on networking for my business</p>
+          <p className="mt-1 text-[14px] text-muted">You can design a commission plan, test it with sample members and run your own team. Needs the Summit plan or higher to go live.</p>
+          <button type="submit" className="mt-4 inline-flex h-11 items-center rounded-full bg-brand px-6 text-[14px] font-semibold text-white transition hover:bg-brand-600 active:scale-95">Yes, turn it on</button>
+        </form>
+      </>
+    );
+  }
   const templates = await listTemplates();
   const c = (await cookies()).get(COOKIE)?.value;
   const lang = isLang(c) ? c : "en";

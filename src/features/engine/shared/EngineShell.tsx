@@ -26,6 +26,7 @@ import {
   type LucideIcon,
   BadgePercent,
   CalendarDays,
+  Receipt,
   CreditCard,
   Landmark,
   Share2,
@@ -47,12 +48,15 @@ export function EngineShell({
   logo,
   storeUrl,
   planLabel,
+  networking = false,
   daysLeft,
   trial,
   unread,
   children,
 }: {
   name: string;
+  /** Show the MLM business entry (only for businesses that chose Networking). */
+  networking?: boolean;
   email: string;
   businessName: string;
   logo: string | null;
@@ -82,6 +86,7 @@ export function EngineShell({
       title: "Run",
       items: [
         { href: "/engine/orders", label: "Orders", icon: ShoppingBag },
+        { href: "/engine/invoices", label: "Invoices & bills", icon: Receipt },
         { href: "/engine/suppliers", label: "Suppliers", icon: Truck },
         { href: "/engine/supply", label: "Supply network", icon: Network },
         { href: "/engine/enquiries", label: "Enquiries", icon: Inbox },
@@ -111,6 +116,8 @@ export function EngineShell({
       ],
     },
   ];
+  // The MLM business builder is only for businesses that chose Networking in the wizard / setup.
+  for (const g of groups) g.items = g.items.filter((i) => networking || i.href !== "/engine/mlm");
   const all = groups.flatMap((g) => g.items);
   const isOn = (href: string) => (href === "/engine" ? pathname === "/engine" : pathname === href || pathname.startsWith(`${href}/`));
   const current = all.find((i) => isOn(i.href)) ?? all[0]!;

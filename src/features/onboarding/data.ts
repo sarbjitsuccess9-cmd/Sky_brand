@@ -103,6 +103,7 @@ export const PLATFORMS: Platform[] = [
   { key: "services", label: "Services", blurb: "Consulting, salons, clinics, repairs — bookings and invoices.", image: media.wizard.platServices, moduleIds: [8] },
   { key: "subscription", label: "Subscription", blurb: "Boxes, memberships, courses or software billed monthly.", image: media.wizard.platSubscription, moduleIds: [54] },
   { key: "manufacturing", label: "Manufacturing", blurb: "Make products, manage suppliers, sell to brands and stores.", image: media.wizard.platManufacturing, moduleIds: [3] },
+  { key: "network", label: "Networking (MLM)", blurb: "Grow through a referral team with your own commission plan — members, ranks and payouts.", image: media.banner.globalNetwork, moduleIds: [] },
   { key: "import_export", label: "Import / export", blurb: "Trade across borders with IEC, HSN codes and freight.", image: media.business.importExport, moduleIds: [6] },
 ];
 

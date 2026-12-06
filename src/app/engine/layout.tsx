@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getEngine, unreadTeamMessages } from "@/features/engine/shared/context";
 import { EngineShell } from "@/features/engine/shared/EngineShell";
+import { wantsNetworking } from "@/features/engine/network/access";
 import { isSetupComplete } from "@/features/engine/setup/complete";
 import { loadSetupRows } from "@/features/engine/setup/queries";
 import { SetupScreen } from "@/features/engine/setup/components/SetupScreen";
@@ -35,6 +36,7 @@ export default async function EngineLayout({ children }: { children: React.React
   }
   const justFinished = (await cookies()).has("sky_welcome");
   const unread = await unreadTeamMessages(me.id);
+  const networking = await wantsNetworking(me.id);
   return (
     <EngineShell
       name={me.name}
@@ -46,6 +48,7 @@ export default async function EngineLayout({ children }: { children: React.React
       daysLeft={planDaysLeft(me)}
       trial={isOnTrial(me)}
       unread={unread}
+      networking={networking}
     >
       {justFinished && <WelcomeToast name={me.name.split(" ")[0] || "friend"} />}
       {children}
