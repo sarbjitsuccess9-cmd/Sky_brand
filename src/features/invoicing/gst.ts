@@ -120,3 +120,25 @@ export const stateFromGstinPrefix = (gstin: string) => {
 /** Intra-state supply (CGST+SGST) when the seller's state equals the place of supply. Export (96) is always IGST. */
 export const isIntraState = (sellerState: string, placeOfSupply: string) =>
   Boolean(sellerState) && Boolean(placeOfSupply) && sellerState === placeOfSupply && placeOfSupply !== "96";
+
+// ---------- best-effort state from a free-text address (orders carry no state field) ----------
+const PIN_STATE: [number, number, string][] = [
+  [24, 24, "05"], [11, 11, "07"], [12, 13, "06"], [14, 16, "03"], [17, 17, "02"], [18, 19, "01"], [20, 28, "09"], [30, 34, "08"], [36, 39, "24"], [40, 44, "27"],
+  [45, 48, "23"], [49, 49, "22"], [50, 50, "36"], [51, 53, "37"], [56, 59, "29"], [60, 64, "33"], [67, 69, "32"], [70, 74, "19"], [75, 77, "21"], [78, 78, "18"],
+  [80, 80, "10"], [81, 83, "20"], [84, 85, "10"],
+];
+const CITY_STATE: Record<string, string> = { mumbai: "27", pune: "27", delhi: "07", "new delhi": "07", chennai: "33", bengaluru: "29", bangalore: "29", hyderabad: "36", kolkata: "19", ahmedabad: "24", jaipur: "08", lucknow: "09", noida: "09", gurgaon: "06", gurugram: "06", chandigarh: "04", kochi: "32", goa: "30" };
+/** "Adyar, Chennai 600020" → "33". Tries a state name, then a known city, then the PIN-code circle. "" when unknown. */
+export function stateFromAddress(addr: string | null | undefined): string {
+  const t = String(addr ?? "").toLowerCase();
+  if (!t) return "";
+  for (const s of PICKABLE_STATES) if (s.code !== "96" && s.code !== "97" && s.code !== "99" && t.includes(s.name.toLowerCase().replace(/ & /g, " and "))) return s.code;
+  for (const s of PICKABLE_STATES) if (t.includes(s.name.toLowerCase())) return s.code;
+  for (const [c, code] of Object.entries(CITY_STATE)) if (new RegExp(`\\b${c}\\b`).test(t)) return code;
+  const pin = /\b(\d{6})\b/.exec(t)?.[1];
+  if (pin) {
+    const p = Number(pin.slice(0, 2));
+    return PIN_STATE.find(([a, b]) => p >= a && p <= b)?.[2] ?? "";
+  }
+  return "";
+}

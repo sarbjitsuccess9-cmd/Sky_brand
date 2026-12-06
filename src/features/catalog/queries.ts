@@ -5,7 +5,7 @@ import { saleBadgesFor, type SaleBadgeInfo } from "@/features/sales/queries";
 import { getBillingFor } from "@/features/sales/billing";
 import type { ProductBilling } from "@/features/sales/billing-label";
 import { resolveImage } from "@/lib/media";
-import { CHANNEL_JOIN, CHANNEL_SQL, channelWhere, SELLER_JOINS, SELLER_LIVE_SQL, SELLER_NAME_SQL, type Channel, type ChannelView } from "./channels";
+import { CHANNEL_JOIN, CHANNEL_SQL, channelWhere, SELLER_ID_SQL, SELLER_JOINS, SELLER_LIVE_SQL, SELLER_NAME_SQL, SELLER_ROLE_SQL, type Channel, type ChannelView, type SellerRole } from "./channels";
 
 const fixImage = <T extends { image_path: string }>(r: T): T => ({ ...r, image_path: resolveImage(r.image_path) });
 
@@ -34,6 +34,8 @@ export type ProductCardData = {
   delivery_free: number;
   tags: string;
   pack_name: string;
+  seller_role?: SellerRole; // sky | entrepreneur | vendor | retailer
+  seller_id?: number;
   channel?: Channel; // retail | b2b | mlm_special (see channels.ts)
   sale?: SaleBadgeInfo; // approved entry in a live/upcoming sale (src/features/sales)
   billing?: ProductBilling; // one_time | monthly | quarterly | yearly
@@ -45,6 +47,8 @@ export type ProductFilters = {
   categoryId?: number;
   subId?: number; // product_list.sub_id → sub_category.id
   ebVendorId?: number;
+  sellerRole?: "vendor" | "retailer"; // with sellerId: products of a Seller Hub seller
+  sellerId?: number;
   search?: string;
   flag?: "trending" | "featured" | "spotlight" | "deals";
   b2b?: boolean; // shortcut for view: "b2b"
@@ -64,7 +68,7 @@ const REG = "CAST(p.reg_price AS DECIMAL(12,2))";
 const SELECT_CARD = `
   SELECT p.id, p.name, p.headline, p.price, p.reg_price, p.image_path, p.rating, p.total_views, p.stock,
          p.category_id, c.name AS category_name, p.eb_vendor_id,
-         ${SELLER_NAME_SQL} AS seller_name,
+         ${SELLER_NAME_SQL} AS seller_name, ${SELLER_ROLE_SQL} AS seller_role, ${SELLER_ID_SQL} AS seller_id,
          (SELECT w.subdomain FROM user_websites w WHERE w.user_id = p.eb_vendor_id AND w.is_published = 1 ORDER BY w.id LIMIT 1) AS seller_slug,
          p.is_trending, p.is_featured, p.is_spotlight, p.delivery_free, p.tags, p.pack_name,
          ${CHANNEL_SQL} AS channel, pc.moq, pc.mlm_commission,
@@ -78,11 +82,13 @@ function where(f: ProductFilters): { sql: string; params: unknown[] } {
   const w: string[] = ["p.delete_flag = 0"];
   const params: unknown[] = [];
   if (!f.includeHidden) w.push("p.status = 1", SELLER_LIVE_SQL);
-  const view = f.view ?? (f.b2b ? "b2b" : f.ebVendorId || f.includeHidden ? "any" : "retail_shop");
+  const view = f.view ?? (f.b2b ? "b2b" : f.ebVendorId || f.sellerId || f.includeHidden ? "any" : "retail_shop");
   if (view !== "any") w.push(channelWhere(view));
   if (f.categoryId) (w.push("p.category_id = ?"), params.push(f.categoryId));
   if (f.subId) (w.push("p.sub_id = ?"), params.push(f.subId));
   if (f.ebVendorId) (w.push("p.eb_vendor_id = ?"), params.push(f.ebVendorId));
+  if (f.sellerId && f.sellerRole === "vendor") (w.push("p.vendor_id = ?"), params.push(f.sellerId));
+  if (f.sellerId && f.sellerRole === "retailer") (w.push("p.b_vendor_id = ?"), params.push(f.sellerId));
   if (f.search) {
     w.push("(p.name LIKE ? OR p.tags LIKE ? OR p.headline LIKE ? OR c.name LIKE ? OR e.business_name LIKE ? OR bv.company_name LIKE ? OR vv.shop_name LIKE ?)");
     const s = `%${f.search}%`;
@@ -139,6 +145,9 @@ export async function countProducts(f: ProductFilters = {}): Promise<number> {
 
 export type ProductDetail = ProductCardData & {
   description: string;
+  key_text: string | null;
+  has_variants: number;
+  variant_options: string | null;
   sku: string;
   pack_info: string;
   warranty: string;
@@ -151,7 +160,7 @@ export type ProductDetail = ProductCardData & {
 
 export async function getProduct(id: number): Promise<ProductDetail | null> {
   const p = await one<ProductCardData & Omit<ProductDetail, "images">>(
-    `SELECT x.*, pl.description, pl.sku, pl.pack_info, pl.warranty, pl.tax, pl.date_created, e2.business_city AS seller_city, e2.profile_image AS seller_logo
+    `SELECT x.*, pl.description, pl.key_text, pl.has_variants, pl.variant_options, pl.sku, pl.pack_info, pl.warranty, pl.tax, pl.date_created, e2.business_city AS seller_city, e2.profile_image AS seller_logo
      FROM (${SELECT_CARD} WHERE p.id = ? AND p.delete_flag = 0) x
      JOIN product_list pl ON pl.id = x.id
      LEFT JOIN eb_vendor_list e2 ON e2.id = x.eb_vendor_id`,
@@ -319,4 +328,46 @@ export async function topSellersInCategory(categoryId: number, limit = 8): Promi
     products: Number(r.products),
     rating: Number(r.rating ?? 0),
   }));
+}
+
+
+/** Products often bought with this one (same order), padded with top-rated items of its category. Max `limit`. */
+export async function boughtTogether(productId: number, categoryId: number | null, limit = 3): Promise<ProductCardData[]> {
+  const rows = await query<{ product_id: number; n: number }>(
+    `SELECT i2.product_id, COUNT(*) AS n
+     FROM order_items i1 JOIN order_items i2 ON i2.order_id = i1.order_id AND i2.product_id <> i1.product_id
+     WHERE i1.product_id = ? GROUP BY i2.product_id ORDER BY n DESC LIMIT 12`,
+    [productId],
+  );
+  const ids = rows.map((r) => r.product_id);
+  const byId = new Map<number, ProductCardData>((ids.length ? await productsByIdsSimple(ids) : []).map((x) => [x.id, x]));
+  const out = ids.map((id) => byId.get(id)).filter((x): x is ProductCardData => !!x).slice(0, limit);
+  if (out.length < limit && categoryId) {
+    const pad = await listProducts({ categoryId, limit: limit + 4, sort: "rating" });
+    for (const x of pad) if (x.id !== productId && !out.some((o) => o.id === x.id) && out.length < limit) out.push(x);
+  }
+  return out;
+}
+
+async function productsByIdsSimple(ids: number[]): Promise<ProductCardData[]> {
+  const rows = await query<ProductCardData>(`${SELECT_CARD} WHERE p.id IN (?) AND p.delete_flag = 0 AND p.status = 1 AND ${SELLER_LIVE_SQL}`, [ids]);
+  return rows.map((r) => fixImage({ ...r, moq: r.moq == null ? null : Number(r.moq), mlm_commission: r.mlm_commission == null ? null : Number(r.mlm_commission) }));
+}
+
+export type SellerCard = { name: string; role: SellerRole; since: string | null; rating: number; reviews: number; products: number };
+
+/** Public seller facts for the product page — brand, member since, rating. Never contact details. */
+export async function getSellerCard(role: SellerRole, id: number, name: string): Promise<SellerCard> {
+  const own = role === "entrepreneur" ? "p.eb_vendor_id = ?" : role === "retailer" ? "p.b_vendor_id = ?" : role === "vendor" ? "p.vendor_id = ?" : "(COALESCE(p.vendor_id, 0) = 0 AND p.eb_vendor_id IS NULL AND p.b_vendor_id IS NULL) AND ? = 0";
+  const sinceSql =
+    role === "entrepreneur" ? "SELECT registration_date AS d FROM eb_vendor_list WHERE id = ?"
+    : role === "retailer" ? "SELECT registration_date AS d FROM b_vendor_list WHERE id = ?"
+    : role === "vendor" ? "SELECT date_created AS d FROM vendor_list WHERE id = ?"
+    : null;
+  const [r, c, since] = await Promise.all([
+    one<{ avg: number | null; n: number }>(`SELECT AVG(r.rating) AS avg, COUNT(*) AS n FROM product_reviews r JOIN product_list p ON p.id = r.product_id WHERE r.status = 1 AND ${own}`, [id]),
+    one<{ n: number }>(`SELECT COUNT(*) AS n FROM product_list p WHERE p.status = 1 AND p.delete_flag = 0 AND ${own}`, [id]),
+    sinceSql ? one<{ d: string | null }>(sinceSql, [id]) : Promise.resolve(null),
+  ]);
+  return { name, role, since: since?.d ?? null, rating: Number(r?.avg ?? 0), reviews: Number(r?.n ?? 0), products: Number(c?.n ?? 0) };
 }

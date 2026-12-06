@@ -1,11 +1,12 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import type { PoolConnection } from "mysql2/promise";
-import { exec, one, transaction } from "@/lib/db";
+import { exec, one, query, transaction } from "@/lib/db";
 import { isIntraState, validateGstin } from "./gst";
 import { calcTotals, financialYear, formatInvoiceNo, num, paymentStatusFor, r2, todayISO } from "./money";
 import { catalogSchema, designSchema, firstIssue, invoiceInputSchema, paymentSchema, productSchema, profileSchema } from "./schema";
 import { getInvoice, getProfile, sellerSnapshot } from "./queries";
+import { ownedOrders } from "./orders";
 import { isHex } from "./templates";
 import { DOC_TYPES, type CustomerInput, type DocType, type InvoiceInput, type LineInput, type Owner } from "./types";
 import type { InvoicingAccess } from "./owner";
@@ -105,7 +106,7 @@ const diffSummary = (before: R, after: { grand: number; taxable: number; custome
   after: { grand: after.grand, taxable: after.taxable, customer: after.customer, lines: after.lines },
 });
 
-export type SaveOpts = { id?: number; /** true = issue (allocate a number) */ issue?: boolean; /** true = auto-save: lenient, never issues */ draft?: boolean; reason?: string; source?: "ui" | "api" };
+export type SaveOpts = { /** orders this bill covers (undefined = leave links alone) */ orderIds?: number[]; /** owner confirmed billing an already-billed order again */ confirmRebill?: boolean; id?: number; /** true = issue (allocate a number) */ issue?: boolean; /** true = auto-save: lenient, never issues */ draft?: boolean; reason?: string; source?: "ui" | "api" };
 
 /** Create or update a bill. Drafts are lenient; issuing validates fully and allocates the number in the same transaction. */
 export async function saveInvoice(a: InvoicingAccess, raw: unknown, opts: SaveOpts = {}): Promise<SaveOk | Fail> {
@@ -187,6 +188,26 @@ export async function saveInvoice(a: InvoicingAccess, raw: unknown, opts: SaveOp
         );
       }
       if (!opts.draft && input.saveProducts !== false) await upsertProducts(conn, owner, lines);
+
+      // Orders this bill covers: ownership check, "already billed" guard (unless confirmed), link rows, returned flag.
+      if (opts.orderIds) {
+        const ids = [...new Set(opts.orderIds.filter((n) => Number.isInteger(n) && n > 0))];
+        if (ids.length) {
+          const mine = await ownedOrders(owner, ids, conn);
+          if (mine.length !== ids.length) throw new Abort("One of those orders isn't yours to bill.", "orders");
+          if (!opts.draft && !opts.confirmRebill) {
+            const dup = await query<R>(
+              `SELECT o.code, i.invoice_no FROM inv_invoice_orders l JOIN inv_invoices i ON i.id = l.invoice_id JOIN order_list o ON o.id = l.order_id
+               WHERE l.owner_role = ? AND l.owner_id = ? AND l.order_id IN (?) AND l.invoice_id <> ? AND i.is_deleted = 0 AND i.status IN ('draft','issued') LIMIT 3`,
+              [owner.role, owner.id, ids, id], conn,
+            );
+            if (dup.length) throw new Abort(`${dup.map((d) => `${d.code} is already on ${d.invoice_no ?? "a draft bill"}`).join(", ")}. Bill it again?`, "rebill");
+          }
+          if (mine.some((o) => o.status === 6)) await exec("UPDATE inv_invoices SET is_returned = 1 WHERE id = ?", [id], conn);
+        }
+        await exec("DELETE FROM inv_invoice_orders WHERE invoice_id = ?", [id], conn);
+        if (ids.length) await exec(`INSERT INTO inv_invoice_orders (invoice_id, owner_role, owner_id, order_id) VALUES ${ids.map(() => "(?,?,?,?)").join(",")}`, ids.flatMap((o) => [id, owner.role, owner.id, o]), conn);
+      }
 
       // Payments: on issue, the "paid now" amount becomes a real payment record. Drafts only remember the intent.
       if (willIssue) {

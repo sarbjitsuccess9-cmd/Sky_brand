@@ -11,6 +11,8 @@ export type SetupCounts = {
   orders: number;
   marketplaces: number;
   ideas: number;
+  low_stock: number;
+  campaigns: number;
 };
 
 export async function setupCounts(uid: number): Promise<SetupCounts> {
@@ -24,8 +26,10 @@ export async function setupCounts(uid: number): Promise<SetupCounts> {
       (SELECT COUNT(*) FROM user_registrations WHERE user_id = ? AND status = 'pending') AS docs_pending,
       (SELECT COUNT(DISTINCT oi.order_id) FROM order_items oi JOIN product_list p ON p.id = oi.product_id WHERE p.eb_vendor_id = ?) AS orders,
       (SELECT COUNT(*) FROM user_marketplace WHERE user_id = ? AND is_connected = 1) AS marketplaces,
-      (SELECT COUNT(*) FROM eb_ideas WHERE user_id = ?) AS ideas`,
-    [uid, uid, uid, uid, uid, uid, uid, uid, uid],
+      (SELECT COUNT(*) FROM eb_ideas WHERE user_id = ?) AS ideas,
+      (SELECT COUNT(*) FROM product_list WHERE eb_vendor_id = ? AND delete_flag = 0 AND status = 1 AND CAST(stock AS UNSIGNED) <= 5) AS low_stock,
+      (SELECT COUNT(*) FROM ad_campaigns WHERE user_id = ? AND status IN ('active','paused','completed')) AS campaigns`,
+    [uid, uid, uid, uid, uid, uid, uid, uid, uid, uid, uid],
   );
   const z = (v: unknown) => Number(v ?? 0);
   return {
@@ -38,6 +42,8 @@ export async function setupCounts(uid: number): Promise<SetupCounts> {
     orders: z(r?.orders),
     marketplaces: z(r?.marketplaces),
     ideas: z(r?.ideas),
+    low_stock: z(r?.low_stock),
+    campaigns: z(r?.campaigns),
   };
 }
 

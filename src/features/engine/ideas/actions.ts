@@ -54,3 +54,12 @@ export async function promoteIdeaAction(fd: FormData) {
   revalidatePath("/engine/ideas");
   redirect(`/engine/products/new?${new URLSearchParams({ name: idea.title, desc: idea.description ?? "", draft: "1" })}`);
 }
+
+/** "Back this idea": a +1 you give your own idea each time you still believe in it. */
+export async function voteIdeaAction(id: number): Promise<ActionResult> {
+  const uid = await engineUid();
+  const r = await exec("UPDATE eb_ideas SET votes = votes + 1 WHERE id = ? AND user_id = ?", [Number(id), uid]);
+  if (!r.affectedRows) return fail("That idea isn't on your board.");
+  revalidatePath("/engine/ideas");
+  return ok("Backed. Keep that belief going");
+}

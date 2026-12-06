@@ -6,7 +6,8 @@ import { resolveOwner, type InvoicingAccess } from "./owner";
 import * as svc from "./service";
 import * as q from "./queries";
 import { fmtDate, formatMoney } from "./money";
-import type { CatalogRow, CustomerRow, ProductSuggestion } from "./types";
+import { buildBillFromOrders, listOrdersForBilling } from "./orders";
+import type { CatalogRow, CustomerRow, OrderBillRow, OrderFilters, ProductSuggestion } from "./types";
 
 // Server actions of the bill generator. The owner always comes from the session (resolveOwner) — never from the browser.
 // Each returns { ok: true, … } or { ok: false, error, path? } — no throwing across the wire.
@@ -27,12 +28,27 @@ async function withOwner<T>(fn: (a: InvoicingAccess) => Promise<T>): Promise<T |
   }
 }
 
-export async function saveInvoiceAction(raw: unknown, opts: { id?: number; issue?: boolean; reason?: string }) {
-  return withOwner((a) => svc.saveInvoice(a, raw, { id: opts.id, issue: opts.issue, reason: opts.reason }));
+export async function saveInvoiceAction(raw: unknown, opts: { id?: number; issue?: boolean; reason?: string; orderIds?: number[]; confirmRebill?: boolean }) {
+  return withOwner((a) => svc.saveInvoice(a, raw, { id: opts.id, issue: opts.issue, reason: opts.reason, orderIds: opts.orderIds, confirmRebill: opts.confirmRebill }));
 }
 /** Lenient auto-save of a draft (every few seconds while typing). */
-export async function autosaveDraftAction(raw: unknown, id?: number) {
-  return withOwner((a) => svc.saveInvoice(a, raw, { id, draft: true }));
+export async function autosaveDraftAction(raw: unknown, id?: number, orderIds?: number[]) {
+  return withOwner((a) => svc.saveInvoice(a, raw, { id, draft: true, orderIds }));
+}
+
+// ---- "Create from orders"
+/** Orders of this owner for the picker (search / status / dates / billed filter). */
+export async function listOrdersAction(f: OrderFilters): Promise<{ rows: OrderBillRow[]; total: number } | { error: string }> {
+  const r = await withOwner((a) => listOrdersForBilling(a.owner, { ...f, q: f.q?.slice(0, 80), pageSize: Math.min(500, f.pageSize ?? 20) }));
+  return "rows" in r ? { rows: r.rows, total: r.total } : { error: r.error };
+}
+/** One order → one bill (used by the bulk runner so each row reports its own result). */
+export async function billOrderAction(orderId: number, opts: { issue: boolean; inclusive: boolean; confirmRebill?: boolean }) {
+  return withOwner(async (a) => {
+    const b = await buildBillFromOrders(a.owner, [orderId], { inclusive: opts.inclusive });
+    if ("error" in b) return { ok: false as const, error: b.error };
+    return svc.saveInvoice(a, b.input, { issue: opts.issue, draft: !opts.issue, orderIds: [orderId], confirmRebill: opts.confirmRebill });
+  });
 }
 
 export async function searchProductsAction(term: string): Promise<ProductSuggestion[]> {

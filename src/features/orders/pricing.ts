@@ -117,14 +117,14 @@ type ProductRow = {
   approved: number | null;
 };
 
-type RateRow = { seller_role: string; seller_id: number; product_id: number | null; state: string | null; city: string | null; charge: string; free_over: string | null; eta_days: number | null };
-type RegionRow = { seller_role: string; seller_id: number; product_id: number | null; state: string; city: string };
-type ProfileRow = { seller_role: string; seller_id: number; default_courier_charge: string; free_shipping_over: string | null; default_eta_days: number | null };
+export type RateRow = { seller_role: string; seller_id: number; product_id: number | null; state: string | null; city: string | null; charge: string; free_over: string | null; eta_days: number | null };
+export type RegionRow = { seller_role: string; seller_id: number; product_id: number | null; state: string; city: string };
+export type ProfileRow = { seller_role: string; seller_id: number; default_courier_charge: string; free_shipping_over: string | null; default_eta_days: number | null };
 
-const same = (a: string | null | undefined, b: string | null | undefined) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+export const same = (a: string | null | undefined, b: string | null | undefined) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
 
 /** Most specific courier rule for one item (see the order at the top of the file). */
-function pickRate(rates: RateRow[], productId: number, dest: Destination): { rate: RateRow; label: string } | null {
+export function pickRate(rates: RateRow[], productId: number, dest: Destination): { rate: RateRow; label: string } | null {
   const tiers: [(r: RateRow) => boolean, string][] = [];
   for (const scope of ["product", "store"] as const) {
     const inScope = (r: RateRow) => (scope === "product" ? r.product_id === productId : r.product_id === null);

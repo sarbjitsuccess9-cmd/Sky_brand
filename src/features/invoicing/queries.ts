@@ -104,7 +104,8 @@ export { BASE_DESIGN };
 
 // ---------------------------------------------------------------- customers
 const mapCustomer = (r: R): CustomerRow => ({
-  id: r.id, name: r.name, gstin: r.gstin, pan: r.pan, mobile: r.mobile, email: r.email, stateCode: r.state_code, billing: r.billing_address ?? "", shipping: r.shipping_address ?? "", notes: r.notes ?? "",
+  id: r.id, name: r.name, businessName: r.business_name ?? "", tags: r.tags ?? "", creditLimit: r.credit_limit == null ? null : num(r.credit_limit), paymentTermsDays: r.payment_terms_days ?? null,
+  birthday: r.birthday ?? null, anniversary: r.anniversary ?? null, preferredTemplate: r.preferred_template ?? "", source: r.source ?? "bill", gstin: r.gstin, pan: r.pan, mobile: r.mobile, email: r.email, stateCode: r.state_code, billing: r.billing_address ?? "", shipping: r.shipping_address ?? "", notes: r.notes ?? "",
 });
 /** Autocomplete by name / mobile / GSTIN, most recently used first. */
 export async function searchCustomers(owner: Owner, q: string, limit = 8): Promise<CustomerRow[]> {

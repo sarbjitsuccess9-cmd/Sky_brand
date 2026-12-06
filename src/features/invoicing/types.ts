@@ -146,6 +146,14 @@ export type SellerSnapshot = Pick<
 export type CustomerRow = {
   id: number;
   name: string;
+  businessName: string;
+  tags: string;
+  creditLimit: number | null;
+  paymentTermsDays: number | null;
+  birthday: string | null;
+  anniversary: string | null;
+  preferredTemplate: string;
+  source: string;
   gstin: string;
   pan: string;
   mobile: string;
@@ -326,3 +334,30 @@ export type DocData = {
 };
 
 export const FY_LAUNCH_NOTE = "Rates are reference only — confirm with your CA.";
+
+// ---------- bills from orders ----------
+export type OrderBilled = { invoiceId: number; invoiceNo: string | null; status: InvoiceStatus };
+/** One order in the "Create from orders" picker. */
+export type OrderBillRow = {
+  id: number;
+  code: string;
+  date: string;
+  customerName: string;
+  customerMobile: string;
+  customerEmail: string;
+  status: number;
+  paymentStatus: string;
+  paymentMethod: string;
+  source: string;
+  total: number;
+  itemCount: number;
+  firstItem: string;
+  billed: OrderBilled | null;
+};
+export type OrderFilters = { q?: string; status?: number | null; from?: string; to?: string; billed?: "all" | "unbilled" | "billed"; source?: string; page?: number; pageSize?: number };
+export type BillFromOrders = {
+  input: InvoiceInput;
+  orders: { id: number; code: string; status: number }[];
+  warnings: string[];
+  sameCustomer: boolean;
+};
