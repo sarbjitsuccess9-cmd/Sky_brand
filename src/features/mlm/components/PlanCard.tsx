@@ -10,7 +10,7 @@ const TYPE_LABEL = { binary: "Binary", unilevel: "Unilevel", matrix: "Matrix", h
 /** "Your plan" card: type, money legs, matched, carry, wallet, eligibility, caps and the worked example — values from mlm_plan_settings + payout.ts. */
 export function PlanCard({ plan, m }: { plan: MlmPlan; m: MemberSummary }) {
   const factor = firstPairFactor(plan.first_pair_ratio);
-  const ex = workedExample(undefined, undefined, factor, plan.spill_after_directs);
+  const ex = workedExample(undefined, undefined, factor, plan.spill_after_directs, plan.pay_on);
   const yes = (ok: boolean, text: string) => (
     <li className="flex items-start gap-2 text-[13.5px]">
       {ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-300" /> : <XCircle className="mt-0.5 size-4 shrink-0 text-white/35" />}
@@ -54,7 +54,7 @@ export function PlanCard({ plan, m }: { plan: MlmPlan; m: MemberSummary }) {
           You recruit two Product 1 IDs on your left and one Product 2 ID on your right; their teams add one more Product 2 and one more Product 1 on the right.
         </p>
         <p className="mt-2">
-          Left <b className="text-white">{f(ex.left)}</b> · Right <b className="text-white">{f(ex.right)}</b> → first pair {plan.first_pair_ratio}: pays <b className="text-white">{f(ex.result.pair)}</b>, {f(ex.result.legs.right)} carries right.
+          Left <b className="text-white">{f(ex.left)}</b> · Right <b className="text-white">{f(ex.right)}</b> → first pair {plan.first_pair_ratio} (paid on the {plan.pay_on} leg's money): pays <b className="text-white">{f(ex.result.pair)}</b>, {f(ex.result.legs.right)} carries right.
           Direct income <b className="text-white">{f(ex.result.direct)}</b> (100 + 100 + 200). Spill <b className="text-white">{f(ex.result.spill)}</b> (your third direct, once the pair exists).
           Total <b className="text-glow">{f(ex.result.total)}</b>.
         </p>

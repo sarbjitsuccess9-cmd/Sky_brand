@@ -57,6 +57,9 @@ export default async function AdminMlmPage({ searchParams }: { searchParams: Pro
             </select>
           </label>
           <label className="text-[12px] font-semibold text-muted">First pair ratio (1:N)<input name="first_pair_ratio" defaultValue={plan.first_pair_ratio} className={`${input} mt-1 h-10 w-full`} /></label>
+          <label className="text-[12px] font-semibold text-muted">First pair pays on the money of its
+            <select name="pay_on" defaultValue={plan.pay_on} className={`${input} mt-1 h-10 w-full`}><option value="small">small leg (the 1 of 1:2)</option><option value="large">large leg (the 2 of 1:2)</option></select>
+          </label>
           <label className="text-[12px] font-semibold text-muted">Spill starts after N directs<input name="spill_after_directs" type="number" min={0} defaultValue={plan.spill_after_directs} className={`${input} mt-1 h-10 w-full`} /></label>
           <label className="text-[12px] font-semibold text-muted">Daily income cap ₹ (empty = unlimited)<input name="daily_cap" type="number" min={1} defaultValue={plan.daily_cap ?? ""} className={`${input} mt-1 h-10 w-full`} /></label>
           <label className="text-[12px] font-semibold text-muted">Over the cap

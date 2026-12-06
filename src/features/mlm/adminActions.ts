@@ -85,6 +85,7 @@ const PlanInput = z.object({
   cap_rule: z.enum(["carry", "flush"]),
   placement: z.enum(["auto", "manual"]),
   first_pair_ratio: z.string().trim().regex(/^1:\d+(\.\d+)?$/, "First pair ratio looks like 1:2"),
+  pay_on: z.enum(["small", "large"]),
   spill_after_directs: z.coerce.number().int().min(0).max(50),
   leader_coupon_max_percent: z.coerce.number().min(0).max(100),
   leader_coupon_max_active: z.coerce.number().int().min(0).max(50),
@@ -96,7 +97,7 @@ export async function savePlanAction(_p: ActionResult, fd: FormData): Promise<Ac
   await requireRole("admin");
   const v = PlanInput.safeParse({
     label: fd.get("label"), plan_type: fd.get("plan_type"), daily_cap: fd.get("daily_cap") ?? "", cap_rule: fd.get("cap_rule"), placement: fd.get("placement"),
-    first_pair_ratio: fd.get("first_pair_ratio"), spill_after_directs: fd.get("spill_after_directs"), leader_coupon_max_percent: fd.get("leader_coupon_max_percent"),
+    first_pair_ratio: fd.get("first_pair_ratio"), pay_on: fd.get("pay_on"), spill_after_directs: fd.get("spill_after_directs"), leader_coupon_max_percent: fd.get("leader_coupon_max_percent"),
     leader_coupon_max_active: fd.get("leader_coupon_max_active"), leader_min_team: fd.get("leader_min_team"),
   });
   if (!v.success) return res(false, v.error.issues[0]?.message ?? "Check the plan fields.");
@@ -104,9 +105,9 @@ export async function savePlanAction(_p: ActionResult, fd: FormData): Promise<Ac
   const cap = v.data.daily_cap ? Number(v.data.daily_cap) : null;
   if (cap !== null && (!Number.isFinite(cap) || cap <= 0)) return res(false, "Daily cap must be a positive amount, or empty for no cap.");
   await exec(
-    `UPDATE mlm_plan_settings SET label = ?, plan_type = ?, daily_cap = ?, cap_rule = ?, direct_eligible = ?, spill_eligible = ?, placement = ?, first_pair_ratio = ?,
+    `UPDATE mlm_plan_settings SET label = ?, plan_type = ?, daily_cap = ?, cap_rule = ?, direct_eligible = ?, spill_eligible = ?, placement = ?, first_pair_ratio = ?, pay_on = ?,
        spill_after_directs = ?, personal_counts = ?, leader_coupons = ?, leader_coupon_max_percent = ?, leader_coupon_max_active = ?, leader_min_team = ? WHERE plan_key = 'sky_binary'`,
-    [v.data.label, v.data.plan_type, cap, v.data.cap_rule, fd.get("direct_eligible") ? 1 : 0, fd.get("spill_eligible") ? 1 : 0, v.data.placement, v.data.first_pair_ratio,
+    [v.data.label, v.data.plan_type, cap, v.data.cap_rule, fd.get("direct_eligible") ? 1 : 0, fd.get("spill_eligible") ? 1 : 0, v.data.placement, v.data.first_pair_ratio, v.data.pay_on,
       v.data.spill_after_directs, fd.get("personal_counts") ? 1 : 0, fd.get("leader_coupons") ? 1 : 0, v.data.leader_coupon_max_percent, v.data.leader_coupon_max_active, v.data.leader_min_team],
   );
   revalidatePath("/network", "layout");

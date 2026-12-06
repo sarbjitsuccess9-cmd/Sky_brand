@@ -189,7 +189,7 @@ export async function runOrderCommission(orderId: number): Promise<{ ok: boolean
       for (const a of ancestors) {
         await exec("INSERT IGNORE INTO mlm_leg_volume (member_id) VALUES (?)", [a.ancestor_id], conn);
         const v = await one<{ left_carry: string; right_carry: string; first_pair_done: number }>("SELECT left_carry, right_carry, first_pair_done FROM mlm_leg_volume WHERE member_id = ? FOR UPDATE", [a.ancestor_id], conn);
-        const step = stepLegs({ left: num(v?.left_carry), right: num(v?.right_carry), firstPair: Boolean(num(v?.first_pair_done)) }, a.leg, bv, factor);
+        const step = stepLegs({ left: num(v?.left_carry), right: num(v?.right_carry), firstPair: Boolean(num(v?.first_pair_done)) }, a.leg, bv, factor, plan.pay_on);
         let pair = step.pair;
         let carry = { left: step.state.left, right: step.state.right };
         if (plan.daily_cap != null && pair > 0) {
