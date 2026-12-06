@@ -3,7 +3,7 @@ import { requireRole } from "@/lib/session";
 import { env } from "@/lib/env";
 import { formatDate } from "@/lib/format";
 import { stateName } from "@/features/mlm/states";
-import { getMemberProfile, referralLink } from "@/features/mlm/profile/queries";
+import { getMemberProfile, listMyRequests, referralLink } from "@/features/mlm/profile/queries";
 import { listDevices } from "@/features/mlm/profile/sessions";
 import { ProfileHub, KycPill } from "@/features/mlm/profile/components/ProfileHub";
 
@@ -12,7 +12,7 @@ export const metadata = { title: "Profile, ID card & security" };
 // Docs: docs/modules/mlm-member.md
 export default async function NetworkProfile({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const s = await requireRole("network", "/network/profile");
-  const [p, devices, sp] = await Promise.all([getMemberProfile(s.uid), listDevices(s.uid), searchParams]);
+  const [p, devices, requests, sp] = await Promise.all([getMemberProfile(s.uid), listDevices(s.uid), listMyRequests(s.uid), searchParams]);
   if (!p) redirect("/login?as=network");
   const card = {
     name: p.displayName,
@@ -24,6 +24,12 @@ export default async function NetworkProfile({ searchParams }: { searchParams: P
     referralUrl: referralLink(p.code),
     site: env.appUrl.replace(/^https?:\/\//, ""),
     avatarUrl: p.avatar,
+    bannerUrl: p.banner,
+    signatureUrl: p.signature,
+    joinedIso: p.joinedAt.slice(0, 10),
+    dob: p.dob,
+    phone: p.mobile,
+    email: p.email ?? "",
   };
   return (
     <>
@@ -44,7 +50,7 @@ export default async function NetworkProfile({ searchParams }: { searchParams: P
           <KycPill verified={p.kyc.verified} />
         </div>
       </section>
-      <ProfileHub p={p} devices={devices} card={card} initialTab={sp.tab ?? "profile"} />
+      <ProfileHub p={p} devices={devices} card={card} requests={requests} initialTab={sp.tab ?? "profile"} />
     </>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/Button";
-import { FormError } from "@/components/ui/Form";
+import { useToast } from "@/components/ui/Toast";
 import { LiquidToggle } from "@/components/ui/LiquidGlass";
 import { cn } from "@/lib/utils";
 import type { ProfileState } from "../actions";
@@ -19,20 +19,19 @@ export function Card({ title, note, children, className, id }: { title: string; 
   );
 }
 
-export function SaveRow({ pending, state, label = "Save" }: { pending: boolean; state: ProfileState; label?: string }) {
+/** Save button + result toasts (success / error slide in via the shared Toast kit). Password errors are shown in the password dialog instead. */
+export function SaveRow({ pending, state, label = "Save", extra }: { pending: boolean; state: ProfileState; label?: string; extra?: React.ReactNode }) {
+  const { toast } = useToast();
+  useEffect(() => {
+    if (state?.ok && state.message) toast({ kind: "success", title: state.message });
+    else if (state?.error && !state.needsPassword) toast({ kind: "error", title: "That didn't save", body: state.error });
+  }, [state, toast]);
   return (
-    <div className="space-y-3">
-      <FormError message={state?.error} />
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : label}
-        </Button>
-        {state?.ok && (
-          <span className="flex items-center gap-1 text-[13px] font-semibold text-ok" role="status">
-            <Check className="size-4" /> {state.message}
-          </span>
-        )}
-      </div>
+    <div className="flex flex-wrap items-center gap-3">
+      <Button type="submit" disabled={pending}>
+        {pending ? "Saving…" : label}
+      </Button>
+      {extra}
     </div>
   );
 }

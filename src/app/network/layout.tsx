@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/session";
 import { getNetworkMember } from "@/features/accounts/network";
 import { ensureNode } from "@/features/mlm/engine";
 import { MlmShell } from "@/features/mlm/components/MlmShell";
+import { NewMemberLoader } from "@/components/ui/BrandLoader";
 import { getHeaderInfo } from "@/features/mlm/profile/queries";
 import { guardMemberSession } from "@/features/mlm/profile/sessions";
 
@@ -23,6 +24,7 @@ export default async function NetworkLayout({ children }: { children: React.Reac
   }
   return (
     <MlmShell name={head.displayName ?? m.name} code={m.user_id} avatar={head.avatar}>
+      <NewMemberLoader />
       {children}
     </MlmShell>
   );

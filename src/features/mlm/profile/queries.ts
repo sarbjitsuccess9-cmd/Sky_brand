@@ -1,5 +1,5 @@
 import "server-only";
-import { exec, one } from "@/lib/db";
+import { exec, one, query } from "@/lib/db";
 import { env } from "@/lib/env";
 import { verifyPassword } from "@/lib/password";
 import { allow } from "@/lib/rateLimit";
@@ -138,10 +138,10 @@ export const referralLink = (code: string) => `${env.appUrl}/signup?as=network&s
 
 /** Checks the signed-in member's CURRENT password (the "Verify your password" step). Rate-limited. */
 export async function checkCurrentPassword(memberId: number, password: string): Promise<"ok" | "wrong" | "limited" | "none"> {
-  if (!allow(`mlm-pw:${memberId}`, 8, 10 * 60_000)) return "limited";
+  if (!allow(`mlm-pw:${memberId}`, 30, 10 * 60_000)) return "limited";
   const r = await one<{ password: string | null }>("SELECT password FROM m_vendor_list WHERE id = ?", [memberId]);
   if (!r?.password || !password) return "none";
-  return (await verifyPassword(password, r.password)) ? "ok" : "wrong";
+  return (await verifyPassword(password, r.password)).ok ? "ok" : "wrong"; // verifyPassword returns { ok, needsRehash }
 }
 
 /** Full Aadhaar / PAN for the "reveal" button. Server-side only, after a password check; never logged. */
@@ -157,4 +157,13 @@ export async function revealBiometrics(memberId: number): Promise<{ aadhaar: str
   };
   const a = dec(p?.aadhaar_enc, m?.aadhaar_number);
   return { aadhaar: a ? `${a.slice(0, 4)} ${a.slice(4, 8)} ${a.slice(8)}` : "", pan: dec(p?.pan_enc, m?.pan_number) };
+}
+
+export type MyRequest = { id: number; kind: "transfer" | "delete"; status: string; staffNote: string | null; purgeAfter: string | null; createdAt: string };
+export async function listMyRequests(memberId: number): Promise<MyRequest[]> {
+  const rows = await query<{ id: number; kind: "transfer" | "delete"; status: string; staff_note: string | null; purge_after: string | null; created_at: string }>(
+    "SELECT id, kind, status, staff_note, purge_after, created_at FROM mlm_member_requests WHERE member_id = ? ORDER BY id DESC LIMIT 10",
+    [memberId],
+  );
+  return rows.map((r) => ({ id: r.id, kind: r.kind, status: r.status, staffNote: r.staff_note, purgeAfter: r.purge_after, createdAt: r.created_at }));
 }

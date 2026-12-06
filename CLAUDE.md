@@ -20,6 +20,7 @@ existing **mvogms MySQL schema**. Don't read the whole repo — use the map belo
 | Sky Academy (courses, enrolment) | `/learn/*`, `/admin/academy` | `src/features/learn` | docs/modules/learn.md |
 | Payments (Razorpay), live chat, callbacks | `/support#chat`, `/admin/support` | `src/features/payments`, `src/features/support` | docs/modules/payments.md, support.md |
 | MLM — Sky's own network (binary 1:1) | `/network/*`, `/admin/mlm` | `src/features/mlm` | docs/modules/mlm.md |
+| MLM member experience (profile, ID card, videos/ads, loader) | `/network/profile`, `/admin/mlm-media` | `src/features/mlm/profile`, `media` | docs/modules/mlm-member.md |
 | MLM business builder (brands run their own plan) | `/engine/mlm`, `/m/[slug]`, `/admin/mlm-programs` | `src/features/mlmbiz` | docs/modules/mlmbiz.md |
 | Lead generator, platform connections, ad tracker | `/engine/leadgen`, `/seller/leadgen`, `/engine/growth` | `src/features/leadgen` | docs/modules/leadgen.md |
 | Supply network, pipelines, automation, warehousing | `/engine/supply`, `/seller/supply`, `/warehousing` | `src/features/supply` | docs/modules/supply.md |

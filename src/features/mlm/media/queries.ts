@@ -90,3 +90,11 @@ export async function adminVideos() {
 export async function adminAds() {
   return query<AdRow>("SELECT * FROM mlm_ads ORDER BY sort_order, id");
 }
+
+export type MemberRequestRow = { id: number; member_id: number; code: string; name: string; kind: "transfer" | "delete"; note: string | null; new_owner_email: string | null; status: string; staff_note: string | null; purge_after: string | null; created_at: string };
+export async function adminRequests() {
+  return query<MemberRequestRow>(
+    `SELECT r.id, r.member_id, m.user_id AS code, m.name, r.kind, r.note, r.new_owner_email, r.status, r.staff_note, r.purge_after, r.created_at
+       FROM mlm_member_requests r JOIN m_vendor_list m ON m.id = r.member_id ORDER BY (r.status = 'pending') DESC, r.id DESC LIMIT 50`,
+  );
+}

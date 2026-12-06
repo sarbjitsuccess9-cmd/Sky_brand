@@ -1,25 +1,46 @@
 "use client";
 
-import { useState } from "react";
-import { BadgeCheck, CreditCard, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
+import { useMemo, useState } from "react";
+import { BadgeCheck, CreditCard, Download, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
+import { Sheet } from "@/components/ui/Interactive";
 import { cn } from "@/lib/utils";
-import type { MemberProfile } from "../queries";
+import type { MemberProfile, MyRequest } from "../queries";
 import type { DeviceRow } from "../sessions";
-import type { CardData } from "../idcard/render";
-import { AboutCard, ContactCard, ImagesCard, PayoutCard } from "./ProfileForms";
+import { cardSvg } from "../idcard/render";
+import { ContactCard, DangerZone, ImagesCard, MainProfileForm, PasswordCard, PayoutCard, SignatureCard } from "./ProfileForms";
 import { PrefsCard, PrivacyCard } from "./PrivacyPrefs";
-import { SecurityPanel } from "./SecurityPanel";
-import { IdCardStudio } from "./IdCardStudio";
+import { EmailFlow, PasswordFlow, SecurityPanel } from "./SecurityPanel";
+import { IdCardStudio, useCardData, type CardInput } from "./IdCardStudio";
 
 const TABS = [
   { id: "profile", label: "Profile", icon: UserRound },
   { id: "card", label: "ID card", icon: CreditCard },
-  { id: "privacy", label: "Privacy & alerts", icon: SlidersHorizontal },
+  { id: "privacy", label: "Language & alerts", icon: SlidersHorizontal },
   { id: "security", label: "Security", icon: ShieldCheck },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-export function ProfileHub({ p, devices, card, initialTab }: { p: MemberProfile; devices: DeviceRow[]; card: Omit<CardData, "avatar"> & { avatarUrl: string | null }; initialTab: string }) {
+/** The reference profile card (portrait), always shown in the Profile tab. Its colours / fields come from the saved design. */
+function MiniCard({ p, card, onCustomise }: { p: MemberProfile; card: CardInput; onCustomise: () => void }) {
+  const c = useCardData(card);
+  const svg = useMemo(() => cardSvg("front", { ...p.card, template: "profile" }, c, "mc"), [p.card, c]);
+  return (
+    <div className="flex items-stretch gap-2">
+      <a href="#details" className="hidden select-none items-center text-[11px] font-bold uppercase tracking-[0.2em] text-white/45 hover:text-glow lg:flex [writing-mode:vertical-rl] [transform:rotate(180deg)]">
+        Change your ID details here →
+      </a>
+      <div className="min-w-0 flex-1">
+        <div className="mx-auto max-w-[300px] overflow-hidden rounded-[22px] shadow-lift [&>svg]:block [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+        <button onClick={onCustomise} className="mx-auto mt-3 flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[14px] font-bold text-ink hover:bg-glow">
+          <Download className="size-4" /> Customise &amp; download
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function ProfileHub({ p, devices, card, requests, initialTab }: { p: MemberProfile; devices: DeviceRow[]; card: CardInput; requests: MyRequest[]; initialTab: string }) {
+  const [sheet, setSheet] = useState<null | "password" | "email">(null);
   const [tab, setTab] = useState<Tab>((TABS.find((t) => t.id === initialTab)?.id ?? "profile") as Tab);
   const go = (t: Tab) => {
     setTab(t);
@@ -43,25 +64,35 @@ export function ProfileHub({ p, devices, card, initialTab }: { p: MemberProfile;
         ))}
       </div>
       {tab === "profile" && (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
           <div className="space-y-5">
-            <ImagesCard p={p} />
-            <AboutCard p={p} />
+            <MiniCard p={p} card={card} onCustomise={() => go("card")} />
+            <PrivacyCard p={p} />
           </div>
           <div className="space-y-5">
+            <MainProfileForm p={p} onEmail={() => setSheet("email")} />
+            <PasswordCard onOpen={() => setSheet("password")} />
+            <SignatureCard p={p} />
             <ContactCard p={p} />
             <PayoutCard p={p} />
+            <ImagesCard p={p} />
+            <DangerZone requests={requests} />
           </div>
         </div>
       )}
       {tab === "card" && <IdCardStudio initial={p.card} data={card} />}
       {tab === "privacy" && (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <PrivacyCard p={p} />
+        <div className="mx-auto max-w-2xl">
           <PrefsCard p={p} />
         </div>
       )}
       {tab === "security" && <SecurityPanel p={p} devices={devices} />}
+      <Sheet open={sheet === "password"} onClose={() => setSheet(null)} title="Change your password">
+        <PasswordFlow onDone={() => setSheet(null)} />
+      </Sheet>
+      <Sheet open={sheet === "email"} onClose={() => setSheet(null)} title={p.email ? "Change your email" : "Add your email"}>
+        <EmailFlow onDone={() => setSheet(null)} />
+      </Sheet>
     </div>
   );
 }

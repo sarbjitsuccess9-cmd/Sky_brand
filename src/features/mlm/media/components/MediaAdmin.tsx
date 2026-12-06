@@ -205,3 +205,36 @@ export function RowTools({ table, id, first, last, label }: { table: "video" | "
 }
 
 export { AddPanel, Badge };
+
+import { decideRequestAction } from "../adminActions";
+import type { MemberRequestRow } from "../queries";
+
+/** Staff queue for members' transfer / delete requests. Approving a delete schedules the clean-up 15 days out; nothing is removed here. */
+export function RequestRow({ r }: { r: MemberRequestRow }) {
+  const [pending, start] = useTransition();
+  const [note, setNote] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const decide = (d: "approved" | "rejected") => start(async () => setMsg((await decideRequestAction(r.id, d, note))?.message ?? "Done"));
+  return (
+    <article className="rounded-2xl border border-line bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[14px] font-semibold">
+          {r.name} <span className="font-mono text-[12px] text-faint">{r.code}</span> · {r.kind === "delete" ? "wants to delete the account" : `wants to transfer it to ${r.new_owner_email}`}
+        </p>
+        <Badge tone={r.status === "pending" ? "gold" : r.status === "approved" ? "ok" : "muted"}>{r.status}</Badge>
+      </div>
+      {r.note && <p className="mt-1 text-[13px] text-muted">&ldquo;{r.note}&rdquo;</p>}
+      {r.purge_after && <p className="mt-1 text-[12.5px] text-muted">Data kept until {r.purge_after.slice(0, 10)}, then cleared by staff.</p>}
+      {r.status === "pending" ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Input className="max-w-xs" placeholder="Note to the member (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <Button size="sm" disabled={pending} onClick={() => decide("approved")}>Approve</Button>
+          <Button size="sm" variant="outline" disabled={pending} onClick={() => decide("rejected")}>Reject</Button>
+          {msg && <span className="text-[13px] font-semibold text-ok">{msg}</span>}
+        </div>
+      ) : (
+        r.staff_note && <p className="mt-1 text-[12.5px] text-muted">Staff note: {r.staff_note}</p>
+      )}
+    </article>
+  );
+}

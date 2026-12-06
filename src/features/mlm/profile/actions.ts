@@ -168,6 +168,8 @@ export async function changePasswordAction(_p: ProfileState, fd: FormData): Prom
   const s = await guard();
   const r = passwordSchema.safeParse({ code: str(fd, "code"), password: str(fd, "password"), confirm: str(fd, "confirm") });
   if (!r.success) return { error: firstIssue(r.error) };
+  const pw = await checkCurrentPassword(s.uid, str(fd, "current_password")); // current password AND the email code
+  if (pw !== "ok") return { error: pw === "limited" ? "Too many tries. Please wait a few minutes." : "Your current password isn't right." };
   const v = await verifyOtp({ memberId: s.uid, purpose: "password", code: r.data.code });
   if (!v.ok) return { error: v.error };
   await exec("UPDATE m_vendor_list SET password = ? WHERE id = ?", [await hashPassword(r.data.password), s.uid]);

@@ -89,3 +89,18 @@ export async function moveMediaAction(table: "video" | "ad", id: number, dir: "u
   refresh();
   return { ok: true };
 }
+
+/** Staff decision on a member's transfer / delete request. Approving a delete only schedules the clean-up 15 days out (nothing is removed here). */
+export async function decideRequestAction(id: number, decision: "approved" | "rejected", note: string): Promise<MediaState> {
+  const s = await guard();
+  if (!idOk(id) || !["approved", "rejected"].includes(decision)) return { error: "Unknown request." };
+  const r = await exec(
+    `UPDATE mlm_member_requests SET status = ?, staff_note = ?, decided_by = ?, decided_at = NOW(),
+       purge_after = IF(kind = 'delete' AND ? = 'approved', NOW() + INTERVAL 15 DAY, NULL)
+     WHERE id = ? AND status = 'pending'`,
+    [decision, note.trim().slice(0, 300) || null, s.uid, decision, id],
+  );
+  revalidatePath("/admin/mlm-media");
+  revalidatePath("/network/profile");
+  return r.affectedRows ? { ok: true, message: decision === "approved" ? "Approved." : "Rejected." } : { error: "That request was already decided." };
+}

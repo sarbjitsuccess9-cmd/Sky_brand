@@ -143,7 +143,7 @@ export function NewMemberLoader() {
     try {
       const at = Number(sessionStorage.getItem(FLAG));
       sessionStorage.removeItem(FLAG);
-      if (at && Date.now() - at < 60_000) {
+      if (at && Date.now() - at < 180_000) {
         setOpen(true);
         void playChime();
       }

@@ -3,6 +3,7 @@ import { one, query } from "@/lib/db";
 import { toNumber } from "@/lib/format";
 import { resolveImage } from "@/lib/media";
 import { CHANNEL_JOIN, CHANNEL_SQL } from "@/features/catalog/channels";
+import { maskMembers } from "@/features/mlm/profile/visibility";
 
 // Read side of the MLM network (/network, /admin/mlm). Every member query takes the member id from the session.
 const num = (v: unknown) => Number(v ?? 0) || 0;
@@ -114,6 +115,7 @@ export async function getTree(rootId: number, levels = 4): Promise<TreeNode | nu
       pos: (r.position as string) ?? null,
     });
   }
+  await maskMembers(rootId, [...map.values()]); // privacy choices (name / city / tree visibility) of everyone below the viewer
   for (const n of map.values()) {
     if (n.id === rootId || n.parent == null) continue;
     const p = map.get(n.parent);
@@ -149,7 +151,7 @@ export async function directTeam(memberId: number, limit = 50): Promise<TeamMemb
      WHERE n.sponsor_member_id = ? ORDER BY n.joined_at DESC LIMIT ?`,
     [memberId, memberId, limit],
   );
-  return rows.map(toTeam);
+  return maskMembers(memberId, rows.map(toTeam));
 }
 
 export async function recentJoins(memberId: number, limit = 8): Promise<TeamMember[]> {
@@ -159,7 +161,7 @@ export async function recentJoins(memberId: number, limit = 8): Promise<TeamMemb
      WHERE c.ancestor_id = ? AND c.depth > 0 ORDER BY n.joined_at DESC LIMIT ?`,
     [memberId, limit],
   );
-  return rows.map(toTeam);
+  return maskMembers(memberId, rows.map(toTeam)); // honours each member's privacy choices
 }
 
 const toTeam = (r: Record<string, unknown>): TeamMember => ({

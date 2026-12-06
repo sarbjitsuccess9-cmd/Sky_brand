@@ -99,11 +99,11 @@ export function SecurityPanel({ p, devices }: { p: MemberProfile; devices: Devic
   );
 }
 
-function PasswordFlow({ onDone }: { onDone: () => void }) {
+export function PasswordFlow({ onDone }: { onDone: () => void }) {
   const [sent, setSent] = useState<ProfileState>();
   const [pending, start] = useTransition();
   const [state, action, saving] = useActionState(changePasswordAction, undefined);
-  const [f, setF] = useState({ code: "", password: "", confirm: "" }); // controlled: a wrong code must not wipe the new password
+  const [f, setF] = useState({ current_password: "", code: "", password: "", confirm: "" }); // controlled: a wrong code must not wipe the new password
   const bind = (k: keyof typeof f) => ({ name: k, value: f[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value }) });
   if (state?.ok)
     return (
@@ -116,7 +116,7 @@ function PasswordFlow({ onDone }: { onDone: () => void }) {
     <div className="space-y-4 p-5">
       {!sent?.ok ? (
         <>
-          <p className="text-[14px] text-muted">We&apos;ll email a 6-digit code to the address on your account. You don&apos;t need your old password.</p>
+          <p className="text-[14px] text-muted">We&apos;ll email a 6-digit code to the address on your account. You&apos;ll enter it together with your current password.</p>
           <FormError message={sent?.error} />
           <Button disabled={pending} onClick={() => start(async () => setSent(await requestPasswordCodeAction()))}>
             {pending ? "Sending…" : "Email me a code"}
@@ -127,6 +127,9 @@ function PasswordFlow({ onDone }: { onDone: () => void }) {
           <p className="rounded-2xl bg-mist p-3 text-[13px]" role="status">{sent.message}</p>
           {sent.devNote && <p className="text-[12px] text-faint">{sent.devNote}</p>}
           <FormError message={state?.error} />
+          <Field label="Current password" htmlFor="pw-cur">
+            <Input id="pw-cur" {...bind("current_password")} type="password" autoComplete="current-password" required />
+          </Field>
           <Field label="6-digit code" htmlFor="pw-code">
             <Input id="pw-code" {...bind("code")} inputMode="numeric" autoComplete="one-time-code" maxLength={6} required placeholder="123456" />
           </Field>
@@ -148,7 +151,7 @@ function PasswordFlow({ onDone }: { onDone: () => void }) {
   );
 }
 
-function EmailFlow({ onDone }: { onDone: () => void }) {
+export function EmailFlow({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState("");
   const [asked, requestAction, asking] = useActionState(requestEmailCodeAction, undefined);
   const [state, confirmAction, saving] = useActionState(confirmEmailAction, undefined);

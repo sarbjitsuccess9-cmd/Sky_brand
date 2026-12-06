@@ -8,29 +8,41 @@ import { Sheet } from "@/components/ui/Interactive";
 import { cn } from "@/lib/utils";
 import { saveCardDesignAction } from "../actions";
 import { CARD_FONTS, CARD_PRESETS, CARD_SHOW, CARD_TEMPLATES, DEFAULT_CARD, type CardDesign, type CardShowKey } from "../schemas";
-import { cardPdf, cardPng, cardSvg, download, printCards, toDataUrl, type CardData } from "../idcard/render";
+import { cardPdf, cardPng, cardSvg, download, isPortrait, printCards, toDataUrl, type CardData } from "../idcard/render";
 import { SwitchRow } from "./kit";
 
-const SHOW_LABEL: Record<CardShowKey, string> = { photo: "Photo", memberId: "Member ID", rank: "Rank", joined: "Joined date", sponsor: "Sponsor", state: "State", qr: "Referral QR code", tagline: "Tagline" };
+const SHOW_LABEL: Record<CardShowKey, string> = { photo: "Photo", memberId: "Member ID", rank: "Rank", joined: "Joined date", sponsor: "Sponsor", state: "State", qr: "Referral QR code", tagline: "Tagline", dob: "Date of birth", phone: "Phone number", email: "E-mail", signature: "Signature" };
 
-export function IdCardStudio({ initial, data }: { initial: CardDesign; data: Omit<CardData, "avatar"> & { avatarUrl: string | null } }) {
+export type CardInput = Omit<CardData, "avatar" | "banner" | "signature"> & { avatarUrl: string | null; bannerUrl: string | null; signatureUrl: string | null };
+
+/** Loads the member's pictures as data: URLs (so the SVG, PNG and PDF can embed them) and returns the full CardData. */
+export function useCardData(data: CardInput): CardData {
+  const [a, setA] = useState<string | null>(null);
+  const [b, setB] = useState<string | null>(null);
+  const [g, setG] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void toDataUrl(data.avatarUrl).then((u) => live && setA(u));
+    void toDataUrl(data.bannerUrl).then((u) => live && setB(u));
+    void toDataUrl(data.signatureUrl).then((u) => live && setG(u));
+    return () => {
+      live = false;
+    };
+  }, [data.avatarUrl, data.bannerUrl, data.signatureUrl]);
+  return useMemo(() => ({ ...data, avatar: a, banner: b, signature: g }), [data, a, b, g]);
+}
+
+export function IdCardStudio({ initial, data }: { initial: CardDesign; data: CardInput }) {
   const [d, setD] = useState<CardDesign>(initial);
-  const [avatar, setAvatar] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [saving, startSave] = useTransition();
-  useEffect(() => {
-    let live = true;
-    toDataUrl(data.avatarUrl).then((u) => live && setAvatar(u));
-    return () => {
-      live = false;
-    };
-  }, [data.avatarUrl]);
-
-  const c: CardData = useMemo(() => ({ ...data, avatar }), [data, avatar]);
+  const c = useCardData(data);
   const front = useMemo(() => cardSvg("front", d, c), [d, c]);
-  const back = useMemo(() => cardSvg("back", d, c), [d, c]);
+  const portrait = isPortrait(d);
+  const back = useMemo(() => (portrait ? null : cardSvg("back", d, c)), [d, c, portrait]);
+  const pages = [front, ...(back ? [back] : [])];
   const set = (patch: Partial<CardDesign>) => setD((x) => ({ ...x, ...patch }));
   const file = `sky-brand-id-${data.memberId}`;
 
@@ -50,10 +62,10 @@ export function IdCardStudio({ initial, data }: { initial: CardDesign; data: Omi
     <div className="space-y-5 p-5 lg:p-0">
       <div>
         <p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-faint">Template</p>
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6">
           {CARD_TEMPLATES.map(([k, l], i) => (
             <button key={k} type="button" onClick={() => set({ template: k })} aria-pressed={d.template === k} className={cn("rounded-xl p-1 text-center ring-2 transition", d.template === k ? "ring-brand" : "ring-transparent hover:ring-line")}>
-              <span className="block overflow-hidden rounded-lg [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: cardSvg("front", { ...d, template: k, show: { ...d.show, photo: false, qr: false, tagline: false } }, c, `t${i}`) }} />
+              <span className="block h-14 overflow-hidden rounded-lg [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: cardSvg("front", { ...d, template: k, show: { ...d.show, photo: false, qr: false, tagline: false, signature: false } }, { ...c, avatar: null, banner: null }, `t${i}`) }} />
               <span className="mt-1 block text-[11px] font-semibold">{l}</span>
             </button>
           ))}
@@ -124,25 +136,27 @@ export function IdCardStudio({ initial, data }: { initial: CardDesign; data: Omi
               <Palette className="size-4" /> Customise
             </Button>
           </div>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            {[["Front", front], ["Back", back]].map(([l, svg]) => (
+          <div className={cn("grid gap-4", portrait ? "mx-auto max-w-[270px]" : "md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2")}>
+            {([["Front", front], ...(back ? [["Back", back]] : [])] as [string, string][]).map(([l, svg]) => (
               <figure key={l}>
-                <div className="overflow-hidden rounded-[22px] shadow-lift [&>svg]:block [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg! }} />
+                <div className="overflow-hidden rounded-[20px] shadow-lift [&>svg]:block [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
                 <figcaption className="mt-1.5 text-center text-[12px] font-semibold uppercase tracking-wider text-faint">{l}</figcaption>
               </figure>
             ))}
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
             <Button disabled={!!busy} onClick={() => run("pf", async () => download(await cardPng(front), `${file}-front.png`))}>
-              <Download className="size-4" /> {busy === "pf" ? "Preparing…" : "Front PNG"}
+              <Download className="size-4" /> {busy === "pf" ? "Preparing…" : back ? "Front PNG" : "Download PNG"}
             </Button>
-            <Button disabled={!!busy} onClick={() => run("pb", async () => download(await cardPng(back), `${file}-back.png`))}>
-              <Download className="size-4" /> {busy === "pb" ? "Preparing…" : "Back PNG"}
-            </Button>
-            <Button variant="dark" disabled={!!busy} onClick={() => run("pdf", async () => download(await cardPdf(front, back), `${file}.pdf`))}>
+            {back && (
+              <Button disabled={!!busy} onClick={() => run("pb", async () => download(await cardPng(back), `${file}-back.png`))}>
+                <Download className="size-4" /> {busy === "pb" ? "Preparing…" : "Back PNG"}
+              </Button>
+            )}
+            <Button variant="dark" disabled={!!busy} onClick={() => run("pdf", async () => download(await cardPdf(pages), `${file}.pdf`))}>
               <FileText className="size-4" /> {busy === "pdf" ? "Preparing…" : "PDF (print size)"}
             </Button>
-            <Button variant="outline" disabled={!!busy} onClick={() => run("pr", () => printCards(front, back))}>
+            <Button variant="outline" disabled={!!busy} onClick={() => run("pr", () => printCards(pages))}>
               <Printer className="size-4" /> Print
             </Button>
           </div>

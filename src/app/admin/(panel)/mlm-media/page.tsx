@@ -1,8 +1,8 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { PageHeader } from "@/features/admin/components/AdminUI";
-import { adminAds, adminVideos } from "@/features/mlm/media/queries";
-import { AdForm, AddPanel, Badge, RowTools, VideoForm } from "@/features/mlm/media/components/MediaAdmin";
+import { adminAds, adminRequests, adminVideos } from "@/features/mlm/media/queries";
+import { AdForm, AddPanel, Badge, RequestRow, RowTools, VideoForm } from "@/features/mlm/media/components/MediaAdmin";
 
 export const metadata = { title: "MLM media" };
 
@@ -19,7 +19,7 @@ const AUD: Record<string, string> = { all: "Everyone", leaders: "Leaders", new: 
 
 // Admin → MLM media: the welcome video series members watch in order, and the ad slots on their dashboard. Docs: docs/modules/mlm-member.md
 export default async function MlmMediaPage() {
-  const [videos, ads, lib] = await Promise.all([adminVideos(), adminAds(), library()]);
+  const [videos, ads, lib, requests] = await Promise.all([adminVideos(), adminAds(), library(), adminRequests()]);
   return (
     <div>
       <PageHeader
@@ -73,6 +73,15 @@ export default async function MlmMediaPage() {
           </article>
         ))}
         {ads.length === 0 && <p className="text-[13px] text-muted">No ads yet.</p>}
+      </div>
+
+      <h2 className="mb-2 mt-10 font-display text-lg font-bold">Account requests</h2>
+      <p className="mb-2 text-[13px] text-muted">Members ask to transfer ownership or close their account from their profile. Approving a closure only schedules the clean-up 15 days out.</p>
+      <div className="space-y-3">
+        {requests.map((r) => (
+          <RequestRow key={r.id} r={r} />
+        ))}
+        {requests.length === 0 && <p className="text-[13px] text-muted">No requests.</p>}
       </div>
     </div>
   );
