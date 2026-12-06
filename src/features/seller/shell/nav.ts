@@ -22,6 +22,10 @@ export const SELLER_NAV: NavItem[] = [
   { href: "/seller/design", label: "Design studio", icon: "Palette", group: "grow", keywords: "design product mockup" },
   { href: "/seller/funding", label: "Funding & loans", icon: "Landmark", group: "grow", keywords: "loan finance credit working capital lender" },
   { href: "/seller/sales", label: "Upcoming sales", icon: "BadgePercent", group: "grow", keywords: "sale festival deal opt in promotion" },
+  { href: "/seller/promote", label: "Promote & highlight", icon: "Zap", group: "grow", keywords: "advertise highlight sponsored featured boost" },
+  { href: "/seller/influencers", label: "Creators & influencers", icon: "Clapperboard", group: "grow", keywords: "influencer creator video reel promote brand" },
+  { href: "/seller/messages", label: "Business chat", icon: "MessageSquareText", group: "commerce", keywords: "chat messages inbox buyers suppliers" },
+  { href: "/seller/help", label: "Talk to us", icon: "LifeBuoy", group: "commerce", keywords: "support help call callback chat ca documentation" },
   { href: "/seller/compliance", label: "Compliance", icon: "ShieldCheck", group: "grow", keywords: "gst gstin msme ca certificates licence" },
 ];
 

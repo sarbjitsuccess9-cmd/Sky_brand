@@ -44,7 +44,8 @@ export function setupDone(rows: SetupRows): Record<SetupKey, boolean> {
     type: has(rows.business_category),
     brand: has(rows.business_name, 2),
     where: has(rows.business_country) && has(rows.business_state),
-    platforms: rows.modules > 0,
+    // A pick counts even when it adds no business module (e.g. Networking / MLM has none).
+    platforms: rows.modules > 0 || (pref.platforms ?? []).some((k) => PLATFORMS.some((x) => x.key === k)),
     phone: (rows.mobile ?? "").replace(/\D/g, "").length >= 8,
   };
 }
