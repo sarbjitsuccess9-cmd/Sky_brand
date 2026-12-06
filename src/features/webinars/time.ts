@@ -41,6 +41,7 @@ export const IST = "Asia/Kolkata";
 export const dateLong = (d: Date, tz = IST) => fmt(d, tz, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 export const dateShort = (d: Date, tz = IST) => fmt(d, tz, { day: "numeric", month: "short" });
 export const timeShort = (d: Date, tz = IST) => fmt(d, tz, { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s?([ap])m/i, (_, x: string) => ` ${x.toUpperCase()}M`);
-export const tzAbbr = (d: Date, tz = IST) => fmt(d, tz, { timeZoneName: "short" }, "en-US").split(" ").pop() ?? tz;
+const ABBR: Record<string, string> = { "Asia/Kolkata": "IST", "Asia/Dubai": "GST", "Asia/Singapore": "SGT", "Asia/Kathmandu": "NPT", "Asia/Dhaka": "BST", "Australia/Sydney": "AEST" };
+export const tzAbbr = (d: Date, tz = IST) => ABBR[tz] ?? fmt(d, tz, { timeZoneName: "short" }, "en-US").split(" ").pop() ?? tz;
 /** Calendar day key "YYYY-MM-DD" in a zone. */
 export const dayKey = (d: Date, tz = IST) => fmt(d, tz, { year: "numeric", month: "2-digit", day: "2-digit" }, "en-CA");

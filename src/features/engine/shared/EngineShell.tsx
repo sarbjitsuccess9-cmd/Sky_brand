@@ -18,6 +18,7 @@ import {
   Package,
   Paintbrush,
   Rocket,
+  Megaphone,
   Settings,
   ShoppingBag,
   Tag,
@@ -104,6 +105,7 @@ export function EngineShell({
       items: [
         { href: "/engine/growth", label: "Growth", icon: Rocket },
         { href: "/engine/leadgen", label: "Lead generator", icon: Magnet },
+        { href: "/engine/promote", label: "Promote", icon: Megaphone },
         { href: "/engine/sales", label: "Upcoming sales", icon: BadgePercent },
         { href: "/engine/promote", label: "Promote & highlight", icon: Zap },
         { href: "/engine/influencers", label: "Creators & influencers", icon: Clapperboard },

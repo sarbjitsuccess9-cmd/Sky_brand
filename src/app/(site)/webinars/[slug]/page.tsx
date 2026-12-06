@@ -72,7 +72,7 @@ export default async function WebinarPage({ params, searchParams }: { params: Pr
   const h2 = "font-display text-[22px] font-bold tracking-[-0.02em] sm:text-2xl";
 
   return (
-    <div className="pb-28 lg:pb-16">
+    <div className="pb-48 lg:pb-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <section className="relative isolate overflow-hidden bg-night text-white">
         <Img src={w.cover ?? "/media/banners/banner-education.jpg"} alt="" className="absolute inset-0 -z-20 size-full object-cover opacity-40" />

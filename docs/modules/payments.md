@@ -20,7 +20,7 @@ One table, one button, one handler per thing you can pay for.
 - `fulfil(refId, payment)` runs **once** (`sky_payments.fulfilled_at`); if it throws, `fulfilled_at` is cleared and the payment shows "Not activated yet" with an **Activate again** button.
 
 ## Purposes
-`plan` (one month) · `subscription_cycle` (`<plan_id>:<monthly|halfyearly|yearly>`) · `expert_session` · `course` · `agent_setup` · `lead_pack` · `automation_service` · `warehouse` · `mlm_order` · `mlm_plan`. Add one: extend `PaymentPurpose`, `PURPOSES` (server.ts), `HANDLERS` (fulfil.ts), add `handlers/<purpose>.ts`.
+`plan` (one month) · `subscription_cycle` (`<plan_id>:<monthly|halfyearly|yearly>`) · `expert_session` · `course` · `webinar` (held seat at a paid event, `webinar_registrations.id`) · `agent_setup` · `lead_pack` · `automation_service` · `warehouse` · `mlm_order` · `mlm_plan`. Add one: extend `PaymentPurpose`, `PURPOSES` (server.ts), `HANDLERS` (fulfil.ts), add `handlers/<purpose>.ts`.
 
 ## Tables (`db/migrations/057_payments_support.sql`)
 - `sky_payments` — `purpose`+`ref_id` = what, `payer_role`+`payer_id` = who, `amount` (before GST), `gst_percent`, `total`, `mode` razorpay|offline, `status` created|paid|failed|offline_pending|refunded, `fulfilled_at`, `meta`.

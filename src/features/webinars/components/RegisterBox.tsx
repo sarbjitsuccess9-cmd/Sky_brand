@@ -161,8 +161,8 @@ export function RegisterBox({ w, member, reg }: { w: BoxWebinar; member: BoxMemb
         </div>
         {body}
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 pb-safe pt-3 backdrop-blur-xl lg:hidden">
-        <div className="mx-auto flex max-w-xl items-center gap-3 pb-3">
+      <div className="fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-40 border-t border-line bg-white/95 px-4 pt-3 backdrop-blur-xl lg:hidden">
+        <div className="mx-auto flex max-w-xl items-center gap-3 pb-2.5">
           <div className="min-w-0">
             <p className="font-display text-xl font-extrabold leading-none">{price}</p>
             {w.seatsLeft !== null && !w.ended && <p className={cn("mt-1 text-[12px]", w.seatsLeft <= 10 ? "font-semibold text-sale" : "text-muted")}>{w.full ? "Full" : `${w.seatsLeft} seats left`}</p>}

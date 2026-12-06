@@ -33,6 +33,7 @@ import {
   Video,
   Users,
   X,
+  Megaphone,
 } from "lucide-react";
 import { Mark } from "@/components/layout/Logo";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: "/admin/categories", label: "Categories", icon: FolderTree },
       { href: "/admin/banners", label: "Banners", icon: ImageIcon },
       { href: "/admin/sales", label: "Upcoming sales", icon: BadgePercent },
+      { href: "/admin/visibility", label: "Visibility & reviews", icon: Megaphone },
     ],
   },
   {

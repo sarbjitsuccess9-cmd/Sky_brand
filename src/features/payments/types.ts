@@ -13,6 +13,7 @@ export type PaymentPurpose =
   | "mlm_plan" // joining / upgrading an MLM plan (handler owned by the MLM workstream, src/features/payments/handlers/mlm_plan.ts)
   | "influencer_campaign" // brand pays the agreed creator fee into Sky's hold (refId = sky_influencer_engagements.id)
   | "subscription_cycle"
+  | "promotion" // highlight / ad placement (refId = sky_promotions.id; handler creates sky_highlights)
   | "test_payment"; // ₹1 self-test from Admin → Support → Payments (does nothing when paid) // Business Engine plan for a billing cycle (refId = "<plan_id>:<monthly|halfyearly|yearly>")
 
 export type PayInput = {

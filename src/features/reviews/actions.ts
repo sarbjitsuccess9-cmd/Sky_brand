@@ -12,6 +12,8 @@ import { REVIEW_TARGETS, type TargetRef } from "./types";
 
 export type ReviewResult = { ok?: boolean; error?: string; message?: string; at?: number } | undefined;
 const ok = (message: string): ReviewResult => ({ ok: true, message, at: Date.now() });
+type AdminResult = { ok: boolean; message: string; ts: number } | undefined;
+const adm = (ok: boolean, message: string): AdminResult => ({ ok, message, ts: Date.now() });
 const fail = (error: string): ReviewResult => ({ ok: false, error, at: Date.now() });
 
 const Write = z.object({
@@ -106,12 +108,12 @@ export async function reportReviewAction(input: { id: number; reason?: string })
 /* ── Staff moderation ─────────────────────────────────────────────────────────────── */
 const Mod = z.object({ id: z.coerce.number().int().positive(), to: z.enum(["published", "hidden", "delete", "dismiss"]), reason: z.string().trim().max(200).default("") });
 
-export async function moderateReviewAction(_p: ReviewResult, fd: FormData): Promise<ReviewResult> {
+export async function moderateReviewAction(_p: AdminResult, fd: FormData): Promise<AdminResult> {
   await requireRole("admin");
   const v = Mod.safeParse(Object.fromEntries(fd));
-  if (!v.success) return fail("Check the form.");
+  if (!v.success) return adm(false, "Check the form.");
   const row = await one<{ target_type: string; target_role: string; target_id: number }>("SELECT target_type, target_role, target_id FROM sky_reviews WHERE id = ?", [v.data.id]);
-  if (!row) return fail("Review not found.");
+  if (!row) return adm(false, "Review not found.");
   if (v.data.to === "delete") await exec("DELETE FROM sky_reviews WHERE id = ?", [v.data.id]);
   else if (v.data.to === "dismiss") {
     await exec("UPDATE sky_review_reports SET status = 'dismissed' WHERE review_id = ? AND status = 'open'", [v.data.id]);
@@ -122,5 +124,5 @@ export async function moderateReviewAction(_p: ReviewResult, fd: FormData): Prom
   }
   await refreshSummary({ type: row.target_type as TargetRef["type"], id: Number(row.target_id), role: row.target_role });
   revalidatePath("/admin/visibility");
-  return ok(v.data.to === "published" ? "Review published." : v.data.to === "hidden" ? "Review hidden." : v.data.to === "delete" ? "Review deleted." : "Reports dismissed.");
+  return adm(true, v.data.to === "published" ? "Review published." : v.data.to === "hidden" ? "Review hidden." : v.data.to === "delete" ? "Review deleted." : "Reports dismissed.");
 }
