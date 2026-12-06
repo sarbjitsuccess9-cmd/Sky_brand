@@ -89,3 +89,34 @@ CREATE TABLE IF NOT EXISTS mlm_ads (
   UNIQUE KEY uq_slug (slug),
   KEY idx_live (is_active, sort_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Reference-profile fields: biometrics (Aadhaar / PAN are AES-GCM encrypted, only the last digits are kept in clear), signature, who-can-see settings.
+ALTER TABLE mlm_member_profiles
+  ADD COLUMN IF NOT EXISTS dob DATE NULL,
+  ADD COLUMN IF NOT EXISTS aadhaar_enc VARCHAR(300) NULL,
+  ADD COLUMN IF NOT EXISTS aadhaar_last4 CHAR(4) NULL,
+  ADD COLUMN IF NOT EXISTS pan_enc VARCHAR(300) NULL,
+  ADD COLUMN IF NOT EXISTS pan_last4 CHAR(4) NULL,
+  ADD COLUMN IF NOT EXISTS signature_url VARCHAR(255) NULL,
+  ADD COLUMN IF NOT EXISTS profile_visibility VARCHAR(12) NOT NULL DEFAULT 'everyone',  -- me | followers | everyone
+  ADD COLUMN IF NOT EXISTS tag_permission VARCHAR(12) NOT NULL DEFAULT 'group',          -- group | everyone
+  ADD COLUMN IF NOT EXISTS show_email TINYINT(1) NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS allow_follow TINYINT(1) NOT NULL DEFAULT 1;
+
+-- Transfer-ownership and delete-account REQUESTS. Nothing is destroyed here: staff approve in Admin → MLM videos & ads → Account requests;
+-- an approved delete only schedules the clean-up 15 days out (same retention rule as leaving a program, docs/modules/programs.md).
+CREATE TABLE IF NOT EXISTS mlm_member_requests (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  member_id INT NOT NULL,
+  kind VARCHAR(12) NOT NULL,                          -- transfer | delete
+  note VARCHAR(600) NULL,
+  new_owner_email VARCHAR(120) NULL,                  -- transfer only
+  status VARCHAR(12) NOT NULL DEFAULT 'pending',      -- pending | approved | rejected | cancelled
+  staff_note VARCHAR(300) NULL,
+  purge_after DATETIME NULL,
+  decided_by INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  decided_at DATETIME NULL,
+  KEY idx_member (member_id, status),
+  KEY idx_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

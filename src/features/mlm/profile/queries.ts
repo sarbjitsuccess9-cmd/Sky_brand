@@ -1,6 +1,9 @@
 import "server-only";
 import { exec, one } from "@/lib/db";
 import { env } from "@/lib/env";
+import { verifyPassword } from "@/lib/password";
+import { allow } from "@/lib/rateLimit";
+import { decryptSensitive, maskAadhaar, maskPan as maskPanFull } from "@/features/funding/crypto";
 import { NOTIFY_DEFAULTS, DEFAULT_CARD, cardDesignSchema, type CardDesign, type NotifyKey } from "./schemas";
 
 export type MemberProfile = {
@@ -16,13 +19,15 @@ export type MemberProfile = {
   mobile: string;
   whatsapp: string;
   altMobile: string;
-  socials: Record<"instagram" | "youtube" | "facebook" | "linkedin" | "website", string>;
+  socials: Record<"instagram" | "youtube" | "facebook" | "linkedin" | "x" | "website", string>;
+  dob: string;
+  signature: string | null;
   address: { line1: string; line2: string; city: string; state: string; pincode: string };
   payout: { upi: string; holder: string; bankName: string; accountMasked: string; hasAccount: boolean; ifsc: string; branch: string; nomineeName: string; nomineeRelation: string };
-  kyc: { verified: boolean; pan: string; aadhaar: string; hasBank: boolean };
+  kyc: { verified: boolean; pan: string; aadhaar: string; hasBank: boolean; hasPan: boolean; hasAadhaar: boolean };
   language: string;
   theme: string;
-  privacy: { showPhoto: boolean; showName: boolean; showCity: boolean; showPhone: boolean; tree: string };
+  privacy: { showPhoto: boolean; showName: boolean; showCity: boolean; showPhone: boolean; tree: string; profile: string; tag: string; showEmail: boolean; allowFollow: boolean };
   notify: Record<NotifyKey, boolean>;
   card: CardDesign;
   joinedAt: string;
@@ -34,7 +39,6 @@ type Legacy = Record<string, string | number | null>;
 
 const s = (v: unknown) => (v == null ? "" : String(v));
 const tail = (v: string, n: number) => (v.length > n ? `${"•".repeat(Math.min(8, v.length - n))}${v.slice(-n)}` : v ? "•".repeat(v.length) : "");
-const maskPan = (v: string) => (v.length === 10 ? `${v.slice(0, 2)}••••••${v.slice(-2)}` : tail(v, 2));
 
 function json<T>(raw: unknown, fallback: T): T {
   if (typeof raw !== "string" || !raw) return fallback;
@@ -50,7 +54,7 @@ export async function getMemberProfile(memberId: number): Promise<MemberProfile 
   if (!m) return null;
   const p = await one<Record<string, string | number | null>>("SELECT * FROM mlm_member_profiles WHERE member_id = ? LIMIT 1", [memberId]);
   const sp = m.sponsor_id ? await one<{ user_id: string; name: string }>("SELECT user_id, name FROM m_vendor_list WHERE user_id = ? LIMIT 1", [m.sponsor_id]) : null;
-  const socials = json(p?.socials, { instagram: "", youtube: "", facebook: "", linkedin: "", website: "" });
+  const socials = json(p?.socials, { instagram: "", youtube: "", facebook: "", linkedin: "", x: "", website: "" });
   const acct = s(m.bank_account_number);
   const parsedCard = cardDesignSchema.safeParse(json(p?.card_design, DEFAULT_CARD));
   return {
@@ -67,6 +71,8 @@ export async function getMemberProfile(memberId: number): Promise<MemberProfile 
     whatsapp: s(p?.whatsapp),
     altMobile: s(p?.alt_mobile),
     socials,
+    dob: s(p?.dob).slice(0, 10),
+    signature: s(p?.signature_url) || null,
     address: { line1: s(m.address_line1), line2: s(m.address_line2), city: s(m.city), state: s(m.state), pincode: s(m.pincode) },
     payout: {
       upi: s(m.upi_id),
@@ -79,7 +85,15 @@ export async function getMemberProfile(memberId: number): Promise<MemberProfile 
       nomineeName: s(m.nominee_name),
       nomineeRelation: s(m.nominee_relation),
     },
-    kyc: { verified: Boolean(m.is_kyc_verified), pan: maskPan(s(m.pan_number)), aadhaar: tail(s(m.aadhaar_number), 4), hasBank: Boolean(acct || m.upi_id) },
+    kyc: {
+      verified: Boolean(m.is_kyc_verified),
+      // masked only: our encrypted copy first, else whatever the legacy PHP columns hold
+      pan: p?.pan_last4 ? maskPanFull(`XXXXXX${p.pan_last4}`) : s(m.pan_number) ? maskPanFull(s(m.pan_number)) : "",
+      aadhaar: p?.aadhaar_last4 ? maskAadhaar(s(p.aadhaar_last4)) : s(m.aadhaar_number) ? maskAadhaar(s(m.aadhaar_number)) : "",
+      hasPan: Boolean(p?.pan_enc || m.pan_number),
+      hasAadhaar: Boolean(p?.aadhaar_enc || m.aadhaar_number),
+      hasBank: Boolean(acct || m.upi_id),
+    },
     language: s(p?.language) || "en",
     theme: s(p?.theme) || "dark",
     privacy: {
@@ -88,6 +102,10 @@ export async function getMemberProfile(memberId: number): Promise<MemberProfile 
       showCity: p ? Boolean(p.show_city) : true,
       showPhone: p ? Boolean(p.show_phone) : false,
       tree: s(p?.tree_visibility) || "downline",
+      profile: s(p?.profile_visibility) || "everyone",
+      tag: s(p?.tag_permission) || "group",
+      showEmail: p ? Boolean(p.show_email) : false,
+      allowFollow: p ? Boolean(p.allow_follow) : true,
     },
     notify: json<Record<NotifyKey, boolean>>(p?.notify_json, NOTIFY_DEFAULTS),
     card: parsedCard.success ? parsedCard.data : DEFAULT_CARD,
@@ -117,3 +135,26 @@ export async function saveProfileCols(memberId: number, cols: Record<string, str
 }
 
 export const referralLink = (code: string) => `${env.appUrl}/signup?as=network&sponsor=${encodeURIComponent(code)}`;
+
+/** Checks the signed-in member's CURRENT password (the "Verify your password" step). Rate-limited. */
+export async function checkCurrentPassword(memberId: number, password: string): Promise<"ok" | "wrong" | "limited" | "none"> {
+  if (!allow(`mlm-pw:${memberId}`, 8, 10 * 60_000)) return "limited";
+  const r = await one<{ password: string | null }>("SELECT password FROM m_vendor_list WHERE id = ?", [memberId]);
+  if (!r?.password || !password) return "none";
+  return (await verifyPassword(password, r.password)) ? "ok" : "wrong";
+}
+
+/** Full Aadhaar / PAN for the "reveal" button. Server-side only, after a password check; never logged. */
+export async function revealBiometrics(memberId: number): Promise<{ aadhaar: string; pan: string }> {
+  const p = await one<{ aadhaar_enc: string | null; pan_enc: string | null }>("SELECT aadhaar_enc, pan_enc FROM mlm_member_profiles WHERE member_id = ?", [memberId]);
+  const m = await one<{ aadhaar_number: string | null; pan_number: string | null }>("SELECT aadhaar_number, pan_number FROM m_vendor_list WHERE id = ?", [memberId]);
+  const dec = (e: string | null | undefined, legacy: string | null | undefined) => {
+    try {
+      return e ? decryptSensitive(e) : (legacy ?? "");
+    } catch {
+      return "";
+    }
+  };
+  const a = dec(p?.aadhaar_enc, m?.aadhaar_number);
+  return { aadhaar: a ? `${a.slice(0, 4)} ${a.slice(4, 8)} ${a.slice(8)}` : "", pan: dec(p?.pan_enc, m?.pan_number) };
+}

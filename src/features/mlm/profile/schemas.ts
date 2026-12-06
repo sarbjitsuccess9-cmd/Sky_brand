@@ -56,10 +56,31 @@ export const aboutSchema = z.object({
   display_name: text(80),
   headline: text(120),
   bio: text(500),
+  mobile: z.string().trim().regex(/^\+?\d{8,14}$/, "Enter a valid phone number"),
+  dob: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : null))
+    .refine((v) => v === null || (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && v >= "1900-01-01" && v <= new Date().toISOString().slice(0, 10)), "Enter a valid date of birth"),
+  // Blank = keep what is saved. Stored AES-GCM encrypted (src/features/funding/crypto.ts), shown masked.
+  aadhaar: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v.replace(/[\s-]/g, "") : null))
+    .refine((v) => v === null || /^[2-9]\d{11}$/.test(v), "Aadhaar has 12 digits (4-4-4)"),
+  pan: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v.toUpperCase() : null))
+    .refine((v) => v === null || /^[A-Z]{5}\d{4}[A-Z]$/.test(v), "PAN looks like ABCDE1234F"),
   instagram: url,
   youtube: url,
   facebook: url,
   linkedin: url,
+  x: url,
   website: url,
 });
 
@@ -70,7 +91,6 @@ const phone = z
   .transform((v) => (v ? v.replace(/[\s-]/g, "") : null))
   .refine((v) => v === null || /^\+?\d{8,14}$/.test(v), "Enter a valid phone number");
 export const contactSchema = z.object({
-  mobile: z.string().trim().regex(/^\+?\d{8,14}$/, "Enter a valid mobile number"),
   whatsapp: phone,
   alt_mobile: phone,
   address_line1: text(200),
@@ -109,6 +129,10 @@ export const privacySchema = z.object({
   show_city: z.boolean(),
   show_phone: z.boolean(),
   tree_visibility: z.enum(["everyone", "downline", "sponsor", "private"]),
+  profile_visibility: z.enum(["me", "followers", "everyone"]),
+  tag_permission: z.enum(["group", "everyone"]),
+  show_email: z.boolean(),
+  allow_follow: z.boolean(),
 });
 
 export const prefsSchema = z.object({
@@ -130,6 +154,7 @@ export const emailConfirmSchema = z.object({ email: z.email().max(100), code: z.
 
 /* ID card design (stored as JSON in mlm_member_profiles.card_design) */
 export const CARD_TEMPLATES = [
+  ["profile", "Profile"],
   ["aurora", "Aurora"],
   ["carbon", "Carbon"],
   ["clean", "Clean"],
@@ -143,7 +168,7 @@ export const CARD_FONTS = [
   ["rounded", "Friendly rounded", `"Trebuchet MS", "Segoe UI", Verdana, sans-serif`],
   ["elegant", "Elegant", `Palatino, "Palatino Linotype", "Book Antiqua", serif`],
 ] as const;
-export const CARD_SHOW = ["photo", "memberId", "rank", "joined", "sponsor", "state", "qr", "tagline"] as const;
+export const CARD_SHOW = ["photo", "memberId", "rank", "joined", "sponsor", "state", "qr", "tagline", "dob", "phone", "email", "signature"] as const;
 export type CardShowKey = (typeof CARD_SHOW)[number];
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -153,16 +178,16 @@ export const cardDesignSchema = z.object({
   c2: hex,
   font: z.enum(CARD_FONTS.map((f) => f[0]) as [string, ...string[]]),
   tagline: z.string().trim().max(60),
-  show: z.object(Object.fromEntries(CARD_SHOW.map((k) => [k, z.boolean()])) as Record<CardShowKey, z.ZodBoolean>),
+  show: z.object(Object.fromEntries(CARD_SHOW.map((k) => [k, z.boolean().default(true)])) as Record<CardShowKey, z.ZodDefault<z.ZodBoolean>>),
 });
 export type CardDesign = z.infer<typeof cardDesignSchema>;
 export const DEFAULT_CARD: CardDesign = {
-  template: "aurora",
+  template: "profile",
   c1: "#1463FF",
   c2: "#22D3EE",
   font: "modern",
   tagline: "One world. Many possibilities.",
-  show: { photo: true, memberId: true, rank: true, joined: true, sponsor: true, state: true, qr: true, tagline: true },
+  show: { photo: true, memberId: true, rank: true, joined: true, sponsor: true, state: true, qr: true, tagline: true, dob: true, phone: true, email: true, signature: true },
 };
 export const CARD_PRESETS: [string, string, string][] = [
   ["Sky", "#1463FF", "#22D3EE"],
@@ -174,3 +199,19 @@ export const CARD_PRESETS: [string, string, string][] = [
   ["Rose", "#BE123C", "#FB7185"],
   ["Slate", "#0F172A", "#64748B"],
 ];
+
+export const VISIBILITY = [
+  ["me", "Only me"],
+  ["followers", "My followers"],
+  ["everyone", "Everyone"],
+] as const;
+export const TAGGING = [
+  ["group", "Group members"],
+  ["everyone", "Everyone"],
+] as const;
+
+export const requestSchema = z.object({
+  kind: z.enum(["transfer", "delete"]),
+  note: z.string().trim().max(600).optional().transform((v) => v || null),
+  new_owner_email: z.string().trim().toLowerCase().optional().transform((v) => v || null),
+}).refine((v) => v.kind !== "transfer" || (v.new_owner_email !== null && z.email().safeParse(v.new_owner_email).success), { message: "Enter the email of the person who should take over", path: ["new_owner_email"] });

@@ -9,11 +9,12 @@ import { saveUpload, UploadError } from "@/lib/storage";
 import { allow } from "@/lib/rateLimit";
 import { networkEmailTaken } from "@/features/accounts/network";
 import { issueOtp, verifyOtp } from "./otp";
-import { saveProfileCols } from "./queries";
+import { encryptSensitive } from "@/features/funding/crypto";
+import { checkCurrentPassword, revealBiometrics, saveProfileCols } from "./queries";
 import { revokeDevice, revokeOtherDevices } from "./sessions";
-import { aboutSchema, cardDesignSchema, contactSchema, emailConfirmSchema, emailRequestSchema, passwordSchema, payoutSchema, prefsSchema, privacySchema } from "./schemas";
+import { aboutSchema, cardDesignSchema, contactSchema, emailConfirmSchema, emailRequestSchema, passwordSchema, payoutSchema, prefsSchema, privacySchema, requestSchema } from "./schemas";
 
-export type ProfileState = { ok?: boolean; error?: string; message?: string; sentTo?: string; devNote?: string; url?: string } | undefined;
+export type ProfileState = { ok?: boolean; error?: string; message?: string; sentTo?: string; devNote?: string; url?: string; needsPassword?: boolean; reveal?: { aadhaar: string; pan: string } } | undefined;
 
 const guard = () => requireRole("network", "/network/profile");
 const str = (fd: FormData, k: string) => (typeof fd.get(k) === "string" ? (fd.get(k) as string) : "");
@@ -23,6 +24,13 @@ const done = (message: string): ProfileState => {
   revalidatePath("/network", "layout");
   return { ok: true, message };
 };
+/** "Verify your password" step: every sensitive save carries the member's CURRENT password and it is checked here, on the server. */
+async function gate(uid: number, fd: FormData): Promise<ProfileState | null> {
+  const r = await checkCurrentPassword(uid, str(fd, "confirm_password"));
+  if (r === "ok") return null;
+  const error = r === "limited" ? "Too many tries. Please wait a few minutes." : r === "none" ? "Enter your current password to continue. (Signed up with Google? Set a password first under Security → Change password.)" : "That password isn't right.";
+  return { error, needsPassword: true };
+}
 /** Blank means "leave as is" for sensitive payout fields; everything else overwrites. */
 const keepIfBlank = (v: string | null, col: string, cols: Record<string, string | null>) => {
   if (v !== null) cols[col] = v;
@@ -32,24 +40,34 @@ export async function saveAboutAction(_p: ProfileState, fd: FormData): Promise<P
   const s = await guard();
   const r = aboutSchema.safeParse(Object.fromEntries(fd.entries()));
   if (!r.success) return { error: firstIssue(r.error) };
+  const denied = await gate(s.uid, fd);
+  if (denied) return denied;
   const d = r.data;
-  await saveProfileCols(s.uid, {
+  const cols: Record<string, string | number | null> = {
     display_name: d.display_name,
     headline: d.headline,
     bio: d.bio,
-    socials: JSON.stringify({ instagram: d.instagram ?? "", youtube: d.youtube ?? "", facebook: d.facebook ?? "", linkedin: d.linkedin ?? "", website: d.website ?? "" }),
-  });
-  return done("Your profile is saved.");
+    dob: d.dob,
+    socials: JSON.stringify({ instagram: d.instagram ?? "", youtube: d.youtube ?? "", facebook: d.facebook ?? "", linkedin: d.linkedin ?? "", x: d.x ?? "", website: d.website ?? "" }),
+  };
+  // Aadhaar / PAN: blank keeps the saved value; a new one is encrypted (AES-GCM) and only the last 4 are kept readable.
+  if (d.aadhaar) Object.assign(cols, { aadhaar_enc: encryptSensitive(d.aadhaar), aadhaar_last4: d.aadhaar.slice(-4) });
+  if (d.pan) Object.assign(cols, { pan_enc: encryptSensitive(d.pan), pan_last4: d.pan.slice(-4) });
+  await exec("UPDATE m_vendor_list SET mobile = ? WHERE id = ?", [d.mobile, s.uid]);
+  await saveProfileCols(s.uid, cols);
+  return done("Your information is saved.");
 }
 
 export async function saveContactAction(_p: ProfileState, fd: FormData): Promise<ProfileState> {
   const s = await guard();
   const r = contactSchema.safeParse(Object.fromEntries(fd.entries()));
   if (!r.success) return { error: firstIssue(r.error) };
+  const denied = await gate(s.uid, fd);
+  if (denied) return denied;
   const d = r.data;
   await exec(
-    "UPDATE m_vendor_list SET mobile = ?, address_line1 = ?, address_line2 = ?, city = ?, state = ?, pincode = ? WHERE id = ?",
-    [d.mobile, d.address_line1, d.address_line2, d.city, d.state, d.pincode, s.uid],
+    "UPDATE m_vendor_list SET address_line1 = ?, address_line2 = ?, city = ?, state = ?, pincode = ? WHERE id = ?",
+    [d.address_line1, d.address_line2, d.city, d.state, d.pincode, s.uid],
   );
   await saveProfileCols(s.uid, { whatsapp: d.whatsapp, alt_mobile: d.alt_mobile });
   return done("Contact details saved.");
@@ -59,6 +77,8 @@ export async function savePayoutAction(_p: ProfileState, fd: FormData): Promise<
   const s = await guard();
   const r = payoutSchema.safeParse(Object.fromEntries(fd.entries()));
   if (!r.success) return { error: firstIssue(r.error) };
+  const denied = await gate(s.uid, fd);
+  if (denied) return denied;
   const d = r.data;
   // Account number and IFSC are masked on screen, so a blank box keeps what is already saved.
   const cols: Record<string, string | null> = { nominee_name: d.nominee_name, nominee_relation: d.nominee_relation, bank_account_holder_name: d.bank_account_holder_name, bank_name: d.bank_name, bank_branch: d.bank_branch, upi_id: d.upi_id };
@@ -77,10 +97,14 @@ export async function savePrivacyAction(_p: ProfileState, fd: FormData): Promise
     show_city: flag(fd, "show_city"),
     show_phone: flag(fd, "show_phone"),
     tree_visibility: str(fd, "tree_visibility"),
+    profile_visibility: str(fd, "profile_visibility"),
+    tag_permission: str(fd, "tag_permission"),
+    show_email: flag(fd, "show_email"),
+    allow_follow: flag(fd, "allow_follow"),
   });
   if (!r.success) return { error: firstIssue(r.error) };
   const d = r.data;
-  await saveProfileCols(s.uid, { show_photo: +d.show_photo, show_name: +d.show_name, show_city: +d.show_city, show_phone: +d.show_phone, tree_visibility: d.tree_visibility });
+  await saveProfileCols(s.uid, { show_photo: +d.show_photo, show_name: +d.show_name, show_city: +d.show_city, show_phone: +d.show_phone, tree_visibility: d.tree_visibility, profile_visibility: d.profile_visibility, tag_permission: d.tag_permission, show_email: +d.show_email, allow_follow: +d.allow_follow });
   return done("Privacy settings saved.");
 }
 
@@ -196,4 +220,63 @@ export async function signOutAllAction() {
   const s = await guard();
   await revokeOtherDevices(s.uid);
   redirect("/network/profile/signout");
+}
+
+/* ── Signature (PNG drawn on the canvas) ─────────────────────────────────────────────── */
+
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const MAX_SIGNATURE = 300 * 1024;
+
+export async function saveSignatureAction(_p: ProfileState, fd: FormData): Promise<ProfileState> {
+  const s = await guard();
+  const file = fd.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Draw your signature first." };
+  if (file.type !== "image/png" || file.size > MAX_SIGNATURE) return { error: "The signature must be a PNG under 300 KB." };
+  const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  if (!PNG_MAGIC.every((b, i) => head[i] === b)) return { error: "That isn't a valid PNG picture." };
+  const denied = await gate(s.uid, fd);
+  if (denied) return denied;
+  if (!allow(`mlm-sig:${s.uid}`, 10, 60 * 60_000)) return { error: "Too many changes. Try again in a while." };
+  const url = await saveUpload(file, "mlm/signatures"); // random file name; the owner is always the session's member
+  await saveProfileCols(s.uid, { signature_url: url });
+  return { ...done("Signature saved."), url: url ?? undefined };
+}
+
+export async function removeSignatureAction(_p: ProfileState, fd: FormData): Promise<ProfileState> {
+  const s = await guard();
+  const denied = await gate(s.uid, fd);
+  if (denied) return denied;
+  await saveProfileCols(s.uid, { signature_url: null });
+  return done("Signature removed.");
+}
+
+/** "Reveal after password check": returns the full Aadhaar / PAN once, to this member only. */
+export async function revealBiometricsAction(_p: ProfileState, fd: FormData): Promise<ProfileState> {
+  const s = await guard();
+  const denied = await gate(s.uid, fd);
+  if (denied) return denied;
+  return { ok: true, reveal: await revealBiometrics(s.uid) };
+}
+
+/* ── Transfer ownership / delete account: REQUESTS only (staff decide; nothing is destroyed here) ── */
+
+export async function requestAccountChangeAction(_p: ProfileState, fd: FormData): Promise<ProfileState> {
+  const s = await guard();
+  const r = requestSchema.safeParse({ kind: str(fd, "kind"), note: str(fd, "note"), new_owner_email: str(fd, "new_owner_email") });
+  if (!r.success) return { error: firstIssue(r.error) };
+  const denied = await gate(s.uid, fd);
+  if (denied) return denied;
+  const open = await one("SELECT id FROM mlm_member_requests WHERE member_id = ? AND kind = ? AND status = 'pending'", [s.uid, r.data.kind]);
+  if (open) return { error: "You already have a pending request of this kind. Our team will contact you." };
+  if (!allow(`mlm-req:${s.uid}`, 3, 24 * 60 * 60_000)) return { error: "Too many requests today." };
+  await exec("INSERT INTO mlm_member_requests (member_id, kind, note, new_owner_email) VALUES (?, ?, ?, ?)", [s.uid, r.data.kind, r.data.note, r.data.new_owner_email]);
+  revalidatePath("/network/profile");
+  return { ok: true, message: r.data.kind === "delete" ? "Request sent. If approved, your data is kept for 15 days before it is cleared." : "Request sent. Our team will verify both of you before anything changes." };
+}
+
+export async function cancelAccountRequestAction(id: number): Promise<ProfileState> {
+  const s = await guard();
+  await exec("UPDATE mlm_member_requests SET status = 'cancelled', decided_at = NOW() WHERE id = ? AND member_id = ? AND status = 'pending'", [id, s.uid]);
+  revalidatePath("/network/profile");
+  return { ok: true, message: "Request cancelled." };
 }
