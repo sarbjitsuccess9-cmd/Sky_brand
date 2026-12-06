@@ -62,9 +62,10 @@ export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, in
     try {
       const raw = localStorage.getItem(lsKey);
       if (!raw || mode === "draft") return;
-      const v = JSON.parse(raw) as { s: EditorState; at: number };
+      const v = JSON.parse(raw) as { s: EditorState; at: number; id?: number };
       if (v?.s?.lines?.length && Date.now() - v.at < 3 * 86400_000 && JSON.stringify(v.s) !== JSON.stringify(initial)) {
         setS(v.s);
+        if (v.id) setId(v.id);
         posTouched.current = true;
         toast({ kind: "info", title: "Restored your unsaved bill", body: "Picked up where you left off on this device.", actions: [{ label: "Start fresh", onClick: () => { localStorage.removeItem(lsKey); setS(initial); } }] });
       }
@@ -74,8 +75,8 @@ export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, in
   const debounced = useDebounced(s, 500);
   useEffect(() => {
     if (!dirty.current) return;
-    try { localStorage.setItem(lsKey, JSON.stringify({ s: debounced, at: Date.now() })); } catch { /* ignore */ }
-  }, [debounced, lsKey]);
+    try { localStorage.setItem(lsKey, JSON.stringify({ s: debounced, at: Date.now(), id })); } catch { /* ignore */ }
+  }, [debounced, lsKey, id]);
 
   // ---- derived money
   const intra = gstDoc ? isIntraState(profile.stateCode, s.placeOfSupply) : true;
@@ -182,7 +183,7 @@ export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, in
   };
 
   // ---- submit
-  const gridCols = ["minmax(0,1fr)", gstDoc ? "92px" : "", "70px", "74px", "98px", "118px", gstDoc ? "84px" : "", s.showCess ? "64px" : "", "106px", "32px"].filter(Boolean).join(" ");
+  const gridCols = ["minmax(0,1fr)", gstDoc ? "84px" : "", "64px", "64px", "92px", "108px", gstDoc ? "72px" : "", s.showCess ? "60px" : "", "100px", "30px"].filter(Boolean).join(" ");
   const fail = (path: string, message: string) => {
     setErr({ path, message });
     toast({ kind: "error", title: "One thing to fix", body: message });
@@ -373,8 +374,8 @@ export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, in
           </div>
         </Step>
 
-        <Step n={3} id="step-items" title="Items" hint="Type a name — your products and the default catalogue (with HSN/GST) autocomplete. Enter jumps to the next field.">
-          <div className="mb-2 hidden gap-2 px-0.5 text-[11px] font-semibold uppercase tracking-wider text-faint md:grid" style={{ gridTemplateColumns: gridCols }}>
+        <Step n={3} id="step-items" className="@container" title="Items" hint="Type a name — your products and the default catalogue (with HSN/GST) autocomplete. Enter jumps to the next field.">
+          <div className="mb-2 hidden gap-2 px-0.5 text-[11px] font-semibold uppercase tracking-wider text-faint @4xl:grid" style={{ gridTemplateColumns: gridCols }}>
             <span>Item</span>{gstDoc ? <span>HSN/SAC</span> : null}<span>Qty</span><span>Unit</span><span>Price ₹</span><span>Discount</span>{gstDoc ? <span>GST %</span> : null}{s.showCess ? <span>Cess %</span> : null}<span className="text-right">Amount</span><span />
           </div>
           <div className="space-y-2.5">
@@ -460,10 +461,10 @@ export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, in
             <AnimatedMoney value={totals.grand} className="font-display text-[20px] font-bold" />
             {saved ? <span className="ml-2 hidden text-[11.5px] text-muted sm:inline">{saved}</span> : null}
           </div>
-          <button type="button" onClick={() => setPreviewOpen(true)} className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line px-4 text-[13px] font-semibold lg:hidden"><Eye className="size-4" /> Preview</button>
+          <button type="button" onClick={() => setPreviewOpen(true)} aria-label="Preview the bill" className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-semibold lg:hidden"><Eye className="size-4" /> <span className="hidden sm:inline">Preview</span></button>
           {!isEdit ? (
-            <button type="button" onClick={() => submit("draft")} disabled={Boolean(busy)} className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line px-4 text-[13px] font-semibold transition hover:bg-mist disabled:opacity-60">
-              {busy === "draft" ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} <span className="hidden sm:inline">Save</span> draft
+            <button type="button" onClick={() => submit("draft")} disabled={Boolean(busy)} aria-label="Save draft" className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-semibold transition hover:bg-mist disabled:opacity-60">
+              {busy === "draft" ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} <span className="hidden sm:inline">Save draft</span>
             </button>
           ) : null}
           <button type="button" onClick={() => submit("issue")} disabled={Boolean(busy)} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-brand px-5 text-[13.5px] font-semibold text-white shadow-glow transition hover:bg-brand-600 active:scale-95 disabled:opacity-60">
@@ -505,11 +506,11 @@ function LineRow({ l, i, gstDoc, showCess, cols, amount, invalid, onChange, onRe
     setTimeout(() => onPicked(p.rate > 0 ? "qty" : "rate"), 20);
   };
   const cell = "h-10 w-full rounded-lg border border-line bg-white px-2.5 text-[14px] focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10";
-  const lab = "mb-0.5 block text-[10.5px] font-semibold uppercase tracking-wider text-faint md:hidden";
+  const lab = "mb-0.5 block text-[10.5px] font-semibold uppercase tracking-wider text-faint @4xl:hidden";
   const num = (v: string) => Math.max(0, parseFloat(v) || 0);
   return (
-    <div className={cn("relative grid grid-cols-6 gap-2 rounded-xl border border-line p-3 md:items-start md:rounded-none md:border-0 md:p-0 md:[grid-template-columns:var(--cols)]", invalid && "border-sale")} style={{ ["--cols" as string]: cols }}>
-      <div className="relative col-span-6 md:col-span-1">
+    <div className={cn("relative grid grid-cols-6 gap-2 rounded-xl border border-line p-3 @4xl:items-start @4xl:rounded-none @4xl:border-0 @4xl:p-0 @4xl:[grid-template-columns:var(--cols)]", invalid && "border-sale")} style={{ ["--cols" as string]: cols }}>
+      <div className="relative col-span-6 @4xl:col-span-1">
         <label className={lab}>{l.kind === "charge" ? "Charge" : `Item ${i + 1}`}</label>
         <input
           data-r={l.key} data-f="name" className={cn(cell, l.kind === "charge" && "border-dashed")} value={l.name} placeholder={l.kind === "charge" ? "Charge name" : "Item or service name"} autoComplete="off"
@@ -537,14 +538,14 @@ function LineRow({ l, i, gstDoc, showCess, cols, amount, invalid, onChange, onRe
           </ul>
         ) : null}
       </div>
-      {gstDoc ? <div className="col-span-3 md:col-span-1"><label className={lab}>HSN/SAC</label><input data-r={l.key} data-f="hsn" inputMode="numeric" className={cn(cell, "font-mono")} value={l.hsn} maxLength={8} onChange={(e) => onChange({ hsn: e.target.value.replace(/\D/g, "") })} onKeyDown={(e) => onEnter(e, "hsn")} /></div> : null}
-      <div className="col-span-3 md:col-span-1"><label className={lab}>Qty</label><input data-r={l.key} data-f="qty" inputMode="decimal" className={cell} value={l.qty || ""} onChange={(e) => onChange({ qty: num(e.target.value) })} onKeyDown={(e) => onEnter(e, "qty")} onFocus={(e) => e.target.select()} /></div>
-      <div className="col-span-2 md:col-span-1">
+      {gstDoc ? <div className="col-span-3 @4xl:col-span-1"><label className={lab}>HSN/SAC</label><input data-r={l.key} data-f="hsn" inputMode="numeric" className={cn(cell, "font-mono")} value={l.hsn} maxLength={8} onChange={(e) => onChange({ hsn: e.target.value.replace(/\D/g, "") })} onKeyDown={(e) => onEnter(e, "hsn")} /></div> : null}
+      <div className="col-span-3 @4xl:col-span-1"><label className={lab}>Qty</label><input data-r={l.key} data-f="qty" inputMode="decimal" className={cell} value={l.qty || ""} onChange={(e) => onChange({ qty: num(e.target.value) })} onKeyDown={(e) => onEnter(e, "qty")} onFocus={(e) => e.target.select()} /></div>
+      <div className="col-span-2 @4xl:col-span-1">
         <label className={lab}>Unit</label>
         <input data-r={l.key} data-f="unit" list="inv-units" className={cell} value={l.unit} maxLength={12} onChange={(e) => onChange({ unit: e.target.value })} onKeyDown={(e) => onEnter(e, "unit")} />
       </div>
-      <div className="col-span-2 md:col-span-1"><label className={lab}>Price ₹</label><input data-r={l.key} data-f="rate" inputMode="decimal" className={cell} value={l.rate || ""} placeholder="0.00" onChange={(e) => onChange({ rate: num(e.target.value) })} onKeyDown={(e) => onEnter(e, "rate")} onFocus={(e) => e.target.select()} /></div>
-      <div className="col-span-2 md:col-span-1">
+      <div className="col-span-2 @4xl:col-span-1"><label className={lab}>Price ₹</label><input data-r={l.key} data-f="rate" inputMode="decimal" className={cell} value={l.rate || ""} placeholder="0.00" onChange={(e) => onChange({ rate: num(e.target.value) })} onKeyDown={(e) => onEnter(e, "rate")} onFocus={(e) => e.target.select()} /></div>
+      <div className="col-span-2 @4xl:col-span-1">
         <label className={lab}>Discount</label>
         <div className="flex">
           <input data-r={l.key} data-f="disc" inputMode="decimal" className={cn(cell, "min-w-0 rounded-r-none border-r-0")} value={l.discValue || ""} placeholder="0" onChange={(e) => onChange({ discValue: num(e.target.value) })} onKeyDown={(e) => onEnter(e, "disc")} />
@@ -552,17 +553,17 @@ function LineRow({ l, i, gstDoc, showCess, cols, amount, invalid, onChange, onRe
         </div>
       </div>
       {gstDoc ? (
-        <div className="col-span-3 md:col-span-1">
+        <div className="col-span-3 @4xl:col-span-1">
           <label className={lab}>GST %</label>
           <input data-r={l.key} data-f="gst" list="inv-slabs" inputMode="decimal" className={cell} value={l.gstRate} onChange={(e) => onChange({ gstRate: Math.min(100, num(e.target.value)) })} onKeyDown={(e) => onEnter(e, "gst")} onFocus={(e) => e.target.select()} />
         </div>
       ) : null}
-      {showCess ? <div className="col-span-3 md:col-span-1"><label className={lab}>Cess %</label><input inputMode="decimal" className={cell} value={l.cessRate || ""} placeholder="0" onChange={(e) => onChange({ cessRate: num(e.target.value) })} /></div> : null}
-      <div className="col-span-3 flex items-center justify-between md:col-span-1 md:block md:pt-2.5 md:text-right">
-        <span className="text-[10.5px] font-semibold uppercase tracking-wider text-faint md:hidden">Amount</span>
+      {showCess ? <div className="col-span-3 @4xl:col-span-1"><label className={lab}>Cess %</label><input inputMode="decimal" className={cell} value={l.cessRate || ""} placeholder="0" onChange={(e) => onChange({ cessRate: num(e.target.value) })} /></div> : null}
+      <div className="col-span-3 flex items-center justify-between @4xl:col-span-1 @4xl:block @4xl:pt-2.5 @4xl:text-right">
+        <span className="text-[10.5px] font-semibold uppercase tracking-wider text-faint @4xl:hidden">Amount</span>
         <AnimatedMoney value={amount} prefix="₹" className="text-[14px] font-semibold" />
       </div>
-      <button type="button" onClick={onRemove} className="absolute right-2 top-2 grid size-8 place-items-center rounded-full text-faint transition hover:bg-sale/10 hover:text-sale md:static md:mt-1" aria-label={`Remove row ${i + 1}`}><Trash2 className="size-4" /></button>
+      <button type="button" onClick={onRemove} className="absolute right-2 top-2 grid size-8 place-items-center rounded-full text-faint transition hover:bg-sale/10 hover:text-sale @4xl:static @4xl:mt-1" aria-label={`Remove row ${i + 1}`}><Trash2 className="size-4" /></button>
       {i === 0 ? (
         <>
           <datalist id="inv-units">{UNITS.map((u) => <option key={u} value={u} />)}</datalist>

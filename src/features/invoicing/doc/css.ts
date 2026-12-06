@@ -130,7 +130,8 @@ export const SKY_CSS = `
 .skc span{font-family:"SamsungOne","Poppins",sans-serif;font-weight:400}
 .skc span-2{font-family:"Samsung Sharp Sans","Poppins",sans-serif}
 .skc span-3{font-family:"Poppins",sans-serif}
-.skc .main-container{width:45rem;height:63rem;background:#ffffff;border:1px solid grey;position:relative;overflow:hidden;color:#000;line-height:normal}
+.skc .main-container{width:45rem;height:63rem;background:#ffffff;border:1px solid grey;position:relative;overflow:hidden;color:#000;line-height:normal;display:flex;flex-direction:column}
+.skc .main-container>*{flex-shrink:0}
 .skc .bg-container{display:flex;justify-content:space-between;width:100%;height:22rem;background:linear-gradient(to top right,#0a2351 47%,#23acf2 135%)}
 .skc .icon-container{background:#ffffff;width:403px;height:57px;clip-path:polygon(0 0,calc(100% - 0px) 0,100% 0px,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%,0 calc(100% - 20px),0 20px);margin-top:4px;margin-left:4px;position:absolute}
 .skc .cnt{display:flex;justify-content:space-between;margin:16px 17px}
@@ -142,7 +143,7 @@ export const SKY_CSS = `
 .skc .inv2{direction:rtl;margin-bottom:20px;margin-right:32px;color:white}
 .skc .box_dark{width:12px;height:12px;border:1.5px solid white;border-radius:4px;margin-left:7px}
 .skc .fr_detail{color:white;margin-top:63px;margin-left:29px}
-.skc .cx_detail{font-size:9px;display:flex;justify-content:space-between}
+.skc .cx_detail{font-size:9px;display:flex;justify-content:space-between;gap:18px}
 .skc .logo{margin-top:27px}
 .skc .logo img{width:259px;filter:brightness(0) invert(1)}
 .skc .border1{width:41rem;height:3px;background:#042156}
@@ -172,10 +173,12 @@ export const SKY_CSS = `
 .skc .td{width:344px;font-size:9px}
 .skc .underline-big{width:221px;height:2px;background:#0a2351}
 .skc .br{text-align:-webkit-center;align-self:flex-end;margin-left:83px}
-.skc .b{display:flex;margin-top:11rem}
+.skc .b{display:flex;margin-top:auto;padding-bottom:10px}
 .skc .lb{position:absolute;opacity:0.1;margin-top:37rem;z-index:0}
 .skc .lb img{width:27rem;margin-left:14rem}
+.skc .lb{opacity:0.1}
 .skc .stamp{position:absolute;right:30px;top:23.4rem;font-size:30px;font-weight:700;letter-spacing:.2em;color:#b91c1c;border:3px solid #b91c1c;padding:0 14px;rotate:-12deg;opacity:.55;z-index:3}
 .skc .pg{page-break-after:always;break-after:page;margin:0 auto 24px}
+.skc .pg:last-child{page-break-after:auto;break-after:auto;margin-bottom:0}
 @media print{.skc .main-container{zoom:1.1028;border:none;margin:0 auto}.skc .pg{margin:0 auto}}
 `;

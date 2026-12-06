@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Check, Loader2, RotateCcw, Save } from "lucide-react";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { saveBrandingAction, saveDesignAction } from "../actions";
 import { InvoiceDoc } from "../doc/InvoiceDoc";
 import { sampleDoc } from "../doc/sample";
+import { qrDataUrl, upiUri } from "../doc/qr";
 import { FONT_CHOICES, PAPER_LABEL, presetDesign, resolveDesign, templateById, templatesFor } from "../templates";
 import type { Design, DocColumns, OwnerProfile, PaperSize, TemplateId } from "../types";
 import { Fit } from "./Fit";
@@ -39,6 +40,12 @@ export function DesignEditor({ profile, isAdmin, saved, skyFonts }: { profile: O
 
   const seller = useMemo(() => ({ businessName: profile.businessName, gstin: profile.gstin, pan: profile.pan, gstRegistered: profile.gstRegistered, stateCode: profile.stateCode, address: profile.address, phone: profile.phone, email: profile.email, website: profile.website, bankHolder: profile.bankHolder, bankName: profile.bankName, bankBranch: profile.bankBranch, bankAccount: profile.bankAccount || "1234567890", bankIfsc: profile.bankIfsc || "ABCD0001234", upiId: profile.upiId || "you@upi", logo, signature }), [profile, logo, signature]);
   const data = useMemo(() => sampleDoc(seller), [seller]);
+  const [qr, setQr] = useState("");
+  useEffect(() => {
+    let off = false;
+    void qrDataUrl(upiUri(seller, 9015, "TX/2026-27/001")).then((u) => !off && setQr(u));
+    return () => { off = true; };
+  }, [seller]);
   const pick = (id: TemplateId) => {
     setDirty(true);
     setD(resolveDesign({ template: id, saved: saved?.template === id ? saved : null, isAdmin }));
@@ -141,7 +148,7 @@ export function DesignEditor({ profile, isAdmin, saved, skyFonts }: { profile: O
 
       <aside className="lg:sticky lg:top-20">
         <div className="mb-2 flex items-center justify-between px-1"><p className="eyebrow text-brand">Live preview</p><p className="text-[12px] text-muted">Sample bill</p></div>
-        <div className="overflow-hidden rounded-xl border border-line bg-[#eef1f6] p-2"><Fit><InvoiceDoc data={data} design={d} skyFonts={skyFonts} /></Fit></div>
+        <div className="overflow-hidden rounded-xl border border-line bg-[#eef1f6] p-2"><Fit><InvoiceDoc data={data} design={d} qr={qr} skyFonts={skyFonts} /></Fit></div>
       </aside>
     </div>
   );

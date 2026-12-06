@@ -12,6 +12,8 @@ import { SKY_CSS } from "./css";
 
 const S2 = "span-2" as unknown as "span";
 const S3 = "span-3" as unknown as "span";
+const LTR = { direction: "ltr", unicodeBidi: "isolate" } as const; // the legacy page printed these right-to-left, which scrambled "06.Dec.2026"
+const fs = (t: string, w: number) => Math.max(7, Math.min(11, Math.floor((w / (t.length * 0.5)) * 10) / 10)); // keep long figures inside the fixed legacy columns
 const rs = (n: number) => `Rs.${formatMoney(n)}`;
 const dotDate = (iso: string) => {
   const d = new Date(`${iso.slice(0, 10)}T00:00:00`);
@@ -19,21 +21,24 @@ const dotDate = (iso: string) => {
   return `${String(d.getDate()).padStart(2, "0")}.${d.toLocaleString("en-GB", { month: "short" })}.${d.getFullYear()}`;
 };
 
-const FIRST_ONLY_MAX = 9; // rows that still fit on a single page together with totals + bank block
-const FIRST_PAGE_ROWS = 14; // rows on page 1 when the bill continues
+const SINGLE_PAGE_MAX = 4; // rows that still fit on one page together with the totals and the bank block
+const FIRST_PAGE_ROWS = 14; // rows on page 1 when the bill continues (no footer there)
 const CONT_PAGE_ROWS = 30;
-const LAST_PAGE_ROWS = 14;
+const LAST_PAGE_ROWS = 6;
 
+/** How many rows go on each page. The last page always carries the totals, bank block and signature. */
 function paginate(n: number): number[] {
-  if (n <= FIRST_ONLY_MAX) return [n];
-  const pages: number[] = [Math.min(FIRST_PAGE_ROWS, n - 4)];
-  let rest = n - pages[0]!;
-  while (rest > LAST_PAGE_ROWS) {
-    const take = rest <= CONT_PAGE_ROWS ? rest - 4 : CONT_PAGE_ROWS;
-    pages.push(take);
-    rest -= take;
+  if (n <= SINGLE_PAGE_MAX) return [n];
+  const last = Math.min(LAST_PAGE_ROWS, Math.floor(n / 2));
+  let rest = n - last;
+  const pages = [Math.min(FIRST_PAGE_ROWS, rest)];
+  rest -= pages[0]!;
+  while (rest > 0) {
+    const t = Math.min(CONT_PAGE_ROWS, rest);
+    pages.push(t);
+    rest -= t;
   }
-  pages.push(rest);
+  pages.push(last);
   return pages;
 }
 
@@ -67,10 +72,9 @@ export function SkyClassic({ data, skyFonts }: { data: DocData; skyFonts?: boole
           const rows = lines.slice(offset, offset + count);
           const base = offset;
           offset += count;
-          const marginTop = counts.length === 1 ? Math.max(12, 176 - Math.max(0, lines.length - 3) * 28) : 12;
           return (
             <div className="main-container pg" key={pi}>
-              <div className="lb"><img src="/media/brand/logo.svg" alt="" /></div>
+              <div className="lb"><img src={s.logo || "/media/invoice/watermark.svg"} alt="" /></div>
               {stampLabel && first ? <div className="stamp">{stampLabel}</div> : null}
               {first ? (
                 <div className="bg-container">
@@ -104,7 +108,14 @@ export function SkyClassic({ data, skyFonts }: { data: DocData; skyFonts?: boole
                           <S2>Place of Supply: </S2><span>{pos ? `${pos.name} (${pos.code})` : ""}</span>
                         </div>
                       </div>
-                      <div className="logo"><img src="/media/brand/logo.svg" alt="Sky Brand Logo" /></div>
+                      <div className="logo">
+                        {s.logo ? <img src={s.logo} alt="" style={{ filter: "none" }} /> : (
+                          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                            <img src="/media/brand/mark.svg" alt="" style={{ width: 40, filter: "none" }} />
+                            <div><S2 style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.05 }}>{(s.businessName || "").toUpperCase()}</S2><br /><span style={{ fontSize: 8, letterSpacing: "0.2em" }}>ONE WORLD. MANY POSSIBILITIES.</span></div>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <div className="part" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
@@ -113,10 +124,10 @@ export function SkyClassic({ data, skyFonts }: { data: DocData; skyFonts?: boole
                       <S2 style={{ fontSize: 29 }}>{s.businessName}</S2><br />
                       <div style={{ fontSize: 11 }}><S2>GSTIN:</S2><span>{s.gstin}</span></div><br /><br />
                       <div style={{ fontSize: 10, display: "flex", flexDirection: "row-reverse", justifyContent: "space-between" }}>
-                        <S2>.Invoice No</S2> <span>{data.invoiceNo || "DRAFT"}</span>
+                        <S2>.Invoice No</S2> <span style={LTR}>{data.invoiceNo || "DRAFT"}</span>
                       </div>
                       <div style={{ fontSize: 10, display: "flex", flexDirection: "row-reverse", justifyContent: "space-between" }}>
-                        <S2>Invoice Date</S2> <span>{dotDate(data.invoiceDate)}</span>
+                        <S2>Invoice Date</S2> <span style={LTR}>{dotDate(data.invoiceDate)}</span>
                       </div>
                     </div>
                     <div className="inv2">
@@ -191,7 +202,7 @@ export function SkyClassic({ data, skyFonts }: { data: DocData; skyFonts?: boole
               </div>
 
               {last ? (
-                <div className="b" style={{ marginTop }}>
+                <div className="b">
                   <div className="bl">
                     <div className="bd"><S2>Bank Details</S2></div>
                     <div className="bds">
@@ -241,9 +252,9 @@ function Row({ l, n }: { l: LineCalc; n: number }) {
       <div className="cell">{l.hsn}</div>
       <div className="cell" style={{ textAlign: "center" }}>{formatQty(l.qty)}</div>
       <div className="cell" style={{ textAlign: "center" }}>{l.unit.charAt(0).toUpperCase() + l.unit.slice(1)}</div>
-      <div className="cell" style={{ textAlign: "right" }}>{rs(l.rate)}</div>
+      <div className="cell" style={{ textAlign: "right", fontSize: fs(rs(l.rate), 53) }}>{rs(l.rate)}</div>
       <div className="cell" style={{ textAlign: "right", fontSize: 11 }}>@{l.gstRate}% ({formatMoney(gst)})</div>
-      <div className="cell" style={{ textAlign: "right" }}>{rs(l.taxable)}</div>
+      <div className="cell" style={{ textAlign: "right", fontSize: fs(rs(l.taxable), 78) }}>{rs(l.taxable)}</div>
     </div>
   );
 }

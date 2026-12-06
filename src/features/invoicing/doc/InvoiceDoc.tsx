@@ -154,7 +154,7 @@ function Sheet({ data, design: d, qr, vars }: { data: DocData; design: Design; q
               <dl>
                 {showQr ? (<><dt>Scan</dt><dd>Pay {money(balance)} by UPI</dd></>) : null}
                 {s.upiId ? (<><dt>UPI</dt><dd>{s.upiId}</dd></>) : null}
-                {bank && s.bankAccount ? (<><dt>Bank</dt><dd>{[s.bankName, s.bankBranch].filter(Boolean).join(", ")}</dd><dt>A/c</dt><dd>{s.bankAccount}{s.bankHolder ? ` · ${s.bankHolder}` : ""}</dd>{s.bankIfsc ? (<><dt>IFSC</dt><dd>{s.bankIfsc}</dd></>) : null}</>) : null}
+                {bank && s.bankAccount ? (<>{s.bankName || s.bankBranch ? (<><dt>Bank</dt><dd>{[s.bankName, s.bankBranch].filter(Boolean).join(", ")}</dd></>) : null}<dt>A/c</dt><dd>{s.bankAccount}{s.bankHolder ? ` · ${s.bankHolder}` : ""}</dd>{s.bankIfsc ? (<><dt>IFSC</dt><dd>{s.bankIfsc}</dd></>) : null}</>) : null}
               </dl>
             </div>
           ) : null}

@@ -24,7 +24,7 @@ export function Fit({ children, width = 794, className }: { children: React.Reac
   }, [width]);
   return (
     <div ref={outer} className={`fit-outer ${className ?? ""}`} style={{ height: h, overflow: "hidden" }}>
-      <div ref={inner} className="fit-inner" style={{ width: "max-content", transform: `scale(${s})`, transformOrigin: "top left" }}>
+      <div ref={inner} className="fit-inner" style={{ width: "max-content", transform: `scale(${s})`, transformOrigin: "top left", margin: s >= 1 ? "0 auto" : 0 }}>
         {children}
       </div>
     </div>
