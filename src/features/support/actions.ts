@@ -2,26 +2,39 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { exec } from "@/lib/db";
-import { requireRole } from "@/lib/session";
+import { exec, one } from "@/lib/db";
+import { getSession, requireRole } from "@/lib/session";
 import { allow, clientIp } from "@/lib/rateLimit";
-import { addMessage, createThread, ensureGuestToken, messagesAfter, openThreadFor, ownThread, whoAmI, type ChatMessage } from "./server";
+import * as core from "./routing-core";
+import {
+  addMemberMessage, addStaffMessage, adminQueueCounts, createThread, customerView, ensureGuestToken, maintain, messagesAfter, openThreadFor, ownThread, tx,
+  whoAmI, type ChatMessage, type Chip, type CustomerView, type Thread,
+} from "./server";
 import { teamForTopic } from "./teams";
 
 const topicSchema = z.string().trim().min(1).max(80).regex(/^[a-z0-9:_\-/.]+$/i, "Bad topic");
 const phoneSchema = z.string().trim().regex(/^[+\d][\d\s-]{7,18}$/, "Enter a valid phone number");
 
-export type ChatState = { threadId: number; status: string; messages: ChatMessage[]; needsDetails: boolean };
+/* ── Customer widget ────────────────────────────────────────────────────────────────── */
+export type ChatState = { threadId: number; status: string; messages: ChatMessage[]; needsDetails: boolean; view: CustomerView | null };
+const empty = (needsDetails: boolean): ChatState => ({ threadId: 0, status: "new", messages: [], needsDetails, view: null });
 
-/** Opens the drawer: resume an open chat on this topic, or tell the UI whether we need name/phone (guests). */
+async function stateFor(t: Thread, needsDetails = false): Promise<ChatState> {
+  const messages = await messagesAfter(t.id, 0);
+  const lastId = messages.at(-1)?.id ?? 0;
+  await exec("UPDATE sky_chat_threads SET unread_member = 0, member_read_msg_id = ? WHERE id = ?", [lastId, t.id]);
+  return { threadId: t.id, status: t.status, messages, needsDetails, view: await customerView(t) };
+}
+
+/** Opens the drawer: resume this visitor's open chat, or say whether we need name/phone (guests). */
 export async function resumeChatAction(topic: string): Promise<ChatState> {
   const t = topicSchema.safeParse(topic);
   const who = await whoAmI();
-  if (!t.success) return { threadId: 0, status: "new", messages: [], needsDetails: who.kind === "guest" };
+  if (!t.success) return empty(who.kind === "guest");
   const thread = await openThreadFor(t.data, who);
-  if (!thread) return { threadId: 0, status: "new", messages: [], needsDetails: who.kind === "guest" };
-  await exec("UPDATE sky_chat_threads SET unread_member = 0 WHERE id = ?", [thread.id]);
-  return { threadId: thread.id, status: thread.status, messages: await messagesAfter(thread.id, 0), needsDetails: false };
+  if (!thread) return empty(who.kind === "guest");
+  await maintain();
+  return stateFor(thread);
 }
 
 const Start = z.object({
@@ -45,10 +58,9 @@ export async function startChatAction(input: z.input<typeof Start>): Promise<{ o
     guestToken = await ensureGuestToken();
     who = { kind: "guest", token: guestToken };
   }
-  const existing = await openThreadFor(v.data.topic, who);
-  const threadId =
-    existing?.id ??
-    (await createThread({
+  let thread = await openThreadFor(v.data.topic, who);
+  if (!thread) {
+    const id = await createThread({
       topic: v.data.topic,
       context: v.data.context ?? null,
       who,
@@ -56,28 +68,58 @@ export async function startChatAction(input: z.input<typeof Start>): Promise<{ o
       name: who.kind === "member" ? who.name || who.email : v.data.name!,
       phone: v.data.phone || null,
       email: who.kind === "member" ? who.email : null,
-    }));
-  await addMessage(threadId, "member", v.data.message);
-  return { ok: true, state: { threadId, status: existing?.status ?? "open", messages: await messagesAfter(threadId, 0), needsDetails: false } };
+    });
+    await addMemberMessage(id, v.data.message);
+    await core.startRouting(tx, id);
+    thread = await one<Thread>("SELECT * FROM sky_chat_threads WHERE id = ?", [id]);
+  } else {
+    await addMemberMessage(thread.id, v.data.message);
+  }
+  return thread ? { ok: true, state: await stateFor(thread) } : { ok: false, error: "Couldn't start the chat." };
 }
 
-export async function sendChatAction(threadId: number, body: string): Promise<{ ok: boolean; error?: string; messages?: ChatMessage[] }> {
+export async function sendChatAction(threadId: number, body: string): Promise<{ ok: boolean; error?: string; state?: ChatState }> {
   const text = String(body ?? "").trim().slice(0, 2000);
   if (!text) return { ok: false, error: "Type a message." };
   if (!allow(`chat-msg:${await clientIp()}`, 120, 60 * 60 * 1000)) return { ok: false, error: "Slow down a little — too many messages." };
   const t = await ownThread(Number(threadId), await whoAmI());
   if (!t) return { ok: false, error: "Chat not found." };
-  await addMessage(t.id, "member", text);
-  return { ok: true, messages: await messagesAfter(t.id, 0) };
+  await addMemberMessage(t.id, text);
+  const fresh = await one<Thread>("SELECT * FROM sky_chat_threads WHERE id = ?", [t.id]);
+  return { ok: true, state: await stateFor(fresh ?? t) };
 }
 
-/** Polled every 3 seconds by the open drawer. */
-export async function pollChatAction(threadId: number, afterId: number): Promise<{ ok: boolean; status?: string; messages?: ChatMessage[] }> {
+export type PollResult = { ok: boolean; messages?: ChatMessage[]; view?: CustomerView };
+/** Polled every 3 seconds by the open widget; also nudges routing (stale chats, queue). */
+export async function pollChatAction(threadId: number, afterId: number): Promise<PollResult> {
   const t = await ownThread(Number(threadId), await whoAmI());
   if (!t) return { ok: false };
+  await maintain();
   const messages = await messagesAfter(t.id, Math.max(0, Number(afterId) || 0));
-  if (t.unread_member) await exec("UPDATE sky_chat_threads SET unread_member = 0 WHERE id = ?", [t.id]);
-  return { ok: true, status: t.status, messages };
+  const lastId = messages.at(-1)?.id;
+  if (lastId || t.unread_member) await exec("UPDATE sky_chat_threads SET unread_member = 0, member_read_msg_id = GREATEST(member_read_msg_id, ?) WHERE id = ?", [lastId ?? 0, t.id]);
+  return { ok: true, messages, view: await customerView(t) };
+}
+
+/** A quick-reply chip was tapped: becomes the customer's message, updates topic + team, re-routes. */
+export async function chipAction(threadId: number, index: number): Promise<{ ok: boolean; error?: string }> {
+  const t = await ownThread(Number(threadId), await whoAmI());
+  if (!t || t.chips_used || t.status === "closed") return { ok: false, error: "Chat not found." };
+  const bot = await one<{ chips: string | null }>("SELECT chips FROM sky_chat_messages WHERE thread_id = ? AND sender = 'bot' AND chips IS NOT NULL ORDER BY id DESC LIMIT 1", [t.id]);
+  let chip: Chip | undefined;
+  try {
+    chip = (JSON.parse(bot?.chips ?? "[]") as Chip[])[Number(index)];
+  } catch {}
+  if (!chip || !topicSchema.safeParse(chip.topic).success) return { ok: false, error: "Pick one of the options." };
+  await exec("INSERT INTO sky_chat_messages (thread_id, sender, body) VALUES (?, 'member', ?)", [t.id, chip.label.slice(0, 200)]);
+  await exec("UPDATE sky_chat_threads SET unread_staff = unread_staff + 1, last_message_at = NOW() WHERE id = ?", [t.id]);
+  await core.applyChip(tx, t.id, chip.topic, await teamForTopic(chip.topic));
+  return { ok: true };
+}
+
+export async function typingAction(threadId: number): Promise<void> {
+  const t = await ownThread(Number(threadId), await whoAmI());
+  if (t) await exec("UPDATE sky_chat_threads SET typing_member_at = NOW() WHERE id = ?", [t.id]);
 }
 
 const Callback = z.object({
@@ -98,66 +140,129 @@ export async function requestCallbackAction(input: z.input<typeof Callback>): Pr
   await exec(
     `INSERT INTO sky_callback_requests (topic, team, context, member_role, member_id, name, phone, preferred_time, note, ip)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      v.data.topic,
-      await teamForTopic(v.data.topic),
-      v.data.context ?? null,
-      who.kind === "member" ? who.role : null,
-      who.kind === "member" ? who.id : null,
-      v.data.name,
-      v.data.phone,
-      v.data.preferred_time || null,
-      v.data.note || null,
-      ip,
-    ],
+    [v.data.topic, await teamForTopic(v.data.topic), v.data.context ?? null, who.kind === "member" ? who.role : null, who.kind === "member" ? who.id : null, v.data.name, v.data.phone, v.data.preferred_time || null, v.data.note || null, ip],
   );
   return { ok: true, message: "Done! A Sky Brand specialist will call you at the time you picked." };
 }
 
-/* ── Staff ─────────────────────────────────────────────────────────────────────────── */
+/* ── Staff console ──────────────────────────────────────────────────────────────────── */
 export type StaffResult = { ok: boolean; message: string; ts: number } | undefined;
 const res = (ok: boolean, message: string): StaffResult => ({ ok, message, ts: Date.now() });
+const staff = async () => requireRole("admin");
+
+/** Called every ~20 s by the admin layout while a tab is open: keeps the staff member "live" and nudges routing. */
+export async function heartbeatAction(): Promise<{ ok: boolean; mine: number; queue: number; unread: number }> {
+  const s = await getSession();
+  if (!s || s.role !== "admin") return { ok: false, mine: 0, queue: 0, unread: 0 };
+  await core.heartbeat({ query: (sql, p) => one(sql, p) as never, exec: (sql, p) => exec(sql, p) }, s.uid);
+  await maintain(true);
+  return { ok: true, ...(await adminQueueCounts(s.uid)) };
+}
+
+export async function setPresenceAction(_p: StaffResult, fd: FormData): Promise<StaffResult> {
+  const s = await staff();
+  const status = String(fd.get("status"));
+  if (!["online", "away", "offline"].includes(status)) return res(false, "Pick a status.");
+  await core.setPresence({ query: (sql, p) => one(sql, p) as never, exec: (sql, p) => exec(sql, p) }, s.uid, status as "online" | "away" | "offline");
+  await maintain(true); // going offline hands chats over; going online picks up the queue
+  revalidatePath("/admin/support");
+  return res(true, status === "online" ? "You're live — chats will come to you." : status === "away" ? "You're away — no new chats, current ones stay with you." : "You're offline — your chats were handed to colleagues.");
+}
+
+const Settings = z.object({ max: z.coerce.number().int().min(1).max(8), teams: z.string().trim().max(255) });
+export async function savePresenceSettingsAction(_p: StaffResult, fd: FormData): Promise<StaffResult> {
+  const s = await staff();
+  const v = Settings.safeParse({ max: fd.get("max_chats"), teams: fd.getAll("teams").map(String).join(",") });
+  if (!v.success) return res(false, "Chats at a time must be 1–8.");
+  await exec("INSERT INTO staff_presence (staff_id, status, max_chats, teams) VALUES (?, 'offline', ?, ?) ON DUPLICATE KEY UPDATE max_chats = VALUES(max_chats), teams = VALUES(teams)", [s.uid, v.data.max, v.data.teams.replace(/[^a-z0-9_,-]/gi, "")]);
+  revalidatePath("/admin/support");
+  return res(true, "Saved.");
+}
+
+export async function staffClaimAction(_p: StaffResult, fd: FormData): Promise<StaffResult> {
+  const s = await staff();
+  const r = await core.claimThread(tx, Number(fd.get("thread_id")), s.uid);
+  revalidatePath("/admin/support");
+  return r.ok ? res(true, "It's yours.") : res(false, r.error ?? "Couldn't pick this chat.");
+}
 
 export async function staffReplyAction(_p: StaffResult, fd: FormData): Promise<StaffResult> {
-  const s = await requireRole("admin");
+  const s = await staff();
   const id = Number(fd.get("thread_id"));
   const body = String(fd.get("body") ?? "").trim().slice(0, 2000);
   if (!id || !body) return res(false, "Write a reply first.");
-  await addMessage(id, "staff", body, s.uid);
-  await exec("UPDATE sky_chat_threads SET status = 'assigned', assigned_admin = COALESCE(assigned_admin, ?), unread_staff = 0 WHERE id = ?", [s.uid, id]);
+  const t = await one<Thread>("SELECT * FROM sky_chat_threads WHERE id = ?", [id]);
+  if (!t || t.status === "closed") return res(false, "This chat is closed.");
+  if (t.assigned_admin !== s.uid || t.status !== "assigned") {
+    if (t.assigned_admin && t.status === "assigned") return res(false, "Someone else has this chat — press Pick to take it over.");
+    const c = await core.claimThread(tx, id, s.uid); // replying to a waiting chat = picking it
+    if (!c.ok) return res(false, c.error ?? "Couldn't pick this chat.");
+  }
+  await addStaffMessage(id, s.uid, body);
+  await exec("UPDATE sky_chat_threads SET unread_staff = 0, staff_read_msg_id = (SELECT COALESCE(MAX(id), 0) FROM sky_chat_messages WHERE thread_id = ?) WHERE id = ?", [id, id]);
   revalidatePath("/admin/support");
-  return res(true, "Reply sent.");
+  return res(true, "Sent.");
 }
 
-export async function staffThreadAction(_p: StaffResult, fd: FormData): Promise<StaffResult> {
-  const s = await requireRole("admin");
+export async function staffTypingAction(threadId: number): Promise<void> {
+  const s = await getSession();
+  if (s?.role === "admin") await exec("UPDATE sky_chat_threads SET typing_staff_at = NOW() WHERE id = ? AND assigned_admin = ?", [Number(threadId), s.uid]);
+}
+
+export async function staffTransferAction(_p: StaffResult, fd: FormData): Promise<StaffResult> {
+  const s = await staff();
   const id = Number(fd.get("thread_id"));
-  const op = String(fd.get("op"));
-  if (op === "claim") await exec("UPDATE sky_chat_threads SET assigned_admin = ?, status = 'assigned' WHERE id = ?", [s.uid, id]);
-  else if (op === "close") {
-    await exec("UPDATE sky_chat_threads SET status = 'closed', closed_at = NOW(), unread_staff = 0 WHERE id = ?", [id]);
-    await exec("INSERT INTO sky_chat_messages (thread_id, sender, body) VALUES (?, 'system', 'This chat was closed. Write again any time — we reopen it instantly.')", [id]);
-  } else if (op === "reopen") await exec("UPDATE sky_chat_threads SET status = 'open', closed_at = NULL WHERE id = ?", [id]);
-  else if (op === "read") await exec("UPDATE sky_chat_threads SET unread_staff = 0 WHERE id = ?", [id]);
-  else if (op === "team") {
-    const team = String(fd.get("team") ?? "").slice(0, 40);
-    if (team) await exec("UPDATE sky_chat_threads SET team = ? WHERE id = ?", [team, id]);
-  } else return res(false, "Unknown action.");
+  const to = String(fd.get("to") ?? "");
+  const r = to.startsWith("staff:") ? await core.transferThread(tx, id, s.uid, { staffId: Number(to.slice(6)) }) : to.startsWith("team:") ? await core.transferThread(tx, id, s.uid, { team: to.slice(5).replace(/[^a-z0-9_-]/gi, "") }) : { ok: false, error: "Choose where to send it." };
   revalidatePath("/admin/support");
-  return res(true, "Updated.");
+  return r.ok ? res(true, "Transferred.") : res(false, r.error ?? "Couldn't transfer.");
+}
+
+const TAGS = ["resolved", "billing", "technical", "sales", "no-response", "spam"];
+export async function staffCloseAction(_p: StaffResult, fd: FormData): Promise<StaffResult> {
+  const s = await staff();
+  const tag = String(fd.get("tag") ?? "");
+  const done = await core.closeThread(tx, Number(fd.get("thread_id")), s.uid, String(fd.get("note") ?? "").trim() || null, TAGS.includes(tag) ? tag : null);
+  revalidatePath("/admin/support");
+  return done ? res(true, "Chat closed.") : res(false, "Already closed.");
+}
+
+export async function staffMarkReadAction(threadId: number): Promise<void> {
+  const s = await getSession();
+  if (s?.role !== "admin") return;
+  await exec("UPDATE sky_chat_threads SET unread_staff = 0, staff_read_msg_id = (SELECT COALESCE(MAX(id), 0) FROM sky_chat_messages WHERE thread_id = ?) WHERE id = ?", [Number(threadId), Number(threadId)]);
 }
 
 export async function staffCallbackAction(_p: StaffResult, fd: FormData): Promise<StaffResult> {
-  const s = await requireRole("admin");
+  const s = await staff();
   const id = Number(fd.get("id"));
   const status = String(fd.get("status"));
   if (!["new", "called", "closed"].includes(status)) return res(false, "Pick a status.");
-  await exec("UPDATE sky_callback_requests SET status = ?, staff_note = ?, assigned_admin = COALESCE(assigned_admin, ?) WHERE id = ?", [
-    status,
-    String(fd.get("staff_note") ?? "").trim().slice(0, 500) || null,
-    s.uid,
-    id,
-  ]);
+  await exec("UPDATE sky_callback_requests SET status = ?, staff_note = ?, assigned_admin = COALESCE(assigned_admin, ?) WHERE id = ?", [status, String(fd.get("staff_note") ?? "").trim().slice(0, 500) || null, s.uid, id]);
   revalidatePath("/admin/support");
   return res(true, "Callback updated.");
+}
+
+const BotMsg = z.object({
+  msg_key: z.string().regex(/^[a-z_]{2,30}$/),
+  body: z.string().trim().min(1).max(600),
+  chips: z.string().trim().max(2000).optional().default(""),
+});
+export async function saveBotMessageAction(_p: StaffResult, fd: FormData): Promise<StaffResult> {
+  await staff();
+  const v = BotMsg.safeParse({ msg_key: fd.get("msg_key"), body: fd.get("body"), chips: fd.get("chips") ?? "" });
+  if (!v.success) return res(false, "Write the message text.");
+  let chips: string | null = null;
+  if (v.data.chips) {
+    try {
+      const arr = JSON.parse(v.data.chips) as { label: string; topic: string }[];
+      if (!Array.isArray(arr) || arr.some((c) => !c.label || !topicSchema.safeParse(c.topic).success)) throw new Error();
+      chips = JSON.stringify(arr.slice(0, 8).map((c) => ({ label: String(c.label).slice(0, 40), topic: c.topic })));
+    } catch {
+      return res(false, 'Chips must look like [{"label":"Plans","topic":"billing"}].');
+    }
+  }
+  await exec("UPDATE sky_chat_bot_messages SET body = ?, chips = ?, is_active = ? WHERE msg_key = ?", [v.data.body, chips, fd.get("is_active") ? 1 : 0, v.data.msg_key]);
+  revalidatePath("/admin/support");
+  return res(true, "Bot message saved.");
 }

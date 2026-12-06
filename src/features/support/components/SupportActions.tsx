@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, MessageCircle, PhoneCall, Send } from "lucide-react";
 import { Sheet } from "@/components/ui/Interactive";
 import { cn } from "@/lib/utils";
-import { pollChatAction, requestCallbackAction, resumeChatAction, sendChatAction, startChatAction, type ChatState } from "../actions";
+import { chipAction, pollChatAction, requestCallbackAction, resumeChatAction, sendChatAction, startChatAction, typingAction, type ChatState } from "../actions";
 import type { ChatMessage } from "../server";
 
 // Live chat + "call me" for any page. `topic` routes to a team (sky_support_teams), e.g. "platform:amazon", "leadgen",
@@ -47,6 +47,7 @@ export function ChatDrawer({ open, onClose, topic, context }: { open: boolean; o
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
+  const lastTyping = useRef(0);
 
   useEffect(() => {
     if (!open) return;
@@ -57,43 +58,67 @@ export function ChatDrawer({ open, onClose, topic, context }: { open: boolean; o
     };
   }, [open, topic]);
 
+  // Poll every 3 s: new messages, queue position, who joined, typing, "Seen". Also nudges server-side routing.
   const lastId = state?.messages.at(-1)?.id ?? 0;
   useEffect(() => {
     if (!open || !state?.threadId) return;
     const t = setInterval(async () => {
       const r = await pollChatAction(state.threadId, lastId);
-      if (r.ok && r.messages?.length) setState((s) => (s ? { ...s, status: r.status ?? s.status, messages: [...s.messages, ...r.messages!] } : s));
+      if (r.ok) setState((s) => (s ? { ...s, status: r.view?.status ?? s.status, view: r.view ?? s.view, messages: r.messages?.length ? [...s.messages, ...r.messages] : s.messages } : s));
     }, 3000);
     return () => clearInterval(t);
   }, [open, state?.threadId, lastId]);
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
-  }, [state?.messages.length]);
+  }, [state?.messages.length, state?.view?.staffTyping]);
 
   const send = useCallback(async () => {
     if (!text.trim() || busy) return;
     setBusy(true);
     setError(null);
-    if (!state?.threadId) {
-      const r = await startChatAction({ topic, context, name, phone, message: text });
-      if (r.ok && r.state) {
-        setState(r.state);
-        setText("");
-      } else setError(r.error ?? "Couldn't start the chat.");
-    } else {
-      const r = await sendChatAction(state.threadId, text);
-      if (r.ok && r.messages) {
-        setState({ ...state, messages: r.messages });
-        setText("");
-      } else setError(r.error ?? "Couldn't send.");
-    }
+    const r = state?.threadId ? await sendChatAction(state.threadId, text) : await startChatAction({ topic, context, name, phone, message: text });
+    if (r.ok && r.state) {
+      setState(r.state);
+      setText("");
+    } else setError(r.error ?? "Couldn't send.");
     setBusy(false);
   }, [text, busy, state, topic, context, name, phone]);
+
+  const pickChip = async (i: number) => {
+    if (!state?.threadId) return;
+    setBusy(true);
+    await chipAction(state.threadId, i);
+    const r = await pollChatAction(state.threadId, 0);
+    if (r.ok && r.messages) setState((s) => (s ? { ...s, messages: r.messages!, view: r.view ?? s.view } : s));
+    setBusy(false);
+  };
+
+  const view = state?.view;
+  const lastBotChips = [...(state?.messages ?? [])].reverse().find((m) => m.chips?.length);
+  const lastMine = [...(state?.messages ?? [])].reverse().find((m) => m.sender === "member");
 
   return (
     <Sheet open={open} onClose={onClose} title="Live chat with Sky Brand">
       <div className="flex h-full min-h-[60vh] flex-col">
+        {view && (view.staff || view.queue) && (
+          <div className="flex items-center gap-3 border-b border-line bg-white px-4 py-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand to-night-3 font-display text-[14px] font-bold text-white">{view.staff ? view.staff.firstName.slice(0, 1).toUpperCase() : "…"}</span>
+            <div className="min-w-0 text-[13px] leading-tight">
+              {view.staff ? (
+                <>
+                  <p className="font-semibold">{view.staff.firstName} · Sky Brand team</p>
+                  <p className="flex items-center gap-1 text-[12px] text-ok"><span className="size-1.5 rounded-full bg-ok" /> Online now</p>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold">You&apos;re #{view.queue!.position} in the queue</p>
+                  <p className="text-[12px] text-muted">About {view.queue!.eta} — we&apos;ll connect you the moment someone is free</p>
+                </>
+              )}
+            </div>
+          </div>
+        )}
         <div ref={list} className="flex-1 space-y-2.5 overflow-y-auto bg-mist/60 p-4">
           {!state ? (
             <p className="flex items-center gap-2 text-[13px] text-muted">
@@ -101,11 +126,30 @@ export function ChatDrawer({ open, onClose, topic, context }: { open: boolean; o
             </p>
           ) : state.messages.length === 0 ? (
             <div className="rounded-2xl bg-white p-4 text-[14px] shadow-card">
-              <p className="font-semibold">A real person, not a bot.</p>
+              <p className="font-semibold">A real person, not just a bot.</p>
               <p className="mt-1 text-muted">Tell us what you need — a specialist from the right team joins in minutes (9 AM – 9 PM).</p>
             </div>
           ) : (
-            state.messages.map((m) => <Bubble key={m.id} m={m} />)
+            state.messages.map((m) => (
+              <div key={m.id}>
+                <Bubble m={m} />
+                {m.id === lastMine?.id && view && view.seenUpTo >= m.id && <p className="mt-0.5 text-right text-[11px] text-muted">Seen ✓✓</p>}
+                {view?.chipsOpen && lastBotChips?.id === m.id && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {m.chips!.map((c, i) => (
+                      <button key={c.label} type="button" disabled={busy} onClick={() => pickChip(i)} className="rounded-full border border-brand/30 bg-white px-3 py-1.5 text-[13px] font-semibold text-brand transition hover:bg-brand hover:text-white disabled:opacity-50">
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+          {view?.staffTyping && (
+            <p className="flex items-center gap-1.5 text-[12px] text-muted">
+              <span className="flex gap-0.5">{[0, 1, 2].map((i) => <span key={i} className="size-1.5 animate-bounce rounded-full bg-muted" style={{ animationDelay: `${i * 120}ms` }} />)}</span> {view.staff?.firstName ?? "Our team"} is typing…
+            </p>
           )}
         </div>
         <div className="space-y-2 border-t border-line bg-white p-4">
@@ -120,7 +164,13 @@ export function ChatDrawer({ open, onClose, topic, context }: { open: boolean; o
           <div className="flex gap-2">
             <textarea
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (state?.threadId && Date.now() - lastTyping.current > 2500) {
+                  lastTyping.current = Date.now();
+                  void typingAction(state.threadId);
+                }
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -144,10 +194,11 @@ export function ChatDrawer({ open, onClose, topic, context }: { open: boolean; o
 function Bubble({ m }: { m: ChatMessage }) {
   if (m.sender === "system") return <p className="mx-auto max-w-[85%] text-center text-[12px] text-muted">{m.body}</p>;
   const mine = m.sender === "member";
+  const bot = m.sender === "bot";
   return (
     <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
-      <div className={cn("max-w-[80%] rounded-2xl px-3.5 py-2 text-[14px] leading-snug", mine ? "rounded-br-md bg-brand text-white" : "rounded-bl-md bg-white shadow-card")}>
-        {!mine && <p className="mb-0.5 text-[11px] font-semibold text-brand">{m.staff_name || "Sky Brand"}</p>}
+      <div className={cn("max-w-[80%] rounded-2xl px-3.5 py-2 text-[14px] leading-snug", mine ? "rounded-br-md bg-brand text-white" : bot ? "rounded-bl-md border border-dashed border-line bg-white/70" : "rounded-bl-md bg-white shadow-card")}>
+        {!mine && <p className="mb-0.5 text-[11px] font-semibold text-brand">{bot ? "Sky assistant" : m.staff_name || "Sky Brand"}</p>}
         <p className="whitespace-pre-wrap">{m.body}</p>
       </div>
     </div>

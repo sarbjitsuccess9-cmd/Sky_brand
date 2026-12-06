@@ -6,6 +6,7 @@ import { logoutAction } from "@/features/auth/actions";
 import { sidebarCounts } from "@/features/admin/queries";
 import { AdminMobileNav, AdminSidebar, InboxLink } from "@/features/admin/components/AdminNav";
 import { Avatar } from "@/components/ui/Bits";
+import { StaffHeartbeat } from "@/features/support/components/StaffConsole";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Sky Admin" }, robots: { index: false } };
 
@@ -15,6 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const counts = await sidebarCounts();
   return (
     <div className="flex min-h-dvh bg-mist">
+      <StaffHeartbeat />
       <AdminSidebar counts={counts} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-line bg-white/85 pt-safe backdrop-blur-xl">

@@ -65,7 +65,7 @@ export type AssignResult = { result: "assigned" | "queued" | "skipped"; staffId?
  * Puts one thread with the right staff member. Must run inside a transaction (use `tx`): the thread row and every LIVE
  * staff_presence row are locked FOR UPDATE, so two simultaneous assignments can never both take the last free slot.
  */
-export async function assignThread(tx: Tx, threadId: number, opts: { exclude?: number } = {}): Promise<AssignResult> {
+export async function assignThread(tx: Tx, threadId: number, opts: { exclude?: number; announce?: boolean } = {}): Promise<AssignResult> {
   return tx(async (db) => {
     const [t] = await db.query<Thread>("SELECT * FROM sky_chat_threads WHERE id = ? FOR UPDATE", [threadId]);
     if (!t || t.status === "closed") return { result: "skipped" as const };
@@ -90,7 +90,7 @@ export async function assignThread(tx: Tx, threadId: number, opts: { exclude?: n
     }
 
     // Nobody to take it. Keep it queued; if NOBODY is live at all, say so once and open a call-back.
-    const wasQueued = t.status === "queued" && t.queue_since;
+    const wasQueued = t.status === "queued" && t.queue_since && !opts.announce;
     await db.exec("UPDATE sky_chat_threads SET status = 'queued', assigned_admin = NULL, queue_since = COALESCE(queue_since, NOW()), overloaded = 0 WHERE id = ?", [threadId]);
     if (!wasQueued) {
       await logEvent(db, threadId, "queued", null, `${live.length} live`);
@@ -142,7 +142,7 @@ export async function reassignStale(tx: Tx): Promise<number> {
       await db.exec("UPDATE sky_chat_threads SET assigned_admin = NULL, claimed = 0, overloaded = 0, status = 'queued', queue_since = NOW() WHERE id = ? AND assigned_admin = ? AND status = 'assigned'", [s.id, s.staff]);
       await logEvent(db, s.id, "reassigned", s.staff, "staff went offline");
     });
-    await assignThread(tx, s.id, { exclude: s.staff });
+    await assignThread(tx, s.id, { exclude: s.staff, announce: true });
   }
   return stuck.length;
 }
@@ -187,7 +187,7 @@ export async function transferThread(tx: Tx, threadId: number, by: number, to: {
     return r.affectedRows > 0;
   });
   if (!moved) return { ok: false, error: "This chat is closed." };
-  await assignThread(tx, threadId, { exclude: by });
+  await assignThread(tx, threadId, { exclude: by, announce: true });
   return { ok: true };
 }
 
@@ -214,12 +214,19 @@ export async function reopenThread(tx: Tx, threadId: number): Promise<void> {
   if (re) await assignThread(tx, threadId);
 }
 
-/** Opening bot flow for a brand-new thread (greeting + chips when the topic is still general), then routing. */
-export async function startRouting(tx: Tx, threadId: number): Promise<AssignResult> {
+/** Step 1 for a brand-new thread: greeting, plus quick-reply chips while the topic is still "general". */
+export async function introBot(tx: Tx, threadId: number): Promise<void> {
   await tx(async (db) => {
     const [t] = await db.query<{ topic: string }>("SELECT topic FROM sky_chat_threads WHERE id = ?", [threadId]);
     await logEvent(db, threadId, "created", null, t?.topic);
+    await botSay(db, threadId, "greeting");
+    if (t?.topic === "general") await botSay(db, threadId, "ask_topic");
   });
+}
+
+/** Step 2, after the customer's first message: "connecting you…", then routing. */
+export async function startRouting(tx: Tx, threadId: number): Promise<AssignResult> {
+  await tx((db) => botSay(db, threadId, "connecting"));
   return assignThread(tx, threadId);
 }
 
