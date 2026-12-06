@@ -5,6 +5,9 @@ import { saleBadgesFor, type SaleBadgeInfo } from "@/features/sales/queries";
 import { getBillingFor } from "@/features/sales/billing";
 import type { ProductBilling } from "@/features/sales/billing-label";
 import { resolveImage } from "@/lib/media";
+import { currentAudience, storeListedSql } from "@/features/privacy/prefs";
+import { rankedOrderBy } from "@/features/visibility/sql";
+import type { HighlightLabel } from "@/features/visibility/types";
 import { CHANNEL_JOIN, CHANNEL_SQL, channelWhere, SELLER_ID_SQL, SELLER_JOINS, SELLER_LIVE_SQL, SELLER_NAME_SQL, SELLER_ROLE_SQL, type Channel, type ChannelView, type SellerRole } from "./channels";
 
 const fixImage = <T extends { image_path: string }>(r: T): T => ({ ...r, image_path: resolveImage(r.image_path) });
@@ -41,6 +44,7 @@ export type ProductCardData = {
   billing?: ProductBilling; // one_time | monthly | quarterly | yearly
   moq?: number | null; // b2b minimum order quantity
   mlm_commission?: number | null; // mlm_special: commission credited on purchase
+  promo?: { label: HighlightLabel; hid: number | null }; // set by the ranked listing: why this card was pinned (Sponsored / Featured / Sky Brand)
 };
 
 export type ProductFilters = {
@@ -56,7 +60,10 @@ export type ProductFilters = {
   view?: ChannelView | "any";
   minPrice?: number;
   maxPrice?: number;
-  sort?: "popular" | "new" | "price_asc" | "price_desc" | "discount" | "rating";
+  sort?: "ranked" | "popular" | "new" | "price_asc" | "price_desc" | "discount" | "rating"; // ranked = highlighted → plan/Sky/popularity/rating (default on marketplace lists)
+  ids?: number[]; // only these products
+  state?: string; // location context for state/city scoped highlights
+  city?: string;
   limit?: number;
   offset?: number;
   includeHidden?: boolean; // Engine/Admin: include status=0 products
@@ -84,6 +91,7 @@ function where(f: ProductFilters): { sql: string; params: unknown[] } {
   if (!f.includeHidden) w.push("p.status = 1", SELLER_LIVE_SQL);
   const view = f.view ?? (f.b2b ? "b2b" : f.ebVendorId || f.sellerId || f.includeHidden ? "any" : "retail_shop");
   if (view !== "any") w.push(channelWhere(view));
+  if (f.ids) (w.push(f.ids.length ? "p.id IN (?)" : "1 = 0"), f.ids.length && params.push(f.ids));
   if (f.categoryId) (w.push("p.category_id = ?"), params.push(f.categoryId));
   if (f.subId) (w.push("p.sub_id = ?"), params.push(f.subId));
   if (f.ebVendorId) (w.push("p.eb_vendor_id = ?"), params.push(f.ebVendorId));
@@ -104,6 +112,7 @@ function where(f: ProductFilters): { sql: string; params: unknown[] } {
 }
 
 const ORDER: Record<NonNullable<ProductFilters["sort"]>, string> = {
+  ranked: "p.total_views DESC",
   popular: "p.total_views DESC",
   new: "p.date_created DESC",
   price_asc: `${PRICE} ASC`,
@@ -114,9 +123,25 @@ const ORDER: Record<NonNullable<ProductFilters["sort"]>, string> = {
 
 export async function listProducts(f: ProductFilters = {}): Promise<ProductCardData[]> {
   const { sql, params } = where(f);
-  const order = ORDER[f.sort ?? (f.flag === "deals" ? "discount" : "popular")];
+  // Marketplace lists (no store, no admin view, no id list) default to the ranked order; everything else keeps "popular".
+  const marketplace = !f.ebVendorId && !f.includeHidden && !f.ids && (f.view === undefined || f.view === "retail_shop");
+  const sort = f.sort ?? (f.flag === "deals" ? "discount" : marketplace ? "ranked" : "popular");
+  let order = ORDER[sort];
+  let orderParams: unknown[] = [];
+  let promoted: Awaited<ReturnType<typeof rankedOrderBy>>["promoted"] | undefined;
+  if (sort === "ranked") {
+    try {
+      const r = await rankedOrderBy({ whereSql: sql, params, ctx: { slot: f.search ? "search_top" : f.categoryId ? "category_top" : "search_top", categoryId: f.categoryId ?? null, state: f.state, city: f.city }, pin: marketplace });
+      order = r.sql;
+      orderParams = r.params;
+      promoted = r.promoted;
+    } catch {
+      order = ORDER.popular; // ranking must never break a listing
+    }
+  }
   const rows = await query<ProductCardData>(`${SELECT_CARD} ${sql} ORDER BY ${order}, p.id DESC LIMIT ? OFFSET ?`, [
     ...params,
+    ...orderParams,
     f.limit ?? 24,
     f.offset ?? 0,
   ]);
@@ -130,6 +155,7 @@ export async function listProducts(f: ProductFilters = {}): Promise<ProductCardD
       mlm_commission: r.mlm_commission == null ? null : Number(r.mlm_commission),
       sale: (badges as Record<number, SaleBadgeInfo>)[r.id],
       billing: (billing as Record<number, ProductBilling>)[r.id],
+      promo: promoted?.get(r.id) && promoted.get(r.id)!.label ? { label: promoted.get(r.id)!.label!, hid: promoted.get(r.id)!.highlightId } : undefined,
     }),
   );
 }
@@ -236,7 +262,7 @@ export type StorefrontCard = {
   product_count: number;
   order_count: number;
 };
-/** Live entrepreneur storefronts — used by "businesses like yours" feeds. */
+/** Live entrepreneur storefronts — used by "businesses like yours" feeds. Marketing feed: only stores that chose to be public (privacy). */
 export async function listStorefronts(limit = 8): Promise<StorefrontCard[]> {
   return query<StorefrontCard>(
     `SELECT e.id AS user_id, e.business_name, e.business_city, e.business_category, e.profile_image, w.subdomain, w.title, w.settings,
@@ -244,7 +270,7 @@ export async function listStorefronts(limit = 8): Promise<StorefrontCard[]> {
             (SELECT COUNT(*) FROM order_list o WHERE o.source_user_id = e.id) AS order_count
      FROM eb_vendor_list e
      JOIN user_websites w ON w.user_id = e.id AND w.is_published = 1
-     WHERE e.is_active = 1
+     WHERE e.is_active = 1 AND ${storeListedSql("marketing", "e.id")}
      ORDER BY e.is_featured DESC, order_count DESC
      LIMIT ?`,
     [limit],
@@ -309,13 +335,14 @@ export async function categoryStats(categoryId: number): Promise<CategoryStats> 
 export type CategorySeller = { id: number; name: string; city: string | null; logo: string | null; slug: string | null; products: number; rating: number; banner: string };
 /** Entrepreneurs with the most live products in a category (their storefront links where published). */
 export async function topSellersInCategory(categoryId: number, limit = 8): Promise<CategorySeller[]> {
+  const listed = storeListedSql(await currentAudience(), "e.id"); // privacy: only businesses that chose to be listed for this viewer
   const rows = await query<{ id: number; name: string; city: string | null; logo: string | null; slug: string | null; products: number; rating: number | null; banner: string | null }>(
     `SELECT e.id, e.business_name AS name, e.business_city AS city, e.profile_image AS logo,
             (SELECT w.subdomain FROM user_websites w WHERE w.user_id = e.id AND w.is_published = 1 ORDER BY w.id LIMIT 1) AS slug,
             COUNT(p.id) AS products, AVG(NULLIF(CAST(p.rating AS DECIMAL(3,1)), 0)) AS rating,
             (SELECT p2.image_path FROM product_list p2 WHERE p2.eb_vendor_id = e.id AND p2.category_id = ? AND p2.status = 1 AND p2.delete_flag = 0 ORDER BY p2.total_views DESC LIMIT 1) AS banner
      FROM product_list p JOIN eb_vendor_list e ON e.id = p.eb_vendor_id AND e.is_active = 1
-     WHERE p.category_id = ? AND p.status = 1 AND p.delete_flag = 0
+     WHERE p.category_id = ? AND p.status = 1 AND p.delete_flag = 0 AND ${listed}
      GROUP BY e.id, e.business_name, e.business_city, e.profile_image
      ORDER BY products DESC, rating DESC LIMIT ?`,
     [categoryId, categoryId, limit],
@@ -370,4 +397,15 @@ export async function getSellerCard(role: SellerRole, id: number, name: string):
     sinceSql ? one<{ d: string | null }>(sinceSql, [id]) : Promise.resolve(null),
   ]);
   return { name, role, since: since?.d ?? null, rating: Number(r?.avg ?? 0), reviews: Number(r?.n ?? 0), products: Number(c?.n ?? 0) };
+}
+
+/** Days a buyer can return this seller's items (Seller Hub setting; Sky and entrepreneur products use the site setting). */
+export async function returnWindowFor(role: SellerRole, id: number): Promise<number> {
+  if (role === "vendor" || role === "retailer") {
+    const r = await one<{ d: number }>("SELECT return_window_days AS d FROM seller_profiles WHERE seller_role = ? AND seller_id = ?", [role, id]);
+    return r ? Number(r.d) : 7;
+  }
+  const s = await one<{ value: string | null }>("SELECT `value` FROM settings WHERE `key` = 'return_window_days'");
+  const n = Number(s?.value);
+  return Number.isFinite(n) && n >= 0 ? n : 7;
 }

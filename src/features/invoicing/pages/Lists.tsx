@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { PageHeader } from "@/features/engine/shared/ui";
 import type { InvoicingAccess } from "../owner";
-import { catalogCategories, getProfile, getSavedDesign, listCatalog, listCustomers, listProducts } from "../queries";
+import { catalogCategories, customerDuplicates, customerTags, getProfile, getSavedDesign, listCatalog, listCustomers, listProducts } from "../queries";
 import { skyFontFilesPresent } from "../doc/skyFonts";
 import { CatalogAdmin, CustomersManager, ProductsManager } from "../components/Managers";
 import { DesignEditor } from "../components/DesignEditor";
@@ -49,13 +49,13 @@ export async function ProductsPage({ access, sp }: { access: InvoicingAccess; sp
 
 export async function CustomersPage({ access, sp }: { access: InvoicingAccess; sp: SP }) {
   const base = invoicingBase(access.owner);
-  const data = await listCustomers(access.owner, { q: sp.q, page: Number(sp.page) || 1 });
+  const [data, dups, tags] = await Promise.all([listCustomers(access.owner, { q: sp.q, tag: sp.tag, page: Number(sp.page) || 1 }), customerDuplicates(access.owner), customerTags(access.owner)]);
   return (
     <>
-      <PageHeader eyebrow="Sell · Bill generator" title="Customers" description="People and businesses you have billed. Pick one on a new bill and everything fills in." />
+      <PageHeader eyebrow="Sell · Bill generator" title="Customers" description="Everyone you bill, fully editable. Click a customer for their bills, payments, orders and what they owe." />
       <InvoicingTabs base={base} active="customers" admin={access.owner.role === "admin"} />
-      <Toolbar action={`${base}/customers`} q={sp.q} placeholder="Search name, mobile or GSTIN" />
-      <CustomersManager rows={data.rows} total={data.total} base={base} />
+      <Toolbar action={`${base}/customers`} q={sp.q} placeholder="Search name, mobile, GSTIN or tag" />
+      <CustomersManager rows={data.rows} total={data.total} base={base} isAdmin={access.owner.role === "admin"} dups={dups} tags={tags} activeTag={sp.tag} />
       <Pager href={`${base}/customers`} page={data.page} total={data.total} pageSize={data.pageSize} q={sp.q} />
     </>
   );

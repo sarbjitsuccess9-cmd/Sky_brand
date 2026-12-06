@@ -11,7 +11,17 @@ import {
   whoAmI, type ChatMessage, type Chip, type CustomerView, type Thread,
 } from "./server";
 import { teamForTopic } from "./teams";
+import { audienceAllows, getOptionRow, getViewer, planLock, roleForTopic, type FieldDef } from "./contact";
+import { createRequest, setRequestStatus } from "./requests-core";
 
+function parseFieldsPublic(raw: string | null): FieldDef[] {
+  try {
+    const a = JSON.parse(raw ?? "[]") as FieldDef[];
+    return Array.isArray(a) ? a.filter((f) => f && f.key && ["text", "textarea", "select", "datetime"].includes(f.type)) : [];
+  } catch {
+    return [];
+  }
+}
 const topicSchema = z.string().trim().min(1).max(80).regex(/^[a-z0-9:_\-/.]+$/i, "Bad topic");
 const phoneSchema = z.string().trim().regex(/^[+\d][\d\s-]{7,18}$/, "Enter a valid phone number");
 
@@ -136,13 +146,74 @@ export async function requestCallbackAction(input: z.input<typeof Callback>): Pr
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the form." };
   const ip = await clientIp();
   if (!allow(`callback:${ip}`, 8, 60 * 60 * 1000)) return { ok: false, error: "We already have your requests — our team will call you shortly." };
-  const who = await whoAmI();
-  await exec(
-    `INSERT INTO sky_callback_requests (topic, team, context, member_role, member_id, name, phone, preferred_time, note, ip)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [v.data.topic, await teamForTopic(v.data.topic), v.data.context ?? null, who.kind === "member" ? who.role : null, who.kind === "member" ? who.id : null, v.data.name, v.data.phone, v.data.preferred_time || null, v.data.note || null, ip],
-  );
+  const viewer = await getViewer();
+  const { role, sla, optionKey } = await roleForTopic(v.data.topic, "callback");
+  await createRequest(tx, {
+    optionKey, kind: "callback", topic: v.data.topic, roleKey: role, requesterRole: viewer.id ? viewer.role : null, requesterId: viewer.id,
+    name: v.data.name, phone: v.data.phone, mode: "phone", slaMinutes: sla,
+    details: { preferred_time: v.data.preferred_time || null, note: v.data.note || null, context: v.data.context ?? null },
+  });
   return { ok: true, message: "Done! A Sky Brand specialist will call you at the time you picked." };
+}
+
+/* ── Contact registry: request forms, meetings, video calls ───────────────────────────────── */
+const toSql = (d: Date) => d.toISOString().slice(0, 19).replace("T", " ");
+export type SubmitResult = { ok: boolean; error?: string; message?: string };
+
+/** Validates a registry form against the option's field definitions, then files it in sky_requests and assigns staff. */
+export async function submitRequestAction(optionKey: string, values: Record<string, string>, contact: { name?: string; phone?: string }): Promise<SubmitResult> {
+  const row = await getOptionRow(String(optionKey));
+  const viewer = await getViewer();
+  if (!row || !["request_form", "meeting", "video_call"].includes(row.kind) || !audienceAllows(row.audience, viewer.role)) return { ok: false, error: "This option isn't available." };
+  const lock = planLock(row.min_plan, viewer);
+  if (lock) return { ok: false, error: `${lock}. Upgrade your plan to use it.` };
+  if (!allow(`request:${await clientIp()}:${viewer.id ?? "g"}`, 10, 60 * 60 * 1000)) return { ok: false, error: "You've sent a few requests already — we'll be in touch shortly." };
+
+  const phone = phoneSchema.safeParse(contact.phone ?? "");
+  if (!phone.success) return { ok: false, error: "Enter a phone number we can reach you on." };
+  const name = (viewer.id ? viewer.name : contact.name)?.trim().slice(0, 120);
+  if (!name || name.length < 2) return { ok: false, error: "Tell us your name." };
+
+  const clean: Record<string, string> = {};
+  for (const f of parseFieldsPublic(row.fields)) {
+    const raw = String(values[f.key] ?? "").trim();
+    if (!raw) {
+      if (f.required) return { ok: false, error: `Please fill in “${f.label}”.` };
+      continue;
+    }
+    if (f.type === "select" && !(f.options ?? []).includes(raw)) return { ok: false, error: `Choose one of the options for “${f.label}”.` };
+    if (f.type === "datetime" && Number.isNaN(new Date(raw).getTime())) return { ok: false, error: `“${f.label}” isn't a valid date and time.` };
+    clean[f.key] = raw.slice(0, f.type === "textarea" ? 2000 : 300);
+  }
+  let preferred: string | null = null;
+  if (clean.preferred_at) {
+    const d = new Date(clean.preferred_at);
+    if (d.getTime() < Date.now() - 60_000 || d.getTime() > Date.now() + 90 * 864e5) return { ok: false, error: "Pick a date within the next 90 days." };
+    preferred = toSql(d);
+  }
+  const mode = clean.mode === "in_person" ? "in_person" : row.kind === "request_form" ? "online" : (clean.mode as "online" | undefined) ?? "online";
+  if (mode === "in_person" && !clean.city) return { ok: false, error: "Tell us your city for an in-person meeting." };
+  const res = await createRequest(tx, {
+    optionKey: row.option_key, kind: row.kind, topic: row.topic, roleKey: row.roles.split(",")[0]!.trim(), requesterRole: viewer.id ? viewer.role : null, requesterId: viewer.id,
+    name, phone: phone.data, email: viewer.email || null, mode, city: clean.city ?? null, preferredAt: preferred, details: clean, slaMinutes: row.sla_minutes,
+  });
+  revalidatePath("/engine/help");
+  revalidatePath("/seller/help");
+  return {
+    ok: true,
+    message: res.result === "assigned" ? `Request received — ${row.label} is with our team and you'll hear from us soon.` : "Request received — we're finding the right specialist and will contact you.",
+  };
+}
+
+export async function cancelMyRequestAction(requestId: number): Promise<{ ok: boolean }> {
+  const v = await getViewer();
+  if (!v.id) return { ok: false };
+  const mine = await one<{ id: number }>("SELECT id FROM sky_requests WHERE id = ? AND requester_role = ? AND requester_id = ? AND status IN ('requested','assigned')", [Number(requestId), v.role, v.id]);
+  if (!mine) return { ok: false };
+  const ok = await setRequestStatus(tx, mine.id, "cancelled", null, "Cancelled by the member");
+  revalidatePath("/engine/help");
+  revalidatePath("/seller/help");
+  return { ok };
 }
 
 /* ── Staff console ──────────────────────────────────────────────────────────────────── */

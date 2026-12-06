@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { BookOpen, Loader2, Pencil, Plus, Search, Trash2, TriangleAlert } from "lucide-react";
+import { BookOpen, Copy, Download, Loader2, Pencil, Plus, Search, Trash2, TriangleAlert, Upload, UserPlus } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { Sheet } from "@/components/ui/Interactive";
 import { LiquidToggle } from "@/components/ui/LiquidGlass";
 import { cn } from "@/lib/utils";
 import {
-  deleteCatalogAction, deleteCustomerAction, deleteProductAction, listCatalogAction, saveCatalogAction, saveCustomerAction, saveProductAction, adoptCatalogItemAction,
+  deleteCatalogAction, deleteCustomerAction, deleteProductAction, importCustomersAction, listCatalogAction, mergeCustomersAction, promoteCustomersAction, saveCatalogAction, saveProductAction, adoptCatalogItemAction,
 } from "../actions";
-import { stateLabel, validateGstin, validatePan } from "../gst";
+import { stateLabel } from "../gst";
 import { formatMoney } from "../money";
-import { FY_LAUNCH_NOTE, GST_SLABS, UNITS, type CatalogRow, type CustomerRow, type ProductRow } from "../types";
+import { FY_LAUNCH_NOTE, GST_SLABS, UNITS, type CatalogRow, type CustomerListRow, type CustomerRow, type ProductRow } from "../types";
+import { CustomerForm, blankCustomer } from "./CustomerForm";
 import { ErrorText, StateSelect, inputCls, labelCls, useDebounced } from "./ui";
 
 const addBtn = "inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13px] font-semibold text-white shadow-glow transition hover:bg-brand-600 active:scale-95";
@@ -148,70 +149,132 @@ function CatalogBrowser({ open, onClose }: { open: boolean; onClose: () => void 
 }
 
 // ---------------------------------------------------------------- customers
-type CForm = { id?: number | null; name: string; gstin: string; pan: string; mobile: string; email: string; stateCode: string; billing: string; shipping: string };
-const blankC: CForm = { name: "", gstin: "", pan: "", mobile: "", email: "", stateCode: "", billing: "", shipping: "" };
+const CSV_COLS = ["name", "business_name", "gstin", "pan", "mobile", "email", "state", "billing_address", "shipping_address", "tags", "notes", "credit_limit", "payment_terms_days", "birthday", "anniversary"];
+/** Small RFC-4180 CSV reader (quotes, commas and newlines inside quotes). */
+function parseCsv(text: string): Record<string, string>[] {
+  const rows: string[][] = [];
+  let row: string[] = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cur); cur = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cur); cur = ""; if (row.some((x) => x.trim())) rows.push(row); row = []; }
+    else cur += ch;
+  }
+  row.push(cur);
+  if (row.some((x) => x.trim())) rows.push(row);
+  const head = (rows.shift() ?? []).map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+  return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? "").trim()])));
+}
 
-export function CustomersManager({ rows, total, base }: { rows: (CustomerRow & { bills: number; billed: number })[]; total: number; base: string }) {
+export function CustomersManager({ rows, total, base, isAdmin, dups, tags, activeTag }: { rows: CustomerListRow[]; total: number; base: string; isAdmin: boolean; dups: CustomerRow[][]; tags: string[]; activeTag?: string }) {
   const router = useRouter();
   const { toast } = useToast();
-  const [form, setForm] = useState<CForm | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const g = form && form.gstin.length === 15 ? validateGstin(form.gstin) : null;
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form) return;
-    setBusy(true);
-    setErr("");
-    const r = await saveCustomerAction({ ...form });
-    setBusy(false);
-    if (!r.ok) return setErr(r.error);
-    toast({ kind: "success", title: "Customer saved" });
-    setForm(null);
+  const [adding, setAdding] = useState(false);
+  const [sel, setSel] = useState<number[]>([]);
+  const [mergeOpen, setMergeOpen] = useState(false);
+  const [keep, setKeep] = useState(0);
+  const [busy, setBusy] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const toggle = (id: number) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const picked = rows.filter((r) => sel.includes(r.id));
+
+  const merge = async (primary: number, ids: number[]) => {
+    setBusy("merge");
+    const r = await mergeCustomersAction(primary, ids);
+    setBusy("");
+    if (!r.ok) return toast({ kind: "error", title: "Couldn't merge", body: r.error });
+    toast({ kind: "success", title: `Merged ${r.merged} duplicate${r.merged > 1 ? "s" : ""}` });
+    setSel([]);
+    setMergeOpen(false);
     router.refresh();
+  };
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy("import");
+    const data = parseCsv(await f.text());
+    const r = await importCustomersAction(data);
+    setBusy("");
+    if (fileRef.current) fileRef.current.value = "";
+    if (!r.ok) return toast({ kind: "error", title: "Couldn't import", body: r.error });
+    toast({ kind: "success", title: `Imported: ${r.created} new, ${r.updated} updated${r.skipped ? `, ${r.skipped} skipped` : ""}`, body: r.problems.slice(0, 3).join("\n") || undefined });
+    router.refresh();
+  };
+  const promote = async () => {
+    setBusy("promote");
+    const r = await promoteCustomersAction();
+    setBusy("");
+    if (!r.ok) return toast({ kind: "error", title: "Couldn't import", body: r.error });
+    toast({ kind: "success", title: r.fromOrders + r.fromLeads ? `Added ${r.fromOrders} from orders, ${r.fromLeads} from enquiries` : "Everyone from your orders is already saved" });
+    router.refresh();
+  };
+  const sample = () => {
+    const blob = new Blob([`${CSV_COLS.join(",")}\nAsha Traders,Asha Traders Pvt Ltd,27AAPFU0939F1ZV,,9876543210,asha@example.in,Maharashtra,"12 Market Rd, Pune",,"wholesale, Pune",Pays on time,50000,15,,\n`], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "customers-sample.csv";
+    a.click();
   };
   return (
     <>
-      <div className="mb-4 flex items-center gap-2"><button className={addBtn} onClick={() => { setForm(blankC); setErr(""); }}><Plus className="size-4" /> Add customer</button><span className="ml-auto text-[13px] text-muted">{total} customers</span></div>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <button className={addBtn} onClick={() => setAdding(true)}><Plus className="size-4" /> Add customer</button>
+        <button className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-4 text-[13px] font-semibold hover:bg-mist disabled:opacity-60" onClick={promote} disabled={Boolean(busy)}>{busy === "promote" ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />} Add from orders &amp; enquiries</button>
+        <button className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-4 text-[13px] font-semibold hover:bg-mist" onClick={() => fileRef.current?.click()} disabled={Boolean(busy)}>{busy === "import" ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />} Import CSV</button>
+        <a className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-4 text-[13px] font-semibold hover:bg-mist" href={`${base}/customers/export`}><Download className="size-4" /> Export CSV</a>
+        <button className="text-[12.5px] font-semibold text-brand" onClick={sample}>Sample file</button>
+        <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
+        <span className="ml-auto text-[13px] text-muted">{total} customers</span>
+      </div>
+      {tags.length ? (
+        <div className="no-scrollbar mb-3 flex gap-1.5 overflow-x-auto">
+          <Link href={`${base}/customers`} className={cn("whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-semibold", !activeTag ? "bg-ink text-white" : "bg-mist text-muted")}>All</Link>
+          {tags.map((t) => <Link key={t} href={`${base}/customers?tag=${encodeURIComponent(t)}`} className={cn("whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] font-semibold", activeTag === t ? "bg-ink text-white" : "bg-mist text-muted")}>{t}</Link>)}
+        </div>
+      ) : null}
+      {dups.length ? (
+        <div className="mb-4 rounded-2xl border border-gold/40 bg-gold/10 p-4 text-[13.5px]">
+          <p className="mb-2 flex items-center gap-2 font-semibold"><Copy className="size-4 text-gold" /> {dups.length} possible duplicate{dups.length > 1 ? "s" : ""}</p>
+          <ul className="space-y-2">
+            {dups.slice(0, 4).map((g) => (
+              <li key={g[0]!.id} className="flex flex-wrap items-center justify-between gap-2"><span className="min-w-0 truncate">{g.map((c) => c.name).join(" · ")}</span>
+                <button className="rounded-full bg-white px-3 py-1.5 text-[12.5px] font-semibold shadow-card" disabled={busy === "merge"} onClick={() => merge(g[0]!.id, g.map((c) => c.id))}>Merge into “{g[0]!.name}”</button></li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {rows.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center"><p className="font-display text-lg font-bold">Customers fill in as you bill</p><p className="mx-auto mt-1 max-w-md text-[14px] text-muted">Every customer you bill is saved, so next time a couple of letters brings their GSTIN, address and state back.</p></div>
+        <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center"><p className="font-display text-lg font-bold">Customers fill in as you bill</p><p className="mx-auto mt-1 max-w-md text-[14px] text-muted">Every customer you bill is saved. You can also add them here, import a CSV, or pull in the people behind your orders and enquiries.</p></div>
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
           {rows.map((c) => (
             <li key={c.id} className="flex items-center gap-3 px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[14.5px] font-semibold">{c.name}</p>
-                <p className="truncate text-[12.5px] text-muted">{[c.mobile, c.gstin || (c.pan && `PAN ${c.pan}`), stateLabel(c.stateCode)].filter(Boolean).join(" · ") || "No details yet"}</p>
-              </div>
-              <p className="hidden text-right text-[13px] sm:block"><b className="tabular-nums">₹{formatMoney(c.billed)}</b><span className="block text-[11.5px] text-faint">{c.bills} bills</span></p>
+              <input type="checkbox" className="size-4 accent-brand" checked={sel.includes(c.id)} onChange={() => toggle(c.id)} aria-label={`Select ${c.name}`} />
+              <Link href={`${base}/customers/${c.id}`} className="min-w-0 flex-1">
+                <p className="truncate text-[14.5px] font-semibold hover:text-brand">{c.name}{c.businessName && c.businessName !== c.name ? <span className="font-normal text-muted"> · {c.businessName}</span> : null}</p>
+                <p className="truncate text-[12.5px] text-muted">{[c.mobile, c.gstin || (c.pan && `PAN ${c.pan}`), stateLabel(c.stateCode), c.tags].filter(Boolean).join(" · ") || "No details yet"}</p>
+              </Link>
+              <p className="hidden text-right text-[13px] sm:block"><b className="tabular-nums">₹{formatMoney(c.billed)}</b><span className={cn("block text-[11.5px]", c.outstanding > 0 ? "font-semibold text-sale" : "text-faint")}>{c.outstanding > 0 ? `₹${formatMoney(c.outstanding)} due` : `${c.bills} bills`}</span></p>
               <Link href={`${base}/new?customer=${c.id}`} className="rounded-full bg-brand/10 px-3 py-1.5 text-[12.5px] font-semibold text-brand">New bill</Link>
-              <button className={iconBtn} aria-label={`Edit ${c.name}`} onClick={() => { setForm({ ...c }); setErr(""); }}><Pencil className="size-4" /></button>
               <button className={cn(iconBtn, "hover:text-sale")} aria-label={`Delete ${c.name}`} onClick={async () => { if (!confirm(`Remove ${c.name}? Their past bills stay as they are.`)) return; const r = await deleteCustomerAction(c.id); if (r.ok) router.refresh(); }}><Trash2 className="size-4" /></button>
             </li>
           ))}
         </ul>
       )}
-      <Sheet open={Boolean(form)} onClose={() => setForm(null)} title={form?.id ? "Edit customer" : "Add customer"}>
-        {form ? (
-          <form onSubmit={submit} className="space-y-3">
-            <div><label className={labelCls}>Name</label><input className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus /></div>
-            <div>
-              <label className={labelCls}>GSTIN</label>
-              <input className={cn(inputCls, "font-mono uppercase", g && !g.ok && "border-sale", g?.ok && "border-ok")} maxLength={15} value={form.gstin} onChange={(e) => { const v = e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ""); const ck = v.length === 15 ? validateGstin(v) : null; setForm({ ...form, gstin: v, ...(ck?.ok ? { stateCode: ck.stateCode!, pan: ck.pan ?? form.pan } : {}) }); }} />
-              {g ? (g.ok ? <p className="mt-1 text-[12.5px] text-ok">Valid · {stateLabel(g.stateCode)}</p> : <ErrorText>{g.error}</ErrorText>) : null}
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><label className={labelCls}>PAN</label><input className={cn(inputCls, "font-mono uppercase")} maxLength={10} value={form.pan} onChange={(e) => setForm({ ...form, pan: e.target.value.toUpperCase() })} />{form.pan.length === 10 && !validatePan(form.pan).ok ? <ErrorText>{validatePan(form.pan).error}</ErrorText> : null}</div>
-              <div><label className={labelCls}>Mobile</label><input className={inputCls} inputMode="tel" value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} /></div>
-            </div>
-            <div><label className={labelCls}>Email</label><input className={inputCls} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-            <div><label className={labelCls}>State</label><StateSelect value={form.stateCode} onChange={(c) => setForm({ ...form, stateCode: c })} /></div>
-            <div><label className={labelCls}>Billing address</label><textarea rows={2} className={cn(inputCls, "h-auto py-2.5")} value={form.billing} onChange={(e) => setForm({ ...form, billing: e.target.value })} /></div>
-            <div><label className={labelCls}>Shipping address <span className="font-normal text-faint">(blank = same)</span></label><textarea rows={2} className={cn(inputCls, "h-auto py-2.5")} value={form.shipping} onChange={(e) => setForm({ ...form, shipping: e.target.value })} /></div>
-            <ErrorText>{err}</ErrorText>
-            <SaveBar busy={busy} />
-          </form>
-        ) : null}
+      {sel.length > 1 ? (
+        <div className="sticky bottom-[76px] z-20 mt-3 flex items-center justify-between rounded-2xl border border-line bg-white/95 p-3 shadow-lift backdrop-blur lg:bottom-3">
+          <span className="text-[13px] font-semibold">{sel.length} selected</span>
+          <button className={addBtn} onClick={() => { setKeep(sel[0]!); setMergeOpen(true); }}>Merge selected</button>
+        </div>
+      ) : null}
+      <Sheet open={mergeOpen} onClose={() => setMergeOpen(false)} title="Merge customers">
+        <p className="mb-3 text-[13.5px] text-muted">Pick the record to keep. Bills and addresses of the others move to it, blank fields are filled in, and the others are removed.</p>
+        <ul className="space-y-2">{picked.map((c) => <li key={c.id}><label className="flex items-center gap-3 rounded-xl border border-line p-3 text-[14px]"><input type="radio" name="keep" checked={keep === c.id} onChange={() => setKeep(c.id)} className="accent-brand" /><span className="min-w-0"><b className="block truncate">{c.name}</b><span className="text-[12px] text-muted">{[c.mobile, c.gstin].filter(Boolean).join(" · ")} · {c.bills} bills</span></span></label></li>)}</ul>
+        <button className={cn(addBtn, "mt-4")} disabled={busy === "merge"} onClick={() => merge(keep, sel)}>{busy === "merge" ? <Loader2 className="size-4 animate-spin" /> : null} Merge {sel.length} into one</button>
+      </Sheet>
+      <Sheet open={adding} onClose={() => setAdding(false)} title="Add customer">
+        {adding ? <CustomerForm initial={blankCustomer} isAdmin={isAdmin} onSaved={(id) => { setAdding(false); router.push(`${base}/customers/${id}`); }} /> : null}
       </Sheet>
     </>
   );

@@ -9,7 +9,7 @@ import type { Track } from "../queries";
 import { CourseCard, type CourseCardData } from "./CourseCard";
 
 export type ExplorerCourse = CourseCardData & { track: string | null };
-type PriceFilter = "all" | "free" | "paid";
+type PriceFilter = "all" | "free" | "paid" | "plan" | "members" | "degree";
 type LevelFilter = "all" | "beginner" | "intermediate" | "advanced";
 
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -67,7 +67,12 @@ export function AcademyExplorer({ tracks, courses, initialTrack }: { tracks: Tra
     return courses.filter(
       (c) =>
         (track === "all" || c.track === track) &&
-        (price === "all" || (price === "free" ? c.price <= 0 : c.price > 0)) &&
+        (price === "all" ||
+          (price === "free" && c.access === "free" && c.price <= 0) ||
+          (price === "paid" && c.access === "paid") ||
+          (price === "plan" && c.access === "included_in_plan") ||
+          (price === "members" && c.access === "members_only") ||
+          (price === "degree" && c.kind === "degree")) &&
         (level === "all" || c.level === level) &&
         (!needle || `${c.title} ${c.category} ${c.outcomes.join(" ")}`.toLowerCase().includes(needle)),
     );
@@ -129,9 +134,17 @@ export function AcademyExplorer({ tracks, courses, initialTrack }: { tracks: Tra
               <LayoutGrid className="mr-1 inline size-3.5" />
               All goals
             </Chip>
-            {(["free", "paid"] as const).map((p) => (
+            {(
+              [
+                ["degree", "Degrees"],
+                ["free", "Free"],
+                ["paid", "Paid"],
+                ["plan", "Included in plan"],
+                ["members", "For members"],
+              ] as const
+            ).map(([p, label]) => (
               <Chip key={p} on={price === p} onClick={() => setPrice(price === p ? "all" : p)}>
-                {p === "free" ? "Free" : "Paid"}
+                {label}
               </Chip>
             ))}
             {(["beginner", "intermediate", "advanced"] as const).map((l) => (

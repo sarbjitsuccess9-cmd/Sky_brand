@@ -361,3 +361,7 @@ export type BillFromOrders = {
   warnings: string[];
   sameCustomer: boolean;
 };
+
+export type CustomerAddress = { id?: number; label: string; address: string; stateCode: string };
+export type CustomerFull = CustomerRow & { addresses: CustomerAddress[] };
+export type CustomerListRow = CustomerRow & { bills: number; billed: number; outstanding: number };

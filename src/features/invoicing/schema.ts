@@ -174,3 +174,18 @@ export const designSchema = z.object({
   showNotes: z.boolean(), showWords: z.boolean(), showTaxSummary: z.boolean(),
   headerText: z.string().max(120), footerText: z.string().max(160), watermark: z.string().max(24),
 });
+
+const dateOrNull = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a valid date.").nullish().transform((v) => v || null);
+/** Full customer record (the customers screens) — every field editable. */
+export const customerFullSchema = customerSchema.extend({
+  businessName: z.string().trim().max(190).default(""),
+  notes: z.string().trim().max(255).default(""),
+  tags: z.string().trim().max(255).default(""),
+  creditLimit: z.number().min(0).max(9_99_99_99_999).nullish().transform((v) => v ?? null),
+  paymentTermsDays: z.number().int().min(0).max(365).nullish().transform((v) => v ?? null),
+  birthday: dateOrNull,
+  anniversary: dateOrNull,
+  preferredTemplate: z.string().max(32).default(""),
+  source: z.string().max(12).default("manual"),
+  addresses: z.array(z.object({ id: z.number().int().positive().nullish(), label: z.string().trim().max(60).default(""), address: z.string().trim().min(1, "An extra address can't be empty.").max(500), stateCode: z.string().max(2).default("") })).max(20).default([]),
+});

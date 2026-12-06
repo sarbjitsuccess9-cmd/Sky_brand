@@ -44,7 +44,17 @@ export async function listLeads(seller: Pick<Seller, "role" | "id">, status?: Le
      ORDER BY COALESCE(l.last_message_at, l.created_at) DESC LIMIT 200`,
     status ? [seller.role, seller.id, status] : [seller.role, seller.id],
   );
-  return rows.map((r) => ({ ...r, product_image: resolveImage(r.product_image), messages: Number(r.messages), quote_amount: r.quote_amount === null ? null : Number(r.quote_amount) }));
+  // Privacy: contact details the seller typed themselves (manual / referral / phone) stay; leads that came through Sky (marketplace, storefront,
+  // ads, lead finder) never expose the buyer's phone or email to the seller — they reply in the lead chat.
+  const OWN = new Set(["manual", "referral", "whatsapp"]);
+  return rows.map((r) => ({
+    ...r,
+    buyer_phone: OWN.has(r.source) ? r.buyer_phone : null,
+    buyer_email: OWN.has(r.source) ? r.buyer_email : null,
+    product_image: resolveImage(r.product_image),
+    messages: Number(r.messages),
+    quote_amount: r.quote_amount === null ? null : Number(r.quote_amount),
+  }));
 }
 
 export async function leadCounts(seller: Pick<Seller, "role" | "id">): Promise<Record<LeadStatus | "all", number>> {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Check, Hammer, MousePointerClick, PlayCircle, Sparkles, Target, Users } from "lucide-react";
+import { ArrowRight, Award, BookOpen, Check, Hammer, MousePointerClick, PlayCircle, Sparkles, Target } from "lucide-react";
 import { Avatar, Img } from "@/components/ui/Bits";
 import { ButtonLink } from "@/components/ui/Button";
 import { CountUp, Marquee, Reveal } from "@/components/motion/Motion";
@@ -12,7 +12,7 @@ import { AcademyExplorer } from "@/features/learn/components/AcademyExplorer";
 import { formatMinutes } from "@/features/learn/components/CourseCard";
 
 export const metadata: Metadata = {
-  title: "Sky Academy — learn to build your business",
+  title: "Degrees & Courses — Sky Academy",
   description: "Pick a goal and learn it in short, practical lessons: start a company, GST, selling online, ads, websites and servers, export and funding. Free and paid courses.",
 };
 
@@ -21,7 +21,7 @@ const TOPICS = ["GST returns", "Trademark", "Marketplace listings", "Instagram s
 export default async function LearnPage({ searchParams }: { searchParams: Promise<{ track?: string; cat?: string }> }) {
   const sp = await searchParams;
   const [tracks, courses, stats, session] = await Promise.all([listTracks(), listCourses(), academyStats(), getSession()]);
-  const featured = courses.find((c) => c.is_featured) ?? courses[0];
+  const featured = courses.find((c) => c.is_featured && c.kind === "course") ?? courses[0];
   const explorer = courses.map((c) => ({
     slug: c.slug,
     title: c.title,
@@ -37,6 +37,12 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
     category: c.category,
     learners: c.learners,
     track: c.track,
+    kind: c.kind,
+    access: c.access,
+    min_plan: c.min_plan,
+    members_roles: c.members_roles,
+    rating_avg: c.rating_avg,
+    rating_count: c.rating_count,
   }));
 
   return (
@@ -48,7 +54,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
           <div className="absolute -right-24 -top-24 -z-10 size-[420px] rounded-full bg-brand/40 blur-[120px]" />
           <div className="grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.05fr_1fr] lg:p-12">
             <Reveal>
-              <p className="eyebrow text-glow">Sky Academy · education &amp; training</p>
+              <p className="eyebrow text-glow">Degrees &amp; Courses · Sky Academy</p>
               <h1 className="mt-3 font-display text-[40px] font-extrabold leading-[0.98] tracking-[-0.04em] sm:text-[56px]">
                 Learn the skill.
                 <br />
@@ -67,12 +73,12 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
                   </ButtonLink>
                 )}
               </div>
-              <div className="mt-8 grid max-w-lg grid-cols-4 gap-2.5">
+              <div className="mt-8 grid max-w-xl grid-cols-4 gap-2.5">
                 {[
                   [BookOpen, stats.courses, "Courses"],
+                  [Award, stats.degrees, "Degrees"],
                   [PlayCircle, stats.lessons, "Lessons"],
                   [Sparkles, stats.free, "Free"],
-                  [Users, tracks.length, "Goals"],
                 ].map(([Icon, v, l]) => {
                   const I = Icon as typeof BookOpen;
                   return (

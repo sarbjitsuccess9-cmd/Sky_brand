@@ -22,6 +22,7 @@ import { FounderStories } from "@/features/home/components/FounderStories";
 import { AdvertBanners } from "@/features/home/components/AdvertBanners";
 import { Marquees } from "@/features/home/components/Marquees";
 import { AppPromo } from "@/features/home/components/AppPromo";
+import { HomeTiers } from "@/features/visibility/components/HomeTiers";
 
 // US home — Sky Brand marketplace. Sections are ordered like the founder's reference: dense first screen,
 // then categories, entrepreneur offer, deals, B2B, purposes, editorial, businesses, trending, proof, services, stories.
@@ -33,7 +34,7 @@ export default async function HomePage() {
     getHomeFeatures(),
     listCategories(),
     listProducts({ flag: "deals", limit: 14 }),
-    listProducts({ sort: "popular", limit: 36 }),
+    listProducts({ limit: 36 }),
     productsByIds([9, 10, 19]), // walnut lamp · oak armchair · leather tote — "raw textures"
     listStorefronts(6),
     getPlatformStats(),
@@ -57,6 +58,9 @@ export default async function HomePage() {
         <SectionHeading eyebrow="16 categories · 1,200+ brands" title="Shop by" accent="category" href="/shop" hrefLabel="All products" />
         <CategoryRail categories={categories} />
       </section>
+
+      {/* 3b · Highlighted → most viewed & used → top sellers → new sellers (products, services, courses) */}
+      <HomeTiers />
 
       {/* 4 · Entrepreneur plan + work with us */}
       <Reveal as="section" className="wrap">

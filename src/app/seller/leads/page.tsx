@@ -189,6 +189,9 @@ async function InboxView({
                     {selected.product_name ?? "General enquiry"} · {SOURCE_LABEL[selected.source]} · {timeAgo(selected.created_at)}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2 text-[12.5px]">
+                    {!selected.buyer_phone && !selected.buyer_email && selected.source !== "manual" && (
+                      <span className="ph-muted">Buyer contact details stay private on Sky — reply below and the chat is recorded.</span>
+                    )}
                     {selected.buyer_phone && (
                       <a href={`tel:${selected.buyer_phone}`} className={btnClass("soft-success", "sm")}>
                         <Phone className="size-3.5" /> {selected.buyer_phone}

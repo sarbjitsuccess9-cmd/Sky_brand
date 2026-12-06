@@ -14,6 +14,7 @@ import { Carousel, Countdown } from "@/components/ui/Interactive";
 import { idSlug, parseIdSlug } from "@/lib/format";
 import { shopHref, SORTS, type ShopParams } from "@/features/shop/params";
 import { cn } from "@/lib/utils";
+import { TieredSections } from "@/features/visibility/components/TieredSections";
 
 type Params = ShopParams & { sub?: string };
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Params> };
@@ -85,8 +86,8 @@ export default async function CategoryPage({ params, searchParams }: Props) {
                 {SORTS.slice(0, 4).map((s) => (
                   <Link
                     key={s.value}
-                    href={shopHref(base, sp, { sort: s.value === "popular" ? undefined : s.value })}
-                    className={cn("rounded-full px-4 py-2 text-[13px] font-semibold transition", (sp.sort ?? "popular") === s.value ? "bg-white text-ink" : "glass text-white hover:bg-white/20")}
+                    href={shopHref(base, sp, { sort: s.value === "ranked" ? undefined : s.value })}
+                    className={cn("rounded-full px-4 py-2 text-[13px] font-semibold transition", (sp.sort ?? "ranked") === s.value ? "bg-white text-ink" : "glass text-white hover:bg-white/20")}
                   >
                     {s.label}
                   </Link>
@@ -146,6 +147,13 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           );
         })}
       </section>
+
+      {/* Highlighted → most viewed → top sellers → new sellers (same policy as home and search) */}
+      {firstPage && (
+        <section className="wrap mt-10">
+          <TieredSections kind="product" category={cat.id} limit={6} compact />
+        </section>
+      )}
 
       {firstPage && deals.length >= 2 && (
         <section className="wrap pt-8">

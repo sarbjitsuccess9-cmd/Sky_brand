@@ -5,6 +5,9 @@ import { parseSettings, type StorefrontSettings } from "./types";
 import { themeFor, type StoreTheme } from "./theme";
 import { parseTokens, type ThemeTokens } from "./tokens";
 import { resolveImage } from "@/lib/media";
+import { getSession } from "@/lib/session";
+import { contactAccess } from "@/features/privacy/contact";
+import { currentAudience, getPrefs, storeListedSql, type Audience } from "@/features/privacy/prefs";
 
 // Storefront reads. Tables: user_websites, website_templates, sky_storefront_themes, eb_vendor_list, product_list,
 // product_image, product_reviews.
@@ -27,6 +30,10 @@ export type Store = {
   /** Owner's design tokens (sky_storefront_themes); {} = template defaults. */
   tokens: ThemeTokens;
   theme: StoreTheme;
+  /** Phone / email / WhatsApp / Instagram are only filled in when this viewer may see them (privacy policy). Otherwise the page offers chat. */
+  contactOpen: boolean;
+  /** Show the customer-only "Urgent? Call" button (private store, viewer is a shopper or a visitor — never another business). */
+  urgentOk: boolean;
   business: {
     name: string;
     owner: string;
@@ -85,6 +92,11 @@ export const getStoreBySlug = cache(async (slug: string): Promise<Store | null> 
   const template = templates.find((t) => t.slug === settings.template) ?? templates.find((t) => t.id === r.template_id) ?? templates[0] ?? null;
   const tslug = template?.slug ?? "aurora";
   const tokens = await getStoreTokens(r.website_id);
+  // Privacy: the owner's own contact details are shown only to the owner, staff, or (when the owner switched "public contact" on) shoppers.
+  const viewer = await getSession();
+  const prefs = await getPrefs("entrepreneur", r.user_id);
+  const contactOpen = contactAccess({ role: viewer?.role ?? null, id: viewer?.uid ?? null }, { role: "entrepreneur", id: r.user_id }, "storefront", { publicContact: prefs.public_contact }) === "full";
+  if (!contactOpen) settings.contact = {};
   return {
     websiteId: r.website_id,
     ownerId: r.user_id,
@@ -96,6 +108,8 @@ export const getStoreBySlug = cache(async (slug: string): Promise<Store | null> 
     template,
     tokens,
     theme: themeFor(tslug, template?.config, settings.accent, tokens),
+    contactOpen,
+    urgentOk: !contactOpen && (!viewer || viewer.role === "customer"),
     business: {
       name: r.business_name ?? r.title ?? "Store",
       owner: r.owner_name,
@@ -105,9 +119,9 @@ export const getStoreBySlug = cache(async (slug: string): Promise<Store | null> 
       state: r.business_state,
       description: r.business_description,
       category: r.business_category,
-      email: r.email,
-      mobile: r.mobile,
-      instagram: r.instagram_url,
+      email: contactOpen ? r.email : "",
+      mobile: contactOpen ? r.mobile : "",
+      instagram: contactOpen ? r.instagram_url : null,
       since: r.registration_date,
     },
   };
@@ -185,7 +199,9 @@ type LiveRow = {
 };
 
 /** Every published, active storefront — /stores directory, business-type pages ("live stores on this design"). */
-export async function listLiveStores(f: { template?: string; city?: string; q?: string; limit?: number } = {}): Promise<LiveStore[]> {
+export async function listLiveStores(f: { template?: string; city?: string; q?: string; limit?: number; audience?: Audience } = {}): Promise<LiveStore[]> {
+  // Privacy: only stores whose owner chose to be listed for this viewer (sky_privacy_prefs.directory_visibility). Entrepreneurs never see other entrepreneurs here unless "public".
+  const listed = storeListedSql(f.audience ?? (await currentAudience()), "e.id");
   const rows = await query<LiveRow>(
     `SELECT w.subdomain, w.title, w.settings, t.slug AS template_slug, e.business_name, e.business_city, e.business_state, e.business_category,
             e.business_description, e.profile_image, e.is_featured, e.registration_date,
@@ -195,7 +211,7 @@ export async function listLiveStores(f: { template?: string; city?: string; q?: 
      FROM user_websites w
      JOIN eb_vendor_list e ON e.id = w.user_id AND e.is_active = 1
      LEFT JOIN website_templates t ON t.id = w.template_id
-     WHERE w.is_published = 1
+     WHERE w.is_published = 1 AND ${listed}
        AND (? = '' OR e.business_city = ?)
        AND (? = '' OR e.business_name LIKE ? OR e.business_description LIKE ? OR e.business_category LIKE ? OR w.title LIKE ?)
      ORDER BY e.is_featured DESC, orders DESC, w.id DESC

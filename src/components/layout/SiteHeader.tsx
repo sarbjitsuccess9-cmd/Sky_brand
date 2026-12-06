@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Flame, Headphones, Package, Rocket, Search, Store, Truck } from "lucide-react";
+import { Flame, GraduationCap, Headphones, Package, Rocket, Search, Store, Truck } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { listCategories } from "@/features/catalog/queries";
 import { getAppConfig } from "@/features/appConfig/queries";
@@ -12,7 +12,8 @@ const NAV = [
   { href: "/business", label: "Start any business" },
   { href: "/experts", label: "Experts" },
   { href: "/you#plans", label: "Plans" },
-  { href: "/learn", label: "Academy" },
+  { href: "/learn", label: "Degrees & Courses", hot: true },
+  { href: "/webinars", label: "Webinars" },
   { href: "/stores", label: "Stores" },
   { href: "/mlm", label: "MLM" },
   { href: "/sales", label: "Sales" },
@@ -74,11 +75,18 @@ export async function SiteHeader() {
           <div className="wrap flex h-[52px] items-center gap-6">
             <MegaMenu categories={categories} />
             <nav className="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar">
-              {NAV.map((n) => (
-                <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-medium text-ink/80 transition hover:bg-mist hover:text-ink">
-                  {n.label}
-                </Link>
-              ))}
+              {NAV.map((n) =>
+                "hot" in n && n.hot ? (
+                  <Link key={n.href} href={n.href} data-testid="nav-courses" className="relative mx-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-brand to-glow px-3.5 py-1.5 text-[13px] font-bold text-white shadow-glow transition hover:-translate-y-0.5 hover:brightness-110">
+                    <GraduationCap className="size-4" /> {n.label}
+                    <span className="absolute -right-1 -top-1 flex size-3"><span className="absolute inline-flex size-full animate-ping rounded-full bg-gold opacity-75" /><span className="relative inline-flex size-3 rounded-full bg-gold" /></span>
+                  </Link>
+                ) : (
+                  <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-medium text-ink/80 transition hover:bg-mist hover:text-ink">
+                    {n.label}
+                  </Link>
+                ),
+              )}
               <Link href="/shop/deals" className="flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-semibold text-sale transition hover:bg-sale/5">
                 <Flame className="size-4" /> Deals
               </Link>

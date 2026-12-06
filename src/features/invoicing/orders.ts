@@ -187,3 +187,25 @@ export async function ordersOfInvoice(owner: Owner, invoiceId: number): Promise<
     [invoiceId, owner.role, owner.id],
   );
 }
+
+/** Distinct customers behind this owner's orders (newest first) — used to promote them to saved customers. */
+export async function orderCustomers(owner: Owner): Promise<{ name: string; mobile: string; email: string; address: string }[]> {
+  const sc = scope(owner, "all");
+  if (!sc) return [];
+  const rows = await query<R>(
+    `SELECT o.customer_name, o.recipient_name, o.customer_mobile, o.recipient_phone, o.customer_email, o.delivery_address FROM order_list o WHERE ${sc.sql} AND o.status <> 5 ORDER BY o.id DESC LIMIT 3000`,
+    sc.params,
+  );
+  const seen = new Set<string>();
+  const out: { name: string; mobile: string; email: string; address: string }[] = [];
+  for (const r of rows) {
+    const mobile = String(r.customer_mobile || r.recipient_phone || "").trim();
+    const email = String(r.customer_email || "").trim().toLowerCase();
+    const name = String(r.recipient_name || r.customer_name || "").trim();
+    const key = mobile.replace(/\D/g, "") || email || name.toLowerCase();
+    if (!key || !name || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ name, mobile, email, address: String(r.delivery_address ?? "").replace(/\s*,\s*,/g, ",").trim() });
+  }
+  return out;
+}

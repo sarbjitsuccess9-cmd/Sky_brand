@@ -7,6 +7,8 @@ import mysql from "mysql2/promise";
 register("./mlmbiz-ts-hook.mjs", import.meta.url);
 const { chooseStaff, queueEta } = await import("../src/features/support/assign.ts");
 const R = await import("../src/features/support/routing-core.ts");
+const { chooseForRequest } = await import("../src/features/support/assign.ts");
+const RQ = await import("../src/features/support/requests-core.ts");
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST ?? "127.0.0.1", port: Number(process.env.DB_PORT ?? 3306), user: process.env.DB_USER ?? "root",
@@ -16,7 +18,7 @@ const adapt = (c) => ({ query: async (sql, p = []) => (await c.query(sql, p))[0]
 const tx = async (fn) => { const c = await pool.getConnection(); try { await c.beginTransaction(); const r = await fn(adapt(c)); await c.commit(); return r; } catch (e) { await c.rollback(); throw e; } finally { c.release(); } };
 const q = async (sql, p = []) => (await pool.query(sql, p))[0];
 
-const A = 910001, B = 910002, C = 910003, D = 910004, E = 910005, F = 910006;
+const A = 910001, B = 910002, C = 910003, D = 910004, E = 910005, F = 910006, G = 910008;
 const TOPIC = "zz-test";
 let passed = 0;
 const ok = (name) => { passed++; console.log(`  ✓ ${name}`); };
@@ -30,6 +32,9 @@ const clean = async () => {
   const ids = (await q("SELECT id FROM sky_chat_threads WHERE topic = ?", [TOPIC])).map((r) => r.id);
   if (ids.length) { await q("DELETE FROM sky_chat_events WHERE thread_id IN (?)", [ids]); await q("DELETE FROM sky_chat_threads WHERE id IN (?)", [ids]); }
   await q("DELETE FROM sky_callback_requests WHERE topic = ?", [TOPIC]);
+  const rids = (await q("SELECT id FROM sky_requests WHERE topic = ?", [TOPIC])).map((r) => r.id);
+  if (rids.length) { await q("DELETE FROM sky_request_events WHERE request_id IN (?)", [rids]); await q("DELETE FROM sky_requests WHERE id IN (?)", [rids]); }
+  await q("DELETE FROM staff_role_assignments WHERE staff_id >= 910000");
   await q("DELETE FROM staff_presence WHERE staff_id >= 910000");
 };
 
@@ -99,6 +104,40 @@ try {
   const many = []; for (let i = 0; i < 6; i++) many.push(await mk());
   await Promise.all(many.map((id) => R.assignThread(tx, id)));
   assert.equal(await held(A), 3); assert.equal(await held(B), 3); ok("6 simultaneous assignments → exactly 3 + 3 (no double booking)");
+
+  console.log("role-based requests (contact registry)");
+  const rc = (staffId, openCount, o = {}) => ({ staffId, openCount, max: 2, cities: [], states: [], onlineOk: true, lastAssignedAt: null, ...o });
+  assert.equal(chooseForRequest([rc(1, 0, { cities: ["mumbai"] })], { mode: "in_person", city: "Pune" }), null); ok("pure: in-person needs someone in that city");
+  assert.equal(chooseForRequest([rc(1, 0, { cities: ["pune"] }), rc(2, 0, { onlineOk: false })], { mode: "online" }).staffId, 1); ok("pure: online skips staff who can't work online");
+  assert.equal(chooseForRequest([rc(1, 2, { cities: ["pune"] }), rc(2, 3, { cities: ["pune"] })], { mode: "in_person", city: " PUNE " }).overloaded, true); ok("pure: city match is case-insensitive; all full → overloaded lowest");
+  await clean();
+  const asg = (id, role, o = {}) => q("INSERT INTO staff_role_assignments (staff_id, role_key, max_open, cities, online_ok) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE max_open = VALUES(max_open), cities = VALUES(cities), online_ok = VALUES(online_ok), is_active = 1", [id, role, o.max ?? 2, o.cities ?? "", o.online ?? 1]);
+  const req = (role, o = {}) => RQ.createRequest(tx, { kind: "request_form", topic: TOPIC, roleKey: role, name: "Test", mode: "online", ...o });
+  const heldReq = async (id) => Number((await q("SELECT COUNT(*) n FROM sky_requests WHERE assigned_staff = ? AND topic = ? AND status IN ('assigned','in_progress')", [id, TOPIC]))[0].n);
+  await asg(A, "zz_ca"); await asg(B, "zz_ca"); await asg(C, "zz_motivator", { cities: "pune", online: 1 }); await asg(D, "zz_motivator", { cities: "mumbai", online: 0 }); await asg(E, "zz_influencer");
+
+  const docs = []; for (let i = 0; i < 4; i++) docs.push(await req("zz_ca"));
+  assert.ok(docs.every((d) => d.result === "assigned" && [A, B].includes(d.staffId))); assert.equal(await heldReq(A), 2); assert.equal(await heldReq(B), 2); ok("documentation requests go only to CAs, 2 each (cap)");
+  const d5 = await req("zz_ca"); assert.equal(d5.overloaded, true); assert.equal((await q("SELECT overloaded FROM sky_requests WHERE id = ?", [d5.id]))[0].overloaded, 1); ok("5th request: everyone full → lowest count, flagged overloaded");
+  assert.equal((await req("zz_influencer")).staffId, E); ok("influencer request → influencer manager");
+  assert.equal((await req("zz_motivator", { kind: "meeting", mode: "in_person", city: "Pune" })).staffId, C); ok("in-person meeting in Pune → the Pune motivator");
+  assert.equal((await req("zz_motivator", { kind: "meeting", mode: "in_person", city: "Mumbai" })).staffId, D); ok("in-person meeting in Mumbai → the Mumbai motivator");
+  assert.equal((await req("zz_motivator", { kind: "meeting", mode: "online" })).staffId, C); ok("online meeting → motivator who works online (not the in-person-only one)");
+  const chennai = await req("zz_motivator", { kind: "meeting", mode: "in_person", city: "Chennai" });
+  assert.equal(chennai.result, "queued"); assert.equal((await q("SELECT status FROM sky_requests WHERE id = ?", [chennai.id]))[0].status, "requested"); ok("meeting in a city nobody serves → queued, not mis-assigned");
+  await asg(F, "zz_motivator", { cities: "chennai" }); assert.equal(await RQ.drainRequests(tx) >= 1, true);
+  assert.equal((await q("SELECT assigned_staff FROM sky_requests WHERE id = ?", [chennai.id]))[0].assigned_staff, F); ok("a Chennai motivator is added → the waiting meeting is assigned automatically");
+
+  const none = await req("zz_nobody"); assert.equal(none.result, "queued"); await asg(G, "zz_nobody"); await RQ.drainRequests(tx);
+  assert.equal((await q("SELECT assigned_staff FROM sky_requests WHERE id = ?", [none.id]))[0].assigned_staff, G); ok("role with nobody → queued; once someone holds the role it is assigned");
+
+  await asg(910007, "zz_cb"); const cb = await req("zz_cb", { kind: "callback" }); assert.equal(cb.result, "queued"); ok("call-back (needs live staff) with the role-holder offline → queued");
+  await staff(910007, "online"); await RQ.drainRequests(tx); assert.equal((await q("SELECT assigned_staff FROM sky_requests WHERE id = ?", [cb.id]))[0].assigned_staff, 910007); ok("role-holder goes online → call-back assigned");
+
+  const owner0 = docs[0].staffId, before0 = await heldReq(owner0); assert.ok(await RQ.setRequestStatus(tx, docs[0].id, "in_progress", owner0)); assert.ok(await RQ.setRequestStatus(tx, docs[0].id, "done", owner0, "filed")); assert.equal(await heldReq(owner0), before0 - 1); ok("finishing a request frees capacity");
+  assert.equal(Number((await q("SELECT COUNT(*) n FROM sky_request_events WHERE request_id = ?", [docs[0].id]))[0].n) >= 3, true); ok("request events logged (created, assigned, status…)");
+  await clean(); await staff(A, "online"); await staff(B, "online"); await asg(A, "zz_ca", { max: 3 }); await asg(B, "zz_ca", { max: 3 });
+  const par = await Promise.all(Array.from({ length: 6 }, () => req("zz_ca"))); assert.equal(await heldReq(A), 3); assert.equal(await heldReq(B), 3); assert.ok(par.every((x) => x.result === "assigned")); ok("6 simultaneous requests → exactly 3 + 3");
   console.log(`\nAll ${passed} checks passed.`);
 } finally {
   await clean();

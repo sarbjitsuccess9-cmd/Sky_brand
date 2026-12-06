@@ -394,14 +394,16 @@ export function MobileMenu({ categories, session }: { categories: Category[]; se
                   ["/shop/deals", "Today's deals"],
                   ["/business", "Start any business"],
                   ["/experts", "Talk to an expert"],
-                  ["/learn", "Academy"],
+                  ["/learn", "Degrees & Courses"],
+                  ["/webinars", "Webinars & events"],
                   ["/you#plans", "Plans"],
                   ["/stores", "Stores"],
                   ["/shop?b2b=1", "B2B & bulk"],
                   ["/support", "Support"],
                 ].map(([href, label]) => (
-                  <Link key={href} href={href} className="rounded-xl bg-mist px-3 py-3 text-[13px] font-semibold">
+                  <Link key={href} href={href} className={href === "/learn" ? "relative rounded-xl bg-gradient-to-r from-brand to-glow px-3 py-3 text-[13px] font-bold text-white shadow-glow" : "rounded-xl bg-mist px-3 py-3 text-[13px] font-semibold"}>
                     {label}
+                    {href === "/learn" && <span className="absolute -right-1 -top-1 size-3 rounded-full bg-gold ring-2 ring-white" />}
                   </Link>
                 ))}
               </div>

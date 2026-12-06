@@ -33,9 +33,10 @@ const COLS = [
     ],
   },
   {
-    title: "Learn",
+    title: "Degrees & Courses",
     links: [
-      ["/learn", "Sky Academy"],
+      ["/learn", "All degrees & courses"],
+      ["/webinars", "Upcoming webinars"],
       ["/experts", "Talk to an expert"],
       ["/learn/start-in-five-steps", "Start in five steps"],
       ["/learn/which-gst-do-i-need", "GST made simple"],

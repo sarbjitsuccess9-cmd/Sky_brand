@@ -8,6 +8,7 @@ import { planAtLeast } from "@/features/home/planRank";
 import { currentMe, } from "./me";
 import { connectionFor, listMessages } from "./queries";
 import type { Me, Message } from "./types";
+import { openBusinessThread, postMessage } from "@/features/messaging/service";
 
 type Result = { ok?: boolean; error?: string; message?: string; id?: number; at?: number };
 const ok = (message: string, id?: number): Result => ({ ok: true, message, id, at: Date.now() });
@@ -63,7 +64,11 @@ export async function loadThreadAction(connId: number): Promise<Message[]> {
   const me = await currentMe();
   const c = await connectionFor(me, Number(connId));
   if (!c) return [];
-  await exec("UPDATE sky_supply_messages SET read_at = NOW() WHERE connection_id = ? AND read_at IS NULL AND NOT (sender_role = ? AND sender_id = ?)", [c.id, me.role, me.id]);
+  // The connection chat is a recorded business thread (biz_threads, context supply:<connection>) — see src/features/messaging.
+  await exec(
+    "UPDATE biz_messages m JOIN biz_threads t ON t.id = m.thread_id SET m.read_at = NOW() WHERE t.context_type = 'supply' AND t.context_ref = ? AND m.read_at IS NULL AND NOT (m.sender_role = ? AND m.sender_id = ?)",
+    [String(c.id), me.role, me.id],
+  );
   return listMessages(me, c.id);
 }
 
@@ -74,8 +79,12 @@ export async function sendMessageAction(connId: number, body: string): Promise<R
   const c = await connectionFor(me, Number(connId));
   if (!c) return fail("Connection not found.");
   if (c.status === "declined") return fail("This request was declined.");
-  await exec("INSERT INTO sky_supply_messages (connection_id, sender_role, sender_id, body) VALUES (?, ?, ?, ?)", [c.id, me.role, me.id, text]);
-  return ok("Sent");
+  const other = c.from_role === me.role && c.from_id === me.id ? { role: c.to_role, id: c.to_id } : { role: c.from_role, id: c.from_id };
+  const th = await openBusinessThread({ me, target: other as never, contextType: "supply", contextRef: String(c.id), contextLabel: "Supply connection" });
+  if (!th.ok) return fail(th.error);
+  const r = await postMessage({ threadId: th.threadId, sender: me, body: text });
+  if (!r.ok) return fail(r.error);
+  return ok(r.notice ?? "Sent");
 }
 
 // ── Ratings ─────────────────────────────────────────────────────────────────────────────────

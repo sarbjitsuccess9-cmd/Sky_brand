@@ -199,7 +199,7 @@ export function Funnel({ stages }: { stages: { label: string; value: number; hin
   return (
     <ul className="space-y-2">
       {stages.map((s, i) => {
-        const w = Math.max(34, Math.round((s.value / top) * 100));
+        const w = Math.min(100, Math.max(34, Math.round((s.value / top) * 100)));
         const prev = i ? stages[i - 1]!.value : 0;
         return (
           <li key={s.label} className="flex items-center gap-3">

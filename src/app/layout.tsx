@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { ToastProvider } from "@/components/ui/Toast";
+import { NativeBridge } from "@/features/appsupport/components/NativeBridge";
 import "./globals.css";
 
 // Every page reads live data from MySQL, so render on request (no build-time DB needed).
@@ -18,13 +19,15 @@ export const metadata: Metadata = {
     "Sky Brand is one place to shop 100+ categories, learn, and turn your idea into a business with the Business Engine — brand, documents, storefront and first orders.",
   applicationName: "Sky Brand",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/media/brand/mark.svg", apple: "/icons/icon-192.png" },
+  icons: { icon: "/media/brand/mark.svg", apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }] },
+  formatDetection: { telephone: false, email: false, address: false },
   openGraph: { images: ["/media/brand/og-image.jpg"], siteName: "Sky Brand", type: "website" },
   appleWebApp: { capable: true, title: "Sky Brand", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070b16",
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#070b16" }, { media: "(prefers-color-scheme: dark)", color: "#070b16" }],
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -35,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-IN" className={`${bricolage.variable} ${inter.variable} ${instrument.variable} ${jetbrains.variable}`}>
       <body>
         <ToastProvider>{children}</ToastProvider>
+        <NativeBridge />
       </body>
     </html>
   );

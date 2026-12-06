@@ -7,6 +7,7 @@ import { getSession } from "@/lib/session";
 import { teamForTopic } from "./teams";
 import * as core from "./routing-core";
 import { queueEta } from "./assign";
+import { drainRequests } from "./requests-core";
 
 // Live chat + callbacks core (server side). Routing rules live in routing-core.ts. Docs: docs/modules/support.md.
 const GUEST_COOKIE = "sky_chat";
@@ -22,6 +23,7 @@ export async function maintain(force = false) {
   lastMaintain = Date.now();
   try {
     await core.maintain(tx);
+    await drainRequests(tx); // call-backs / requests waiting for a live role-holder
   } catch (e) {
     console.error("[chat] maintain failed", (e as Error)?.message);
   }

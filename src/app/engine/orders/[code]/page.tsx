@@ -9,6 +9,7 @@ import { NEXT_STATUS, statusLabel } from "@/features/orders/status";
 import { Badge, Img } from "@/components/ui/Bits";
 import { formatDate, formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { billedMap } from "@/features/invoicing/orders";
 
 export const metadata = { title: "Order" };
 
@@ -23,6 +24,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ co
   const mixed = mine.length !== o.items.length;
   const myTotal = mine.reduce((n, i) => n + Number(i.total), 0);
   const closed = o.status >= 5;
+  const bill = (await billedMap({ role: "entrepreneur", id: me.id }, [o.id])).get(o.id);
 
   return (
     <>
@@ -32,7 +34,16 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ co
       <PageHeader
         eyebrow={`Placed ${formatDate(o.date_created, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}`}
         title={`Order ${o.code}`}
-        actions={<OrderStatusBadge status={o.status} />}
+        actions={
+          <>
+            {bill ? (
+              <Link href={`/engine/invoices/${bill.invoiceId}`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand/10 px-4 text-[13px] font-semibold text-brand">Billed · {bill.invoiceNo ?? "draft"}</Link>
+            ) : o.status !== 5 ? (
+              <Link href={`/engine/invoices/new?orders=${o.id}`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-semibold text-white">Invoice</Link>
+            ) : null}
+            <OrderStatusBadge status={o.status} />
+          </>
+        }
       />
 
       {/* Progress */}

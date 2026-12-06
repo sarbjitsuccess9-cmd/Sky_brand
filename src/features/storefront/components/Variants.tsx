@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
 import { StoreCartButton, StoreProductCard } from "./StoreClient";
 import type { Store } from "../queries";
+import { StoreChat } from "./StoreChat";
 import type { StoreData } from "./StoreSections";
 import type { StorefrontSection } from "../types";
 
@@ -615,6 +616,7 @@ export function ContactVariant({ d, section }: { d: StoreData; section: Storefro
             </div>
           ))}
         </div>
+        <StoreChat className="mt-8 flex flex-wrap justify-center gap-3" ownerId={d.store.ownerId} name={d.store.business.name} showUrgent={d.store.urgentOk} />
       </section>
     );
   return (
@@ -648,6 +650,7 @@ export function ContactVariant({ d, section }: { d: StoreData; section: Storefro
               </div>
             </div>
           ))}
+          <StoreChat ownerId={d.store.ownerId} name={d.store.business.name} showUrgent={d.store.urgentOk} />
           <p className="text-[13px] text-[var(--s-muted)]">Open Mon–Sat, 10 am – 8 pm</p>
         </div>
       </div>

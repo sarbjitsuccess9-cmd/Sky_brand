@@ -7,6 +7,7 @@ import { OwnerTools, type TemplateLite } from "./StoreClient";
 import type { Store } from "../queries";
 import { LAYOUT_COPY } from "../theme";
 import { StoreHeader } from "./Variants";
+import { StoreChat } from "./StoreChat";
 
 /** Header + footer + theme wrapper shared by every storefront page. */
 export function StoreFrame({ store, isOwner, templates, children }: { store: Store; isOwner: boolean; templates: TemplateLite[]; children: React.ReactNode }) {
@@ -68,6 +69,7 @@ export function StoreFrame({ store, isOwner, templates, children }: { store: Sto
             {s.contact.email && <p className="flex items-center gap-2"><Mail className="size-4 text-[var(--s-muted)]" /> {s.contact.email}</p>}
             {s.contact.address && <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-[var(--s-muted)]" /> {s.contact.address}</p>}
             {s.contact.instagram && <p className="flex items-center gap-2"><AtSign className="size-4 text-[var(--s-muted)]" /> {s.contact.instagram}</p>}
+            <StoreChat ownerId={store.ownerId} name={b.name} showUrgent={store.urgentOk} className="flex flex-wrap gap-2 pt-1" />
           </div>
         </div>
         <div className="border-t border-[var(--s-line)]">

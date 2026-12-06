@@ -79,7 +79,12 @@ export async function assignThread(tx: Tx, threadId: number, opts: { exclude?: n
     const candidates: Candidate[] = live
       .filter((p) => p.staff_id !== opts.exclude)
       .map((p) => ({ staffId: p.staff_id, openCount: Number(p.open_count), max: p.max_chats, teams: p.teams.split(",").map((s) => s.trim()).filter(Boolean), lastAssignedAt: p.last_assigned ? Number(p.last_assigned) * 1000 : null }));
-    const pick = chooseStaff(candidates, t.team);
+    // Staff holding the role that answers this team (sky_support_teams.role_key → staff_role_assignments) get first refusal.
+    const [teamRow] = await db.query<{ role_key: string | null }>("SELECT role_key FROM sky_support_teams WHERE team_key = ?", [t.team]);
+    const holders = teamRow?.role_key
+      ? (await db.query<{ staff_id: number }>("SELECT staff_id FROM staff_role_assignments WHERE is_active = 1 AND role_key = ?", [teamRow.role_key])).map((r) => r.staff_id)
+      : [];
+    const pick = chooseStaff(candidates, t.team, holders);
 
     if (pick) {
       await db.exec("UPDATE sky_chat_threads SET assigned_admin = ?, status = 'assigned', assigned_at = NOW(), queue_since = NULL, overloaded = ?, claimed = 0 WHERE id = ?", [pick.staffId, pick.overloaded ? 1 : 0, threadId]);

@@ -4,12 +4,14 @@ export type PaymentPurpose =
   | "plan" // Business Engine subscription (refId = plan_id)
   | "expert_session" // consultant booking (refId = consultant_bookings.id)
   | "course" // Sky Academy (refId = course_enrollments.id)
+  | "webinar" // a held seat at a paid webinar/event (refId = webinar_registrations.id)
   | "agent_setup" // ad-platform profile created by our agents, ₹150 + GST per platform (refId = request id)
   | "lead_pack" // lead impressions bought outside the plan (refId = pack/order id)
   | "automation_service" // Sky / partner automation service paid up-front (refId = service order id)
   | "warehouse" // warehousing booking (refId = booking id)
   | "mlm_order" // MLM shop order (refId = order_list.id)
   | "mlm_plan" // joining / upgrading an MLM plan (handler owned by the MLM workstream, src/features/payments/handlers/mlm_plan.ts)
+  | "influencer_campaign" // brand pays the agreed creator fee into Sky's hold (refId = sky_influencer_engagements.id)
   | "subscription_cycle"
   | "test_payment"; // ₹1 self-test from Admin → Support → Payments (does nothing when paid) // Business Engine plan for a billing cycle (refId = "<plan_id>:<monthly|halfyearly|yearly>")
 

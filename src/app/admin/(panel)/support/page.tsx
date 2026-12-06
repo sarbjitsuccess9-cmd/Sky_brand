@@ -15,6 +15,7 @@ import { formatDate } from "@/lib/format";
 import { one } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { OptionsTab, ReportsTab, RequestsTab, RolesTab } from "@/features/support/admin/Tabs";
 
 export const metadata = { title: "Support" };
 
@@ -27,12 +28,12 @@ const ago = (d: string | null) => {
 };
 const recent = (d: string | null, ms = 6000) => (d ? Date.now() - new Date(d.toString().replace(" ", "T")).getTime() < ms : false);
 
-type View = "mine" | "queue" | "all" | "closed" | "callbacks" | "bot";
+type View = "mine" | "queue" | "all" | "closed" | "callbacks" | "bot" | "requests" | "roles" | "options" | "reports";
 
-export default async function SupportAdminPage({ searchParams }: { searchParams: Promise<{ team?: string; view?: string; t?: string }> }) {
+export default async function SupportAdminPage({ searchParams }: { searchParams: Promise<{ team?: string; view?: string; t?: string; status?: string; role?: string }> }) {
   const me = await requireRole("admin", "/admin/support");
   const sp = await searchParams;
-  const view: View = (["mine", "queue", "all", "closed", "callbacks", "bot"] as const).find((v) => v === sp.view) ?? "mine";
+  const view: View = (["mine", "queue", "all", "closed", "callbacks", "bot", "requests", "roles", "options", "reports"] as const).find((v) => v === sp.view) ?? "mine";
   const [teams, counts, board, stats, presence, canned] = await Promise.all([listTeams(), adminQueueCounts(me.uid), staffBoard(), chatsTodayStats(), myPresence(me.uid), cannedReplies()]);
   const team = teams.some((t) => t.team_key === sp.team) ? sp.team : undefined;
   const threadId = Number(sp.t) || 0;
@@ -50,7 +51,7 @@ export default async function SupportAdminPage({ searchParams }: { searchParams:
   const owner = board.find((b) => b.staff_id === thread?.assigned_admin);
   const state = presence?.live ? "online" : presence?.status === "online" ? "stale" : (presence?.status ?? "offline");
   const href = (q: Record<string, string | undefined>) => {
-    const p = new URLSearchParams(Object.entries({ view, team, ...q }).filter(([, v]) => v) as [string, string][]);
+    const p = new URLSearchParams(Object.entries({ view, team, status: sp.status, role: sp.role, ...q }).filter(([, v]) => v) as [string, string][]);
     return `/admin/support?${p}`;
   };
   const tabs: [View, string, number | null][] = [
@@ -58,7 +59,11 @@ export default async function SupportAdminPage({ searchParams }: { searchParams:
     ["queue", "Queue", counts.queue],
     ["all", "All open", counts.all],
     ["closed", "Closed", null],
+    ["requests", "Requests", null],
     ["callbacks", "Call-backs", null],
+    ["roles", "Staff roles", null],
+    ["options", "Contact options", null],
+    ["reports", "Reports", null],
     ["bot", "Bot messages", null],
   ];
 
@@ -135,7 +140,7 @@ export default async function SupportAdminPage({ searchParams }: { searchParams:
           </Link>
         ))}
       </div>
-      {view !== "bot" && (
+      {(isChatView || view === "callbacks") && (
         <div className="mb-4 flex flex-wrap gap-1.5">
           <Link href={href({ team: undefined, t: undefined })} className={cn("rounded-full px-3 py-1 text-[12px] font-semibold ring-1", !team ? "bg-brand-50 text-brand ring-brand/30" : "bg-white ring-line")}>All teams</Link>
           {teams.map((t) => (
@@ -146,7 +151,15 @@ export default async function SupportAdminPage({ searchParams }: { searchParams:
         </div>
       )}
 
-      {isChatView ? (
+      {view === "requests" ? (
+        <RequestsTab status={sp.status} role={sp.role} t={threadId || undefined} href={href} meId={me.uid} />
+      ) : view === "roles" ? (
+        <RolesTab />
+      ) : view === "options" ? (
+        <OptionsTab />
+      ) : view === "reports" ? (
+        <ReportsTab />
+      ) : isChatView ? (
         <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
           <Panel bodyClass="p-0">
             {threads.length === 0 ? (

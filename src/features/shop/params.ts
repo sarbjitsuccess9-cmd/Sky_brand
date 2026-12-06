@@ -14,6 +14,7 @@ export type ShopParams = {
 };
 
 export const SORTS = [
+  { value: "ranked", label: "Recommended" },
   { value: "popular", label: "Most popular" },
   { value: "rating", label: "Top rated" },
   { value: "new", label: "Newest first" },

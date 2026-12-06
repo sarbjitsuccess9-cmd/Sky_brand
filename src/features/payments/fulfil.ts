@@ -3,6 +3,7 @@ import type { PaidPayment, PaymentPurpose, Quote } from "./types";
 import * as plan from "./handlers/plan";
 import * as expert_session from "./handlers/expert_session";
 import * as course from "./handlers/course";
+import * as webinar from "./handlers/webinar";
 import * as agent_setup from "./handlers/agent_setup";
 import * as lead_pack from "./handlers/lead_pack";
 import * as automation_service from "./handlers/automation_service";
@@ -11,6 +12,7 @@ import * as mlm_order from "./handlers/mlm_order";
 import * as mlm_plan from "./handlers/mlm_plan";
 import * as subscription_cycle from "./handlers/subscription_cycle";
 import * as test_payment from "./handlers/test_payment";
+import * as influencer_campaign from "./handlers/influencer_campaign";
 
 // One handler module per purpose. `default` = fulfil (runs once after payment); optional `quote` = server-side price.
 type HandlerModule = {
@@ -26,6 +28,7 @@ export const HANDLERS: Record<PaymentPurpose, ReturnType<typeof mod>> = {
   plan: mod(plan),
   expert_session: mod(expert_session),
   course: mod(course),
+  webinar: mod(webinar),
   agent_setup: mod(agent_setup),
   lead_pack: mod(lead_pack),
   automation_service: mod(automation_service),
@@ -34,4 +37,5 @@ export const HANDLERS: Record<PaymentPurpose, ReturnType<typeof mod>> = {
   mlm_plan: mod(mlm_plan),
   subscription_cycle: mod(subscription_cycle),
   test_payment: mod(test_payment),
+  influencer_campaign: mod(influencer_campaign),
 };

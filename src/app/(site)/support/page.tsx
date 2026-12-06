@@ -6,6 +6,7 @@ import { getAppConfig } from "@/features/appConfig/queries";
 import { getSession } from "@/lib/session";
 import { SupportForm } from "@/features/shop/components/SupportForm";
 import { CallbackButton, LiveChatButton, SupportAnchors } from "@/features/support/components/SupportActions";
+import { ContactHubServer } from "@/features/support/components/ContactHubServer";
 import { Img } from "@/components/ui/Bits";
 import { media } from "@/lib/media";
 
@@ -177,6 +178,14 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
             </div>
           </div>
         </aside>
+      </section>
+
+      {/* Every contact option the signed-in visitor may use — from the registry (Admin → Support → Contact options) */}
+      <section id="talk" className="wrap mt-12 scroll-mt-32">
+        <p className="eyebrow text-brand">Talk to us</p>
+        <h2 className="mt-1 font-display text-3xl font-extrabold tracking-tight">Pick how you want to reach us</h2>
+        <p className="mb-5 mt-1 max-w-2xl text-[14px] text-muted">Chat, a call-back, a CA for your documents or a meeting with a motivator — we route it to the right specialist. Sign in to see everything meant for you.</p>
+        <ContactHubServer />
       </section>
     </div>
   );

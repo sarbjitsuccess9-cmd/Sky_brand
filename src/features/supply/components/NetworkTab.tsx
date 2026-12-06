@@ -257,6 +257,7 @@ function Thread({ conn, onClose, t }: { conn: ConnRow | null; onClose: () => voi
   const [msgs, setMsgs] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const id = conn?.id;
 
@@ -282,8 +283,9 @@ function Thread({ conn, onClose, t }: { conn: ConnRow | null; onClose: () => voi
     setSending(false);
     if (r.ok) {
       setText("");
+      setNotice(r.message && r.message !== "Sent" ? r.message : null); // contact details are hidden in chat; this is the gentle reminder
       setMsgs(await loadThreadAction(id));
-    }
+    } else setNotice(r.error ?? null);
   };
 
   return (
@@ -301,6 +303,7 @@ function Thread({ conn, onClose, t }: { conn: ConnRow | null; onClose: () => voi
           ))}
           <div ref={end} />
         </div>
+        {notice && <p className="mx-3 mb-1 rounded-xl bg-gold/15 px-3 py-2 text-[12.5px] text-ink">{notice}</p>}
         <form
           className={cn("flex gap-2 border-t p-3", t.line)}
           onSubmit={(e) => {

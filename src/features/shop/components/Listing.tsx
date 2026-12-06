@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, SearchX } from "lucide-react";
 import { Suspense } from "react";
 import { countProducts, listCategories, listProducts, type ProductFilters } from "@/features/catalog/queries";
 import { ProductCard } from "@/features/catalog/components/ProductCard";
+import { Promoted } from "@/features/visibility/components/Promoted";
 import { EmptyState } from "@/components/ui/Bits";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -31,7 +32,9 @@ export async function ShopListing({ base, params, fixed = {}, lockCategory }: { 
         {products.length ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 2xl:grid-cols-5">
             {products.map((p) => (
-              <ProductCard key={p.id} p={p} />
+              <Promoted key={p.id} label={p.promo?.label} highlightId={p.promo?.hid}>
+                <ProductCard p={p} />
+              </Promoted>
             ))}
           </div>
         ) : (

@@ -7,6 +7,7 @@ import { ORDER_STATUS } from "@/features/orders/status";
 import { EmptyState, Img } from "@/components/ui/Bits";
 import { formatDate, formatINR, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { billedMap } from "@/features/invoicing/orders";
 
 export const metadata = { title: "Orders" };
 
@@ -29,6 +30,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     listMyOrders(me.id, { status: tab.statuses ? tab.statuses[0] : null, search: sp.q, limit: 100 }),
     orderStatusCounts(me.id),
   ]);
+  const billed = await billedMap({ role: "entrepreneur", id: me.id }, orders.map((o) => o.id));
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const href = (v: string) => `/engine/orders?${new URLSearchParams({ ...(v !== "all" ? { status: v } : {}), ...(sp.q ? { q: sp.q } : {}) })}`;
 
@@ -90,6 +92,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       <td className={td}>
                         <Link href={`/engine/orders/${o.code}`} className="font-mono text-[13px] font-semibold group-hover:text-brand">{o.code}</Link>
                         <p className="text-[12px] text-faint">{formatDate(o.date_created, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p>
+                        {billed.get(o.id) ? <Link href={`/engine/invoices/${billed.get(o.id)!.invoiceId}`} className="mt-1 inline-block rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-semibold text-brand">{billed.get(o.id)!.status === "issued" ? "Billed" : "Bill draft"}</Link> : null}
                       </td>
                       <td className={cn(td, "max-w-[280px]")}>
                         <Link href={`/engine/orders/${o.code}`} className="flex items-center gap-2.5">
@@ -115,7 +118,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <Img src={o.image ?? ""} alt="" className="size-12 shrink-0 rounded-xl bg-mist" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14px] font-semibold">{o.first_item}</p>
-                      <p className="truncate text-[12px] text-muted">{o.code} · {o.customer_name} · {timeAgo(o.date_created)}</p>
+                      <p className="truncate text-[12px] text-muted">{o.code} · {o.customer_name} · {timeAgo(o.date_created)}{billed.get(o.id)?.status === "issued" ? " · Billed" : ""}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-[14px] font-semibold tabular-nums">{formatINR(o.my_total)}</p>

@@ -5,6 +5,7 @@ import { discountPercent, formatINR, toNumber } from "@/lib/format";
 import { LAYOUT_COPY } from "../theme";
 import { EnquiryForm } from "./EnquiryForm";
 import { StoreAddButton } from "./StoreAddButton";
+import { StoreChat } from "./StoreChat";
 import type { StoreData } from "./StoreSections";
 import type { StorefrontSection } from "../types";
 
@@ -440,6 +441,7 @@ export function KitContact({ d, section }: { d: StoreData; section: StorefrontSe
               <MapPin className="mt-0.5 size-5 shrink-0 text-[var(--s-accent)]" /> {c.address}
             </p>
           )}
+          <StoreChat ownerId={d.store.ownerId} name={d.store.business.name} showUrgent={d.store.urgentOk} />
           <p className="flex items-center gap-3 text-[var(--s-muted)]">
             <Sparkles className="size-5 text-[var(--s-accent)]" /> Verified on Sky Brand
           </p>

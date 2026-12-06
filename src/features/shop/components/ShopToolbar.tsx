@@ -13,11 +13,11 @@ export function ShopToolbar({ total, filters, activeCount }: { total: number; fi
   const sp = useSearchParams();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
-  const sort = sp.get("sort") ?? "popular";
+  const sort = sp.get("sort") ?? "ranked";
 
   const setSort = (v: string) => {
     const next = new URLSearchParams(sp.toString());
-    if (v === "popular") next.delete("sort");
+    if (v === "ranked") next.delete("sort");
     else next.set("sort", v);
     next.delete("page");
     start(() => router.push(`${pathname}${next.toString() ? `?${next}` : ""}`, { scroll: false }));

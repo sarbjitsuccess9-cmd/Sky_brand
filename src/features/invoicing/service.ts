@@ -2,11 +2,11 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import type { PoolConnection } from "mysql2/promise";
 import { exec, one, query, transaction } from "@/lib/db";
-import { isIntraState, validateGstin } from "./gst";
+import { isIntraState, stateCodeFromName, stateFromAddress, validateGstin, validatePan } from "./gst";
 import { calcTotals, financialYear, formatInvoiceNo, num, paymentStatusFor, r2, todayISO } from "./money";
-import { catalogSchema, designSchema, firstIssue, invoiceInputSchema, paymentSchema, productSchema, profileSchema } from "./schema";
+import { catalogSchema, customerFullSchema, designSchema, firstIssue, invoiceInputSchema, paymentSchema, productSchema, profileSchema } from "./schema";
 import { getInvoice, getProfile, sellerSnapshot } from "./queries";
-import { ownedOrders } from "./orders";
+import { orderCustomers, ownedOrders } from "./orders";
 import { isHex } from "./templates";
 import { DOC_TYPES, type CustomerInput, type DocType, type InvoiceInput, type LineInput, type Owner } from "./types";
 import type { InvoicingAccess } from "./owner";
@@ -435,4 +435,115 @@ export async function saveBranding(a: InvoicingAccess, logo: string, signature: 
   await getProfile(a.owner);
   await exec(`UPDATE inv_owners SET logo = ?, signature = ? WHERE ${OWN}`, [logo, signature, a.owner.role, a.owner.id]);
   return { ok: true };
+}
+
+// ---------------------------------------------------------------- customers v2
+const normMobile = (v: string) => v.replace(/\D/g, "").slice(-10);
+
+/** Create/update a customer with every field and its extra shipping addresses. */
+export async function saveCustomerFull(a: InvoicingAccess, raw: unknown): Promise<Done<{ id: number }>> {
+  const p = customerFullSchema.safeParse(raw);
+  if (!p.success) return fail(firstIssue(p.error).message);
+  const d = p.data;
+  if (!d.name.trim() && !d.businessName.trim()) return fail("Add the customer's name or business name.");
+  if (d.gstin && !validateGstin(d.gstin).ok) return fail(validateGstin(d.gstin).error ?? "Check the GSTIN.");
+  if (d.pan && !validatePan(d.pan).ok) return fail(validatePan(d.pan).error ?? "Check the PAN.");
+  const tags = [...new Set(d.tags.split(",").map((t) => t.trim()).filter(Boolean))].join(", ").slice(0, 255);
+  const vals = [d.name.trim() || d.businessName.trim(), d.businessName, d.gstin, d.pan, d.mobile, d.email, d.stateCode, d.billing, d.shipping, d.notes, tags, d.creditLimit, d.paymentTermsDays, d.birthday, d.anniversary, d.preferredTemplate];
+  const cols = "name=?, business_name=?, gstin=?, pan=?, mobile=?, email=?, state_code=?, billing_address=?, shipping_address=?, notes=?, tags=?, credit_limit=?, payment_terms_days=?, birthday=?, anniversary=?, preferred_template=?";
+  try {
+    const id = await transaction(async (conn) => {
+      let cid = d.id ?? 0;
+      if (cid) {
+        const r = await exec(`UPDATE inv_customers SET ${cols}, is_deleted = 0 WHERE id = ? AND ${OWN}`, [...vals, cid, a.owner.role, a.owner.id], conn);
+        if (!r.affectedRows) throw new Abort("That customer wasn't found.");
+      } else cid = (await exec(`INSERT INTO inv_customers SET ${cols}, owner_role = ?, owner_id = ?, source = ?`, [...vals, a.owner.role, a.owner.id, d.source || "manual"], conn)).insertId;
+      const keep = d.addresses.map((x) => x.id).filter(Boolean) as number[];
+      await exec(`DELETE FROM inv_customer_addresses WHERE customer_id = ? AND ${OWN}${keep.length ? " AND id NOT IN (?)" : ""}`, keep.length ? [cid, a.owner.role, a.owner.id, keep] : [cid, a.owner.role, a.owner.id], conn);
+      for (const x of d.addresses) {
+        if (x.id) await exec(`UPDATE inv_customer_addresses SET label=?, address=?, state_code=? WHERE id = ? AND customer_id = ? AND ${OWN}`, [x.label, x.address, x.stateCode, x.id, cid, a.owner.role, a.owner.id], conn);
+        else await exec("INSERT INTO inv_customer_addresses (customer_id, owner_role, owner_id, label, address, state_code) VALUES (?,?,?,?,?,?)", [cid, a.owner.role, a.owner.id, x.label, x.address, x.stateCode], conn);
+      }
+      return cid;
+    });
+    return { ok: true, id };
+  } catch (e) {
+    if (e instanceof Abort) return fail(e.msg);
+    console.error("[invoicing] saveCustomerFull", e);
+    return fail("We couldn't save that customer. Please try again.");
+  }
+}
+
+/** Fold duplicate customers into one: bills, addresses and any blank fields move to `keepId`; the others are removed. */
+export async function mergeCustomers(a: InvoicingAccess, keepId: number, ids: number[]): Promise<Done<{ merged: number }>> {
+  const others = [...new Set(ids)].filter((i) => i !== keepId);
+  if (!others.length) return fail("Pick at least two customers to merge.");
+  return transaction(async (conn): Promise<Done<{ merged: number }>> => {
+    const rows = await query<R>(`SELECT * FROM inv_customers WHERE id IN (?) AND ${OWN} AND is_deleted = 0`, [[keepId, ...others], a.owner.role, a.owner.id], conn);
+    const keep = rows.find((r) => r.id === keepId);
+    if (!keep || rows.length !== others.length + 1) return fail("One of those customers wasn't found.");
+    const fields = ["business_name", "gstin", "pan", "mobile", "email", "state_code", "billing_address", "shipping_address", "notes", "preferred_template"];
+    const patch: Record<string, unknown> = {};
+    for (const f of fields) if (!keep[f]) patch[f] = rows.find((r) => r.id !== keepId && r[f])?.[f];
+    const tags = [...new Set(rows.flatMap((r) => String(r.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean)))].join(", ");
+    const sets = Object.keys(patch).filter((k) => patch[k] != null);
+    await exec(`UPDATE inv_customers SET tags = ?${sets.map((k) => `, ${k} = ?`).join("")} WHERE id = ?`, [tags, ...sets.map((k) => patch[k]), keepId], conn);
+    await exec(`UPDATE inv_invoices SET customer_id = ? WHERE customer_id IN (?) AND ${OWN}`, [keepId, others, a.owner.role, a.owner.id], conn);
+    await exec(`UPDATE inv_customer_addresses SET customer_id = ? WHERE customer_id IN (?) AND ${OWN}`, [keepId, others, a.owner.role, a.owner.id], conn);
+    await exec(`UPDATE inv_customers SET is_deleted = 1 WHERE id IN (?) AND ${OWN}`, [others, a.owner.role, a.owner.id], conn);
+    await audit(conn, a, null, "customers_merged", `Merged ${others.length} customer(s) into #${keepId}`);
+    return { ok: true, merged: others.length };
+  });
+}
+
+type ImportRow = Record<string, string>;
+/** CSV import: match by GSTIN, then mobile, then email; update blanks-in-place or create. Returns per-row problems. */
+export async function importCustomers(a: InvoicingAccess, rows: ImportRow[]): Promise<Done<{ created: number; updated: number; skipped: number; problems: string[] }>> {
+  if (!rows.length) return fail("The file has no rows.");
+  if (rows.length > 2000) return fail("Import up to 2,000 customers at a time.");
+  const existing = await query<R>(`SELECT id, gstin, mobile, email FROM inv_customers WHERE ${OWN} AND is_deleted = 0`, [a.owner.role, a.owner.id]);
+  let created = 0, updated = 0, skipped = 0;
+  const problems: string[] = [];
+  for (const [i, r] of rows.entries()) {
+    const g = (k: string) => String(r[k] ?? "").trim();
+    const num0 = (k: string) => (g(k) === "" || !Number.isFinite(parseFloat(g(k))) ? null : parseFloat(g(k)));
+    const gstin = g("gstin").toUpperCase();
+    const stateCode = /^\d{2}$/.test(g("state_code")) ? g("state_code") : stateCodeFromName(g("state")) || (gstin.length >= 2 && validateGstin(gstin).ok ? gstin.slice(0, 2) : stateFromAddress(g("billing_address")));
+    const match = existing.find((e) => (gstin && e.gstin === gstin) || (normMobile(g("mobile")) && normMobile(e.mobile) === normMobile(g("mobile"))) || (g("email") && e.email && e.email.toLowerCase() === g("email").toLowerCase()));
+    const res = await saveCustomerFull(a, {
+      id: match?.id ?? null, name: g("name") || g("business_name"), businessName: g("business_name"), gstin: gstin && validateGstin(gstin).ok ? gstin : "", pan: g("pan").toUpperCase(), mobile: g("mobile"), email: g("email"), stateCode,
+      billing: g("billing_address"), shipping: g("shipping_address"), notes: g("notes"), tags: g("tags"), creditLimit: num0("credit_limit"), paymentTermsDays: num0("payment_terms_days"),
+      birthday: /^\d{4}-\d{2}-\d{2}$/.test(g("birthday")) ? g("birthday") : null, anniversary: /^\d{4}-\d{2}-\d{2}$/.test(g("anniversary")) ? g("anniversary") : null, source: "import", addresses: [],
+    });
+    if (!res.ok) { skipped++; if (problems.length < 20) problems.push(`Row ${i + 2}: ${res.error}`); continue; }
+    if (gstin && !validateGstin(gstin).ok && problems.length < 20) problems.push(`Row ${i + 2}: GSTIN ${gstin} is invalid, so it was left blank.`);
+    if (match) updated++;
+    else { created++; existing.push({ id: res.id, gstin, mobile: g("mobile"), email: g("email") }); }
+  }
+  return { ok: true, created, updated, skipped, problems };
+}
+
+/** Promote the people behind the owner's orders and storefront enquiries to saved customers (skips ones already saved). */
+export async function promoteCustomers(a: InvoicingAccess): Promise<Done<{ fromOrders: number; fromLeads: number }>> {
+  const existing = await query<R>(`SELECT mobile, email, name FROM inv_customers WHERE ${OWN} AND is_deleted = 0`, [a.owner.role, a.owner.id]);
+  const mobiles = new Set(existing.map((e) => normMobile(e.mobile)).filter(Boolean));
+  const emails = new Set(existing.map((e) => String(e.email).toLowerCase()).filter(Boolean));
+  const names = new Set(existing.map((e) => String(e.name).toLowerCase()));
+  const isNew = (m: string, e: string, n: string) => !(normMobile(m) && mobiles.has(normMobile(m))) && !(e && emails.has(e.toLowerCase())) && !(!normMobile(m) && !e && names.has(n.toLowerCase()));
+  let fromOrders = 0, fromLeads = 0;
+  for (const c of await orderCustomers(a.owner)) {
+    if (!isNew(c.mobile, c.email, c.name)) continue;
+    const r = await saveCustomerFull(a, { name: c.name, mobile: c.mobile.replace(/[^\d+\s-]/g, ""), email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email) ? c.email : "", billing: c.address, shipping: c.address, stateCode: stateFromAddress(c.address), source: "order", addresses: [] });
+    if (r.ok) { fromOrders++; if (c.mobile) mobiles.add(normMobile(c.mobile)); if (c.email) emails.add(c.email.toLowerCase()); names.add(c.name.toLowerCase()); }
+  }
+  if (a.owner.role === "entrepreneur") {
+    const leads = await query<R>("SELECT name, phone, email FROM sky_store_enquiries WHERE owner_id = ? ORDER BY id DESC LIMIT 1000", [a.owner.id]);
+    for (const l of leads) {
+      const name = String(l.name ?? "").trim(), mobile = String(l.phone ?? "").trim(), email = String(l.email ?? "").trim();
+      if (!name || !isNew(mobile, email, name)) continue;
+      const r = await saveCustomerFull(a, { name, mobile: mobile.replace(/[^\d+\s-]/g, ""), email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : "", source: "lead", addresses: [] });
+      if (r.ok) { fromLeads++; if (mobile) mobiles.add(normMobile(mobile)); if (email) emails.add(email.toLowerCase()); names.add(name.toLowerCase()); }
+    }
+  }
+  return { ok: true, fromOrders, fromLeads };
 }

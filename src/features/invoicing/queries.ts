@@ -4,7 +4,7 @@ import { stateCodeFromName } from "./gst";
 import { DEFAULT_NUMBERING, num, r2 } from "./money";
 import { BASE_DESIGN, resolveDesign } from "./templates";
 import type {
-  AuditRow, CatalogRow, CustomerRow, Design, DocType, InvoiceFilters, InvoiceFull, InvoiceListItem, InvoiceRow, LineCalc, Numbering, Owner,
+  CustomerFull, CustomerListRow, AuditRow, CatalogRow, CustomerRow, Design, DocType, InvoiceFilters, InvoiceFull, InvoiceListItem, InvoiceRow, LineCalc, Numbering, Owner,
   OwnerProfile, OwnerRole, PaymentRow, ProductRow, ProductSuggestion, SellerSnapshot,
 } from "./types";
 import { DOC_TYPES } from "./types";
@@ -122,23 +122,73 @@ export async function getCustomer(owner: Owner, id: number) {
   const r = await one<R>("SELECT * FROM inv_customers WHERE id = ? AND owner_role = ? AND owner_id = ? AND is_deleted = 0", [id, owner.role, owner.id]);
   return r ? mapCustomer(r) : null;
 }
-export async function listCustomers(owner: Owner, o: { q?: string; page?: number; pageSize?: number } = {}) {
+const BILL_TYPES = "('tax_invoice','bill_of_supply','kacha','receipt_voucher')";
+export async function listCustomers(owner: Owner, o: { q?: string; tag?: string; page?: number; pageSize?: number } = {}) {
   const pageSize = o.pageSize ?? 20;
   const page = Math.max(1, o.page ?? 1);
   const w = ["c.owner_role = ?", "c.owner_id = ?", "c.is_deleted = 0"];
   const p: unknown[] = [owner.role, owner.id];
   if (o.q?.trim()) {
-    w.push("(c.name LIKE ? OR c.mobile LIKE ? OR c.gstin LIKE ? OR c.email LIKE ?)");
-    p.push(like(o.q.trim()), like(o.q.trim()), like(o.q.trim().toUpperCase()), like(o.q.trim()));
+    w.push("(c.name LIKE ? OR c.business_name LIKE ? OR c.mobile LIKE ? OR c.gstin LIKE ? OR c.email LIKE ? OR c.tags LIKE ?)");
+    const l = like(o.q.trim());
+    p.push(l, l, l, like(o.q.trim().toUpperCase()), l, l);
   }
+  if (o.tag) (w.push("FIND_IN_SET(?, REPLACE(c.tags, ', ', ',')) > 0"), p.push(o.tag));
   const total = Number((await one<R>(`SELECT COUNT(*) AS n FROM inv_customers c WHERE ${w.join(" AND ")}`, p))?.n ?? 0);
   const rows = await query<R>(
     `SELECT c.*, (SELECT COUNT(*) FROM inv_invoices i WHERE i.customer_id = c.id AND i.is_deleted = 0 AND i.status = 'issued') AS bills,
-            (SELECT COALESCE(SUM(i.grand_total),0) FROM inv_invoices i WHERE i.customer_id = c.id AND i.is_deleted = 0 AND i.status = 'issued' AND i.doc_type IN ('tax_invoice','bill_of_supply','kacha')) AS billed
+            (SELECT COALESCE(SUM(i.grand_total),0) FROM inv_invoices i WHERE i.customer_id = c.id AND i.is_deleted = 0 AND i.status = 'issued' AND i.doc_type IN ${BILL_TYPES}) AS billed,
+            (SELECT COALESCE(SUM(i.grand_total - i.paid_amount),0) FROM inv_invoices i WHERE i.customer_id = c.id AND i.is_deleted = 0 AND i.status = 'issued' AND i.doc_type IN ${BILL_TYPES}) AS outstanding
      FROM inv_customers c WHERE ${w.join(" AND ")} ORDER BY c.name LIMIT ? OFFSET ?`,
     [...p, pageSize, (page - 1) * pageSize],
   );
-  return { total, page, pageSize, rows: rows.map((r) => ({ ...mapCustomer(r), bills: Number(r.bills), billed: num(r.billed) })) };
+  return { total, page, pageSize, rows: rows.map((r) => ({ ...mapCustomer(r), bills: Number(r.bills), billed: num(r.billed), outstanding: Math.max(0, num(r.outstanding)) })) as CustomerListRow[] };
+}
+/** All tags in use (for the filter chips). */
+export async function customerTags(owner: Owner): Promise<string[]> {
+  const rows = await query<R>("SELECT tags FROM inv_customers WHERE owner_role = ? AND owner_id = ? AND is_deleted = 0 AND tags <> ''", [owner.role, owner.id]);
+  return [...new Set(rows.flatMap((r) => String(r.tags).split(",").map((t) => t.trim()).filter(Boolean)))].sort();
+}
+/** Groups of customers that look like the same person (same GSTIN, same mobile, or same name). */
+export async function customerDuplicates(owner: Owner): Promise<CustomerRow[][]> {
+  const rows = (await query<R>("SELECT * FROM inv_customers WHERE owner_role = ? AND owner_id = ? AND is_deleted = 0 ORDER BY id", [owner.role, owner.id])).map(mapCustomer);
+  const groups: CustomerRow[][] = [];
+  const used = new Set<number>();
+  for (const key of ["gstin", "mobile", "name"] as const) {
+    const m = new Map<string, CustomerRow[]>();
+    for (const c of rows) {
+      const k = String(c[key]).trim().toLowerCase().replace(key === "mobile" ? /\D/g : /$^/, "");
+      if (k && !used.has(c.id)) m.set(k, [...(m.get(k) ?? []), c]);
+    }
+    for (const g of m.values()) if (g.length > 1) { groups.push(g); g.forEach((c) => used.add(c.id)); }
+  }
+  return groups;
+}
+export async function getCustomerFull(owner: Owner, id: number): Promise<CustomerFull | null> {
+  const c = await getCustomer(owner, id);
+  if (!c) return null;
+  const a = await query<R>("SELECT id, label, address, state_code FROM inv_customer_addresses WHERE customer_id = ? AND owner_role = ? AND owner_id = ? ORDER BY id", [id, owner.role, owner.id]);
+  return { ...c, addresses: a.map((r) => ({ id: r.id, label: r.label, address: r.address, stateCode: r.state_code })) };
+}
+/** Everything the customer page shows: money, bills, payments and orders. */
+export async function getCustomerActivity(owner: Owner, c: CustomerRow) {
+  const bills = await listInvoices(owner, { customerId: c.id, pageSize: 100 });
+  const t = await one<R>(
+    `SELECT COALESCE(SUM(CASE WHEN doc_type IN ${BILL_TYPES} THEN grand_total END),0) AS billed, COALESCE(SUM(CASE WHEN doc_type IN ${BILL_TYPES} THEN paid_amount END),0) AS paid,
+            COALESCE(SUM(CASE WHEN doc_type IN ('credit_note','refund_voucher') THEN grand_total END),0) AS credits
+     FROM inv_invoices WHERE owner_role = ? AND owner_id = ? AND customer_id = ? AND is_deleted = 0 AND status = 'issued'`,
+    [owner.role, owner.id, c.id],
+  );
+  const pays = await query<R>(
+    `SELECT p.id, p.amount, p.method, p.paid_on, p.reference, i.id AS invoice_id, i.invoice_no FROM inv_payments p JOIN inv_invoices i ON i.id = p.invoice_id
+     WHERE i.owner_role = ? AND i.owner_id = ? AND i.customer_id = ? AND i.is_deleted = 0 ORDER BY p.paid_on DESC, p.id DESC LIMIT 30`,
+    [owner.role, owner.id, c.id],
+  );
+  const billed = num(t?.billed), paid = num(t?.paid), credits = num(t?.credits);
+  return {
+    bills, billed, paid, credits, outstanding: Math.max(0, r2(billed - paid - credits)),
+    payments: pays.map((r) => ({ id: r.id as number, amount: num(r.amount), method: r.method as string, paidOn: r.paid_on as string, reference: r.reference as string, invoiceId: r.invoice_id as number, invoiceNo: r.invoice_no as string | null })),
+  };
 }
 
 // ---------------------------------------------------------------- products & catalog

@@ -25,6 +25,7 @@ export default async function AcademyPage({ searchParams }: { searchParams: Prom
       <LinkTabs
         active={status ?? "all"}
         items={[
+          { key: "courses", href: "/admin/academy/courses", label: "← Courses & degrees" },
           { key: "all", href: "/admin/academy", label: "All", count: total },
           { key: "pending_payment", href: "/admin/academy?status=pending_payment", label: "Call back to pay", count: counts.pending_payment ?? 0 },
           { key: "enrolled", href: "/admin/academy?status=enrolled", label: "Learning", count: counts.enrolled ?? 0 },

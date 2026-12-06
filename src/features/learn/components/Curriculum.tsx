@@ -31,6 +31,9 @@ export function Curriculum({ slug, lessons, access, done }: { slug: string; less
                     <span className="block font-semibold leading-snug text-ink">{l.title}</span>
                     {l.summary && <span className="block truncate text-[12.5px] text-muted">{l.summary}</span>}
                   </span>
+                  {l.kind !== "video" && <span className="hidden rounded-full bg-violet/10 px-2 py-0.5 text-[11px] font-bold capitalize text-violet sm:inline">{l.kind}</span>}
+                  {l.require_full_watch && <span className="hidden rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand md:inline">Full watch</span>}
+                  {l.drip_days > 0 && <span className="hidden rounded-full bg-gold/15 px-2 py-0.5 text-[11px] font-bold text-[#9a6400] md:inline">Day {l.drip_days}</span>}
                   {l.is_preview && !access && <span className="hidden rounded-full bg-ok/10 px-2 py-0.5 text-[11px] font-bold text-ok sm:inline">Free preview</span>}
                   <span className="shrink-0 text-[12px] tabular-nums text-faint">{l.duration_min} min</span>
                   {open ? <ChevronDown className="size-4 shrink-0 text-faint transition-transform group-open:rotate-180" /> : <Lock className="size-4 shrink-0 text-faint" />}

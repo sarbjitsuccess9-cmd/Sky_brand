@@ -36,9 +36,12 @@ type Props = {
   invoiceNo?: string | null;
   refInvoiceNo?: string | null;
   skyFonts: boolean;
+  /** orders this bill is made from (Create from orders) */
+  orders?: { id: number; code: string }[];
+  orderWarnings?: string[];
 };
 
-export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, invoiceId, mode, nextNos, invoiceNo, refInvoiceNo, skyFonts }: Props) {
+export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, invoiceId, mode, nextNos, invoiceNo, refInvoiceNo, skyFonts, orders: initialOrders = [], orderWarnings = [] }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const lsKey = `sky-inv:${base}:${invoiceId ?? "new"}`;
@@ -50,6 +53,8 @@ export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, in
   const [previewOpen, setPreviewOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [qr, setQr] = useState("");
+  const [orders, setOrders] = useState(initialOrders);
+  const orderIds = useMemo(() => orders.map((o) => o.id), [orders]);
   const posTouched = useRef(Boolean(initial.placeOfSupply));
   const dirty = useRef(false);
   const lock = useRef(false);
@@ -61,7 +66,7 @@ export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, in
   useEffect(() => {
     try {
       const raw = localStorage.getItem(lsKey);
-      if (!raw || mode === "draft") return;
+      if (!raw || mode === "draft" || initialOrders.length) return;
       const v = JSON.parse(raw) as { s: EditorState; at: number; id?: number };
       if (v?.s?.lines?.length && Date.now() - v.at < 3 * 86400_000 && JSON.stringify(v.s) !== JSON.stringify(initial)) {
         setS(v.s);
@@ -116,7 +121,7 @@ export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, in
     const t = setTimeout(async () => {
       if (lock.current) return;
       lock.current = true;
-      const r = await autosaveDraftAction(input, id);
+      const r = await autosaveDraftAction(input, id, orderIds);
       lock.current = false;
       if (r.ok && "id" in r) {
         setId(r.id);
@@ -126,7 +131,7 @@ export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, in
     }, 6000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [input, isEdit, meaningful]);
+  }, [input, isEdit, meaningful, orderIds]);
 
   // ---- customer
   const [noGst, setNoGst] = useState(!s.customer.gstin && Boolean(s.customer.pan));
@@ -142,7 +147,7 @@ export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, in
   }, [dq, custOpen]);
   const setCust = (p: Partial<EditorState["customer"]>) => set({ customer: { ...s.customer, ...p } });
   const pickCustomer = (c: CustomerRow) => {
-    set({ customer: { id: c.id, name: c.name, gstin: c.gstin, pan: c.pan, mobile: c.mobile, email: c.email, stateCode: c.stateCode, billing: c.billing, shipping: c.shipping }, sameShip: !c.shipping || c.shipping === c.billing, ...(c.stateCode && !posTouched.current ? { placeOfSupply: c.stateCode } : {}) });
+    set({ customer: { id: c.id, name: c.name, gstin: c.gstin, pan: c.pan, mobile: c.mobile, email: c.email, stateCode: c.stateCode, billing: c.billing, shipping: c.shipping }, sameShip: !c.shipping || c.shipping === c.billing, ...(c.stateCode && !posTouched.current ? { placeOfSupply: c.stateCode } : {}), ...(c.paymentTermsDays != null ? { dueDate: addDaysISO(s.invoiceDate, c.paymentTermsDays) } : {}), ...(c.preferredTemplate ? { template: c.preferredTemplate } : {}) });
     setNoGst(!c.gstin && Boolean(c.pan));
     setCustOpen(false);
   };
@@ -195,7 +200,7 @@ export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, in
     setErr(null);
     if (kind === "draft") {
       setBusy("draft");
-      const r = await autosaveDraftAction(input, id);
+      const r = await autosaveDraftAction(input, id, orderIds);
       setBusy("");
       if (!r.ok) return toast({ kind: "error", title: "Couldn't save the draft", body: "error" in r ? r.error : "" });
       try { localStorage.removeItem(lsKey); } catch { /* ignore */ }
@@ -209,7 +214,8 @@ export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, in
     }
     if (isEdit && reason.trim().length < 3) return fail("reason", "Tell us why you're changing this issued bill — it's kept in the audit log.");
     setBusy(kind === "download" ? "download" : "issue");
-    const r = await saveInvoiceAction(input, { id, issue: !isEdit, reason: isEdit ? reason : undefined });
+    let r = await saveInvoiceAction(input, { id, issue: !isEdit, reason: isEdit ? reason : undefined, orderIds: isEdit ? undefined : orderIds });
+    if (!r.ok && r.path === "rebill" && confirm(r.error)) r = await saveInvoiceAction(input, { id, issue: !isEdit, orderIds, confirmRebill: true });
     if (!r.ok) {
       setBusy("");
       if (r.path === "settings") return toast({ kind: "error", title: "Finish your business details", body: r.error, actions: [{ label: "Open settings", onClick: () => router.push(`${base}/settings`) }], sticky: true });
@@ -244,6 +250,18 @@ export function InvoiceEditor({ base, profile, isAdmin, savedDesign, initial, in
           <div className="flex items-start gap-3 rounded-2xl border border-gold/40 bg-gold/10 p-4 text-[13.5px]">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-gold" />
             <p>Your business details are not complete{gstDoc && (!profile.gstin || !profile.stateCode) ? " (GSTIN and state decide the tax on GST bills)" : ""}. <a href={`${base}/settings`} className="font-semibold text-brand underline">Finish them in Settings</a> before you issue.</p>
+          </div>
+        ) : null}
+        {orders.length ? (
+          <div className="rounded-2xl border border-brand/25 bg-brand/5 p-4 text-[13.5px]">
+            <p className="flex flex-wrap items-center gap-1.5"><b>Billing {orders.length > 1 ? "orders" : "order"}:</b>
+              {orders.map((o) => (
+                <span key={o.id} className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-mono text-[12px] font-semibold shadow-card">{o.code}
+                  <button type="button" aria-label={`Unlink ${o.code}`} className="text-faint hover:text-sale" onClick={() => setOrders(orders.filter((x) => x.id !== o.id))}>×</button></span>
+              ))}
+            </p>
+            <p className="mt-1 text-muted">Customer, items, prices and GST came from {orders.length > 1 ? "these orders" : "this order"} — edit anything before you issue.</p>
+            {orderWarnings.map((w) => <p key={w} className="mt-1 flex items-start gap-1.5 text-gold"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" /> {w}</p>)}
           </div>
         ) : null}
         {isEdit ? (

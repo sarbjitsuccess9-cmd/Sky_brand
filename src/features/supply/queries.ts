@@ -41,10 +41,12 @@ export async function listDirectory(me: Me, f: DirFilters = {}): Promise<DirRow[
   if (f.category) (w.push("m.category LIKE ?"), p.push(`%${f.category}%`));
   if (f.city) (w.push("m.city LIKE ?"), p.push(`%${f.city}%`));
   if (f.role && ["entrepreneur", "vendor", "retailer"].includes(f.role)) (w.push("m.role = ?"), p.push(f.role));
-  const having = f.moq ? "HAVING moq_products > 0" : "";
-  const rows = await query<Omit<DirRow, "conn_incoming"> & { c_from_role: string | null; c_from_id: number | null }>(
+  // Privacy: other businesses appear only if they chose "public", listed B2B products for supply, or are already connected.
+  const having = `HAVING (vis = 'public' OR moq_products > 0 OR conn_status IS NOT NULL)${f.moq ? " AND moq_products > 0" : ""}`;
+  const rows = await query<Omit<DirRow, "conn_incoming"> & { c_from_role: string | null; c_from_id: number | null; vis?: string }>(
     `SELECT m.role, m.id, m.name, m.category, m.city, m.state, m.image, m.about, ${OWN_PRODUCTS}, ${SUPPLIER_RATING},
-            c.id AS conn_id, c.status AS conn_status, c.from_role AS c_from_role, c.from_id AS c_from_id
+            c.id AS conn_id, c.status AS conn_status, c.from_role AS c_from_role, c.from_id AS c_from_id,
+            COALESCE((SELECT pp.directory_visibility FROM sky_privacy_prefs pp WHERE pp.user_role = m.role COLLATE utf8mb4_unicode_ci AND pp.user_id = m.id LIMIT 1), 'hidden') AS vis
      FROM ${MEMBERS}
      LEFT JOIN sky_supply_connections c ON
        (c.from_role = ? AND c.from_id = ? AND c.to_role = m.role AND c.to_id = m.id) OR (c.to_role = ? AND c.to_id = ? AND c.from_role = m.role AND c.from_id = m.id)
@@ -52,7 +54,7 @@ export async function listDirectory(me: Me, f: DirFilters = {}): Promise<DirRow[
      ORDER BY (c.status = 'accepted') DESC, moq_products > 0 DESC, rating_n DESC, m.name LIMIT 60`,
     [me.role, me.id, me.role, me.id, ...p],
   );
-  return rows.map(({ c_from_role, c_from_id, ...r }) => ({
+  return rows.map(({ c_from_role, c_from_id, vis: _vis, ...r }) => ({
     ...r,
     image: r.image ? resolveImage(r.image) : null,
     rating_avg: r.rating_avg === null ? null : Number(r.rating_avg),
@@ -76,7 +78,7 @@ export async function listConnections(me: Me): Promise<ConnRow[]> {
   >(
     `SELECT c.id, c.relation, c.note, c.status, c.created_at, c.from_role, c.from_id, c.to_role, c.to_id,
             m.role, m.id AS other_id, m.name, m.category, m.city, m.image,
-            (SELECT COUNT(*) FROM sky_supply_messages x WHERE x.connection_id = c.id AND x.read_at IS NULL AND NOT (x.sender_role = ? AND x.sender_id = ?)) AS unread,
+            (SELECT COUNT(*) FROM biz_messages x JOIN biz_threads bt ON bt.id = x.thread_id WHERE bt.context_type = 'supply' AND bt.context_ref = CAST(c.id AS CHAR) COLLATE utf8mb4_unicode_ci AND x.read_at IS NULL AND NOT (x.sender_role = ? AND x.sender_id = ?)) AS unread,
             (SELECT r.stars FROM sky_ratings r WHERE r.target_type = 'supplier' AND r.target_role = m.role AND r.target_id = m.id AND r.rater_role = ? AND r.rater_id = ?) AS my_stars
      FROM sky_supply_connections c
      JOIN ${MEMBERS} ON m.role = IF(c.from_role = ? AND c.from_id = ?, c.to_role, c.from_role) AND m.id = IF(c.from_role = ? AND c.from_id = ?, c.to_id, c.from_id)
@@ -113,8 +115,8 @@ export async function connectionFor(me: Me, id: number) {
 export async function listMessages(me: Me, connId: number): Promise<Message[]> {
   if (!(await connectionFor(me, connId))) return [];
   const rows = await query<{ id: number; sender_role: string; sender_id: number; body: string; created_at: string }>(
-    "SELECT id, sender_role, sender_id, body, created_at FROM sky_supply_messages WHERE connection_id = ? ORDER BY id DESC LIMIT 100",
-    [connId],
+    "SELECT m.id, m.sender_role, m.sender_id, m.body, m.created_at FROM biz_messages m JOIN biz_threads t ON t.id = m.thread_id WHERE t.context_type = 'supply' AND t.context_ref = ? ORDER BY m.id DESC LIMIT 100",
+    [String(connId)],
   );
   return rows.reverse().map((r) => ({ id: r.id, mine: r.sender_role === me.role && r.sender_id === me.id, body: r.body, created_at: r.created_at }));
 }

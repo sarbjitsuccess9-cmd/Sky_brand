@@ -141,3 +141,16 @@ export async function deleteCatalogAction(id: number) {
 export async function saveBrandingAction(logo: string, signature: string) {
   return withOwner((a) => svc.saveBranding(a, logo, signature));
 }
+
+export async function saveCustomerFullAction(raw: unknown) {
+  return withOwner((a) => svc.saveCustomerFull(a, raw));
+}
+export async function mergeCustomersAction(keepId: number, ids: number[]) {
+  return withOwner((a) => svc.mergeCustomers(a, keepId, ids));
+}
+export async function importCustomersAction(rows: Record<string, string>[]) {
+  return withOwner((a) => svc.importCustomers(a, rows));
+}
+export async function promoteCustomersAction() {
+  return withOwner((a) => svc.promoteCustomers(a));
+}

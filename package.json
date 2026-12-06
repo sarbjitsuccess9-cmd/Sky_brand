@@ -12,7 +12,9 @@
     "db:status": "node --env-file-if-exists=.env.local scripts/db-migrate.mjs --status",
     "db:remove-demo": "node --env-file-if-exists=.env.local scripts/db-remove-demo.mjs",
     "media:generate": "node --env-file-if-exists=.env.local scripts/generate-media.mjs",
-    "cap:sync": "cap sync"
+    "cap:sync": "node scripts/native/prep-www.mjs && cap sync",
+    "native:preflight": "node scripts/native/preflight.mjs",
+    "native:icons": "node scripts/native/make-icons.mjs"
   },
   "dependencies": {
     "@capacitor/core": "8.6.2",

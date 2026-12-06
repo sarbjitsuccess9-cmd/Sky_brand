@@ -8,6 +8,7 @@ import { StoreProductCard } from "./StoreClient";
 import type { ProductCardData } from "@/features/catalog/queries";
 import type { Store, StoreReview } from "../queries";
 import type { StorefrontSection } from "../types";
+import { StoreChat } from "./StoreChat";
 import { KIT_HEROES, KitContact, KitHero, KitProducts } from "./TemplateKits";
 import { ContactVariant, FaqColumns, NEW_HEROES, NewHero, ProductsVariant, StoryVariant, TestimonialsVariant } from "./Variants";
 
@@ -442,7 +443,7 @@ export function faqItems(d: StoreData): [string, string][] {
     ["What is your return policy?", "Changed your mind? Return unused items within 7 days of delivery for a full refund to your original payment method."],
     ["Which payment methods can I use?", "UPI, all major cards, net-banking and cash on delivery on eligible orders. Every order comes with a GST invoice."],
     [b2b ? "Do you offer bulk and wholesale pricing?" : "Do you take bulk or corporate orders?", "Yes — message us with quantities and delivery city. Tiered pricing starts from 10 units and private label from 100 units."],
-    ["How can I reach you?", `Call or WhatsApp ${d.store.settings.contact.phone ?? "us"}, or email ${d.store.settings.contact.email ?? "the store"}. We reply within a few hours.`],
+    ["How can I reach you?", d.store.contactOpen ? `Call or WhatsApp ${d.store.settings.contact.phone ?? "us"}, or email ${d.store.settings.contact.email ?? "the store"}. We reply within a few hours.` : "Tap Message us and write to the store directly — chats are saved on Sky, and we reply within a few hours."],
   ];
 }
 
@@ -507,6 +508,7 @@ function Contact({ d, section }: { d: StoreData; section: StorefrontSection }) {
               <MapPin className="mt-0.5 size-5 shrink-0 text-[var(--s-accent)]" /> {c.address}
             </p>
           )}
+          <StoreChat ownerId={d.store.ownerId} name={d.store.business.name} showUrgent={d.store.urgentOk} />
           <p className="mt-2 text-[13px] text-[var(--s-muted)]">Open Mon–Sat, 10 am – 8 pm</p>
         </div>
         <div className="relative min-h-72 bg-[var(--s-soft)]">

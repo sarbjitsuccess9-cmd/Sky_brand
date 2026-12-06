@@ -13,6 +13,8 @@ import { formatMinutes } from "@/features/learn/components/CourseCard";
 
 export const metadata: Metadata = { title: "My courses · Sky Academy", robots: { index: false } };
 
+const status0 = (c: { enrollment: { status: string } }) => c.enrollment.status;
+
 export default async function MyCoursesPage() {
   const session = await getSession();
   if (!session) redirect("/login?next=%2Flearn%2Fmy");
@@ -63,7 +65,7 @@ export default async function MyCoursesPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[...active, ...pending, ...completed].map((c) => {
-            const pct = Math.min(100, Math.round((c.enrollment.done / Math.max(c.lessons, 1)) * 100));
+            const pct = status0(c) === "completed" ? 100 : Math.min(100, Math.round((c.enrollment.done / Math.max(c.lessons, 1)) * 100));
             const status = c.enrollment.status;
             return (
               <div key={c.slug} className="group flex overflow-hidden rounded-2xl border border-line bg-white transition hover:-translate-y-0.5 hover:shadow-lift">
@@ -84,7 +86,7 @@ export default async function MyCoursesPage() {
                   </Link>
                   <p className="mt-1 flex items-center gap-3 text-[12px] text-faint">
                     <span className="inline-flex items-center gap-1">
-                      <BookOpen className="size-3.5" /> {c.lessons} lessons
+                      <BookOpen className="size-3.5" /> {c.lessons} {c.kind === "degree" ? "courses" : "lessons"}
                     </span>
                     <span>Since {formatDate(c.enrollment.created_at)}</span>
                   </p>
@@ -106,6 +108,11 @@ export default async function MyCoursesPage() {
                       <Link href={`/learn/${c.slug}/play`} className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand hover:underline">
                         <PlayCircle className="size-4" /> {status === "completed" ? "Watch again" : pct > 0 ? "Continue" : "Start"}
                       </Link>
+                      {c.enrollment.cert && (
+                        <Link href={`/learn/verify/${c.enrollment.cert}`} className="ml-4 mt-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink hover:underline">
+                          <Award className="size-4 text-gold" /> Certificate
+                        </Link>
+                      )}
                     </div>
                   )}
                 </div>
