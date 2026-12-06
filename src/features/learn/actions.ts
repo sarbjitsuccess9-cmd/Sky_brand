@@ -96,7 +96,9 @@ export async function reportWatchAction(input: z.input<typeof WatchInput>): Prom
   ]);
   const elapsed = st?.elapsed == null ? 0 : Number(st.elapsed);
   const allowed = elapsed * 2.2 + 20;
-  const verified = Math.floor(Math.min(rangesLength(claimed), allowed, duration));
+  // Players rarely report the last half second (ended fires before the final timeupdate): treat that tail as watched.
+  const len = rangesLength(claimed);
+  const verified = Math.floor(Math.min(duration - len <= 0.7 ? duration : len, allowed, duration));
   const watched = Math.max(Number(st?.watched_sec ?? 0), verified);
   const segs = stringifySegments(claimed).slice(0, 4000);
   await exec(

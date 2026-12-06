@@ -300,7 +300,7 @@ function CardBody({ idea, onOpen, onVote, onMove, handle, lifted }: { idea: Idea
           <form action={promoteIdeaAction} className="flex-1">
             <input type="hidden" name="id" value={idea.id} />
             <button className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-ink text-[13px] font-bold text-white transition hover:bg-brand active:scale-95">
-              <Rocket className="size-4" /> Make it a product
+              <Rocket className="size-4 shrink-0" /> <span className="whitespace-nowrap">Make product</span>
             </button>
           </form>
         )}

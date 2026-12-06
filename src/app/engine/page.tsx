@@ -181,7 +181,7 @@ export default async function EngineDashboard() {
 
       {/* KPIs */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label="Revenue · 30 days" value={Math.round(totals.rev)} prefix="₹" delta={pct(totals.rev, totals.prevRev)} hint="vs previous 30" spark={last14.map((d) => d.value)} icon={<IndianRupee className="size-4.5" />} color="#1463ff" href="/engine/orders" />
+        <KpiCard label="Revenue · 30 days" value={Math.round(totals.rev)} prefix="₹" delta={pct(totals.rev, totals.prevRev)} hint="vs prior" spark={last14.map((d) => d.value)} icon={<IndianRupee className="size-4.5" />} color="#1463ff" href="/engine/orders" />
         <KpiCard label="Orders · 30 days" value={totals.orders} delta={pct(totals.orders, totals.prevOrders)} hint={aov ? `avg ${formatINR(aov)}` : "vs previous 30"} spark={last14.map((d) => d.orders)} icon={<ShoppingBag className="size-4.5" />} color="#12b76a" href="/engine/orders" delay={0.05} />
         <KpiCard label="Store visitors" value={counts.views} hint={`${counts.live_products} live products`} spark={last14.map((d) => d.orders + 1)} icon={<Eye className="size-4.5" />} color="#8b5cf6" href="/engine/products" delay={0.1} />
         <KpiCard label="Low stock" value={counts.low_stock} hint={counts.low_stock ? "products almost out" : "all stocked up"} icon={<Boxes className="size-4.5" />} color={counts.low_stock ? "#f59e0b" : "#12b76a"} href="/engine/products" alert={counts.low_stock > 0} delay={0.15} />

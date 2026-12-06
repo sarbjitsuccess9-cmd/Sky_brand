@@ -11,7 +11,9 @@ import { BulkPricing, MlmNote, QuestionsList, RichDescription, SellerCard, Trust
 import { jsonLdString, productJsonLd } from "@/features/catalog/seo";
 import { moqOf } from "@/features/catalog/channels";
 import { hasReviewed, ratingSummary, recordView, relatedProducts } from "@/features/shop/queries";
-import { ReviewForm } from "@/features/shop/components/ReviewForm";
+import { RatingSummary } from "@/features/reviews/components/RatingSummary";
+import { ReviewList } from "@/features/reviews/components/ReviewList";
+import { TrackView } from "@/features/visibility/components/TrackView";
 import { razorpayEnabled } from "@/features/orders/razorpay";
 import { saleBadgesFor } from "@/features/sales/queries";
 import { SaleBadge } from "@/features/sales/components/SaleBadge";
@@ -278,64 +280,15 @@ export default async function ProductPage({ params }: Props) {
         <QuestionsList items={faq} />
       </section>
 
-      {/* Reviews (another fork may replace this with <RatingSummary/> + <ReviewList/> from src/features/reviews) */}
+      {/* Ratings & reviews — src/features/reviews (verified buyers only; reads sky_reviews + legacy product_reviews) */}
       <section id="reviews" className="wrap mt-14 scroll-mt-48">
         <h2 className="font-display text-2xl font-bold tracking-tight">Ratings & reviews</h2>
-        <div className="mt-5 grid gap-8 lg:grid-cols-[320px_1fr]">
-          <div className="space-y-5">
-            <div className="rounded-3xl bg-night p-6 text-white">
-              <p className="font-display text-6xl font-extrabold">{avg.toFixed(1)}</p>
-              <div className="mt-1 flex">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <Star key={n} className={cn("size-5", avg >= n - 0.25 ? "fill-gold text-gold" : "text-white/20")} />
-                ))}
-              </div>
-              <p className="mt-1 text-[13px] text-white/60">Based on {summary.count} reviews</p>
-              <div className="mt-5 space-y-2">
-                {([5, 4, 3, 2, 1] as const).map((s) => {
-                  const n = summary.buckets[s];
-                  const pct = summary.count ? (n / summary.count) * 100 : 0;
-                  return (
-                    <div key={s} className="flex items-center gap-2 text-[12px]">
-                      <span className="w-6 text-white/70">{s}★</span>
-                      <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
-                        <span className="block h-full rounded-full bg-gradient-to-r from-brand to-glow" style={{ width: `${pct}%` }} />
-                      </span>
-                      <span className="w-6 text-right text-white/60">{n}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-            <ReviewForm productId={p.id} canReview={isCustomer} alreadyReviewed={reviewed} loginHref={`/login?next=${encodeURIComponent(`${href}#reviews`)}`} />
-          </div>
-          <div className="grid content-start gap-3 sm:grid-cols-2">
-            {reviews.length ? (
-              reviews.map((r) => (
-                <article key={r.id} className="rounded-2xl border border-line p-5">
-                  <div className="flex items-center gap-3">
-                    <Avatar name={r.name} size={36} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{r.name}</p>
-                      <p className="text-[11px] text-faint">{formatDate(r.created_at)}</p>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-ok/10 px-2 py-0.5 text-[12px] font-bold text-ok">
-                      {Number(r.rating).toFixed(1)} <Star className="size-3 fill-ok" />
-                    </span>
-                  </div>
-                  {r.title && <p className="mt-3 font-semibold">{r.title}</p>}
-                  <p className="mt-1 text-[14px] leading-relaxed text-ink/80">{r.review}</p>
-                  {r.verified_purchase === 1 && (
-                    <p className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-ok"><BadgeCheck className="size-3.5" /> Verified purchase</p>
-                  )}
-                </article>
-              ))
-            ) : (
-              <p className="rounded-2xl bg-mist p-6 text-sm text-muted sm:col-span-2">No reviews yet — be the first to share how it went.</p>
-            )}
-          </div>
+        <div className="mt-5 grid gap-8 lg:grid-cols-[360px_1fr]">
+          <RatingSummary target={{ type: "product", id: p.id }} />
+          <ReviewList target={{ type: "product", id: p.id }} path={href} title="What buyers say" />
         </div>
       </section>
+      <TrackView kind="product" id={p.id} />
 
       {fromSeller.filter((x) => x.id !== p.id).length > 0 && (
         <section className="wrap mt-14">

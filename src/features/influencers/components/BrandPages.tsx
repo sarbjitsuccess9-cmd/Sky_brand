@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import type { Brand } from "../core";
 import { BANDS, GOALS, LANGUAGES, NICHES, PLATFORMS, STATUS, goalLabel, type EngagementStatus } from "../config";
 import { hireAction, withdrawAction } from "../actions";
-import { brandCampaign, brandCampaigns, brandedCreatorIds, brandRequests, deliverables, directory, directoryStates, disputesFor, engagementPayment, engagementStats, getInfluencerSettings, reviewFor, timeline } from "../queries";
+import { brandCampaign, brandCampaigns, brandedCreatorIds, brandRequests, deliverables, directory, directoryStates, disputesFor, engagementPayment, engagementStats, getInfluencerSettings, reviewFor, timeline, type EngagementRow } from "../queries";
 import { QuickAction } from "./ActionForm";
 import { StatusPill } from "./Bits";
 import { ConversionForm, CreatorPicker, ManagerRequest, RatePanel, ReviewPanel } from "./BrandClient";
@@ -162,7 +162,7 @@ export async function CampaignDetail({ brand: b, id }: { brand: Brand; id: numbe
   );
 }
 
-async function EngagementCard({ e, b, s, maxRevisions, gst }: { e: Awaited<ReturnType<typeof brandCampaign>> extends infer C ? NonNullable<C>["engagements"][number] : never; b: Brand; s: Skin; maxRevisions: number; gst: number }) {
+async function EngagementCard({ e, b, s, maxRevisions, gst }: { e: EngagementRow; b: Brand; s: Skin; maxRevisions: number; gst: number }) {
   const S = skin(s);
   const [items, events, stats, disputes, payment, review] = await Promise.all([deliverables(e.id), timeline(e.id), engagementStats(e.id), disputesFor(e.id), engagementPayment(e.id, b), reviewFor(e.id)]);
   const st = STATUS[e.status as EngagementStatus];

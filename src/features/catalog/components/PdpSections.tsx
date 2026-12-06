@@ -1,3 +1,4 @@
+import { UrgentCallButton } from "@/features/privacy/components/UrgentCallButton";
 import Link from "next/link";
 import { BadgeCheck, Boxes, CalendarDays, FileText, Lock, RotateCcw, ShieldCheck, Sparkles, Star, Store } from "lucide-react";
 import { LiveChatButton } from "@/features/support/components/SupportActions";
@@ -130,6 +131,9 @@ export function SellerCard({ s, id, storeHref, productId, productName }: { s: Se
         <LiveChatButton topic={`seller:${id}`} context={`Product #${productId} · ${productName} · seller ${s.role}:${id}`} label="Ask the seller" variant="solid" className="flex-1" />
         {storeHref && (
           <Link href={storeHref} className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-line px-5 text-[14px] font-semibold hover:border-ink">Visit store</Link>
+        )}
+        {(s.role === "entrepreneur" || s.role === "vendor" || s.role === "retailer") && (
+          <UrgentCallButton targetRole={s.role} targetId={id} businessName={s.name} context={`Product #${productId} · ${productName}`} className="flex-1" />
         )}
       </div>
       <p className="mt-3 flex items-center gap-1.5 text-[11.5px] text-muted"><Lock className="size-3.5" /> Chat keeps your number and email private — only the team and the seller see messages about this order.</p>

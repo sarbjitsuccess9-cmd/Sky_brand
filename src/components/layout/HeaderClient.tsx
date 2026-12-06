@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
   CalendarClock,
+  MessageSquareText,
   ChevronDown,
   Flame,
   GraduationCap,
@@ -291,6 +292,7 @@ export function AccountMenu({ session }: { session: Session | null }) {
               : [
             { href: "/account", label: "My orders", icon: Package },
             { href: "/account/wishlist", label: "Wishlist", icon: Heart },
+            { href: "/account/messages", label: "Messages", icon: MessageSquareText },
             { href: "/start", label: "Start a business", icon: Sparkles },
           ];
   // Every signed-in member can learn and book experts.
