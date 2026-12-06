@@ -41,7 +41,13 @@ export function NativeBridge() {
     if (native || isStandalone()) el.dataset.app = native ? "native" : "pwa";
     el.dataset.platform = platform();
 
-    if ("serviceWorker" in navigator) {
+    // The service worker only runs in the production build. In `npm run dev` it would cache and reload pages mid-development,
+    // so in dev we remove any worker (and its caches) a previous run left behind.
+    if ("serviceWorker" in navigator && process.env.NODE_ENV !== "production") {
+      void navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => void r.unregister())).catch(() => {});
+      if ("caches" in window) void caches.keys().then((ks) => ks.forEach((k) => void caches.delete(k))).catch(() => {});
+    }
+    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).then((reg) => {
         const watch = (w: ServiceWorker | null) => w?.addEventListener("statechange", () => w.state === "installed" && navigator.serviceWorker.controller && setUpdate(w));
         if (reg.waiting && navigator.serviceWorker.controller) setUpdate(reg.waiting);
@@ -74,7 +80,7 @@ export function NativeBridge() {
     ];
     void checkAppVersion().then((u) => u && (u.required || u.maintenance.on) && setGate(u));
     // register for push only for signed-in members (the cookie travels with fetch)
-    void fetch("/api/v1/me", { credentials: "same-origin" }).then((r) => r.ok && registerForPush()).catch(() => {});
+    void fetch("/api/v1/me", { credentials: "same-origin" }).then((r) => { if (r.ok) void registerForPush(); }).catch(() => {});
     return () => offs.forEach((f) => f());
   }, []);
 
