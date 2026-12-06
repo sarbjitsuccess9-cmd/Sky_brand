@@ -1,4 +1,5 @@
 import "server-only";
+import { ownGatewayAllowed } from "./access";
 import { one, query } from "@/lib/db";
 import { decryptSecret } from "./crypto";
 import type { Creds } from "./adapters/types";
@@ -67,6 +68,8 @@ export async function getGatewayCreds(uid: number, gateway: GatewayId): Promise<
 
 /** The business's default gateway that can take payments (verified or saved; not rejected). */
 export async function getDefaultGatewayCreds(uid: number): Promise<Creds | null> {
+  // Below Summit the store's own gateway is paused (checkout falls back to Sky's checkout / cash on delivery).
+  if (!(await ownGatewayAllowed(uid))) return null;
   const r = await one<Row>(
     "SELECT * FROM sky_merchant_gateways WHERE eb_vendor_id = ? AND status <> 'invalid' ORDER BY is_default DESC, status = 'verified' DESC, id LIMIT 1",
     [uid],

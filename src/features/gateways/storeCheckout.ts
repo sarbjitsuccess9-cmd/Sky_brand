@@ -69,7 +69,10 @@ export async function merchantRazorpayOwnerForItems(productIds: number[]): Promi
 
 /** True when at least one business has a usable Razorpay account (so the checkout may offer online payment). */
 export async function anyMerchantRazorpay(): Promise<boolean> {
-  const r = await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_merchant_gateways WHERE gateway = 'razorpay' AND status <> 'invalid'");
+  const r = await one<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM sky_merchant_gateways g JOIN eb_vendor_list e ON e.id = g.eb_vendor_id
+     WHERE g.gateway = 'razorpay' AND g.status <> 'invalid' AND COALESCE(e.sky_plan, e.subscription_plan) IN ('summit', 'titan', 'empire', 'enterprise')`,
+  );
   return Number(r?.n ?? 0) > 0;
 }
 

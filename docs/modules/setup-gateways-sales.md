@@ -16,3 +16,6 @@
 
 ## Upcoming sales
 `sky_sales` + `sky_sale_entries` (pending/approved/rejected; `auto_approve` per sale). Admin `/admin/sales`, `/admin/sales/[id]`; owners `/engine/sales`, `/seller/sales` (`SalesBoard`); public `/sales`. `queries.ts`: `saleBadgesFor(productIds)` + `<SaleBadge>` for product tiles. Seed `080_sales.sql` (relative dates).
+
+## Plan gate (own payment gateway)
+Connecting a business's OWN gateway (Razorpay / Cashfree / Paytm) needs the Summit plan or higher (`ownGatewayAllowed()` in `src/features/gateways/access.ts`). Below Summit: `/engine/gateways` shows an upgrade/call/chat panel, `saveGatewayAction` and `setDefaultGatewayAction` refuse, and `getDefaultGatewayCreds()` returns null so the shared checkout falls back to Sky's checkout / cash on delivery. Saved gateway rows are kept (paused) and switch back on at Summit+. Orders already created on a merchant gateway can still be verified after a downgrade.

@@ -7,6 +7,7 @@ import { exec, one } from "@/lib/db";
 import { allow } from "@/lib/rateLimit";
 import { engineUid, fail, ok, type ActionResult } from "@/features/engine/shared/context";
 import { encryptSecret } from "./crypto";
+import { ownGatewayAllowed } from "./access";
 import { ADAPTERS } from "./adapters";
 import type { Creds } from "./adapters/types";
 import { getGatewayCreds } from "./queries";
@@ -34,6 +35,7 @@ async function applyVerification(uid: number, creds: Creds): Promise<{ status: "
 /** Connect or update a gateway. Blank secret = keep the stored one. Secrets are encrypted before they touch the DB. */
 export async function saveGatewayAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const uid = await engineUid();
+  if (!(await ownGatewayAllowed(uid))) return fail("Connecting your own payment gateway needs the Summit plan or higher.");
   if (!allow(`gw-save:${uid}`, 20, 60 * 60 * 1000)) return fail("Too many attempts. Please try again in a little while.");
   const parsed = base.safeParse({
     gateway: clean(fd.get("gateway")), mode: fd.get("mode") === "live" ? "live" : "test", keyId: clean(fd.get("keyId")), secret: clean(fd.get("secret")),
@@ -82,6 +84,7 @@ export async function verifyGatewayAction(_p: ActionResult, fd: FormData): Promi
 
 export async function setDefaultGatewayAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const uid = await engineUid();
+  if (!(await ownGatewayAllowed(uid))) return fail("Using your own payment gateway needs the Summit plan or higher.");
   const g = idSchema.safeParse(clean(fd.get("gateway")));
   if (!g.success) return fail("Unknown gateway.");
   const row = await one<{ id: number }>("SELECT id FROM sky_merchant_gateways WHERE eb_vendor_id = ? AND gateway = ?", [uid, g.data]);
