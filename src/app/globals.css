@@ -1,6 +1,17 @@
 @import "tailwindcss";
 @import "../components/ui/liquid-glass.css";
 
+/* Betanty — the Sky-brand logo font. Put the licensed file at public/fonts/betanty.woff2 (or .otf / .ttf). See public/fonts/README.md. */
+@font-face {
+  font-family: "betanty";
+  src: url("/fonts/betanty.woff2") format("woff2"), url("/fonts/betanty.otf") format("opentype"), url("/fonts/betanty.ttf") format("truetype");
+  font-display: swap;
+}
+.logo-font { font-family: "betanty", var(--font-instrument), "Brush Script MT", Georgia, serif; font-style: normal; }
+.logo-grad, .logo-grad-dark { -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+.logo-grad { background-image: linear-gradient(54deg, #072e63, #26a5ec); }
+.logo-grad-dark { background-image: linear-gradient(54deg, #7cc4ff, #26a5ec); }
+
 /* ───────────────────────────── Sky Brand design tokens ─────────────────────────────
    Blue · white · black. Light content areas, deep "night" bands for drama.
    Use the token classes (bg-brand, text-ink, bg-night, border-line …) — never raw hex in components. */

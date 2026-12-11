@@ -33,3 +33,6 @@ a dark purple-glow agency site (glowing service cards), and a motion-graphics st
 - Motion: entrance reveals, hover lifts (`hover:-translate-y-1`), image zoom on hover, marquees for logos/industries. Respect reduced motion (handled globally).
 - Mobile = app: bottom tab bar (site), sticky action bars, bottom sheets, 44px tap targets, safe areas.
 - Copy is emotional and specific: "Start your business tonight", "Your first order before your coffee goes cold".
+
+## Logo (Sky-brand wordmark)
+`src/components/layout/Logo.tsx`: flipped gradient "S" + gradient "ky" + "-brand", set in the **Betanty** font (`.logo-font`, `.logo-grad`, `.logo-grad-dark` in `globals.css`). The font file is licensed (free for personal use only) and is not in the repo — drop it at `public/fonts/betanty.woff2|otf|ttf` (see `public/fonts/README.md`). `Mark` = the flipped S on a dark tile for panel headers/loaders. Home-screen/PWA icons are raster files and still show the old mark until regenerated with `npm run native:icons`.
