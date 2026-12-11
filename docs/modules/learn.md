@@ -1,29 +1,39 @@
-# Module: Sky Academy (education & training)
+# Module: Sky Academy — "Degrees & Courses" (v2)
 
-Goal-first learning: pick what you want to do → see courses with outcomes, length and price → enrol → lesson player with progress.
+Goal-first learning: pick a goal → see degrees/courses with access badge, outcomes, length → enrol (free / paid / included / members) → watch in the lesson player → certificate with a public verify code.
 
 ## Routes
 | Route | File | What |
 |---|---|---|
-| `/learn` | `src/app/(site)/learn/page.tsx` | Hero + stats, step 1 goal tiles (tracks), step 2 animated filtered course grid (`?track=`), featured course, how-it-works, CTAs |
-| `/learn/[slug]` | `src/app/(site)/learn/[slug]/page.tsx` | Course: hero, What you'll learn, curriculum accordion (previews), about, instructor, sticky `EnrollBox`, related |
-| `/learn/[slug]/play?l=<lessonId>` | `src/app/(site)/learn/[slug]/play/page.tsx` | Lesson player. Enrolled → all lessons + "Mark as done"; others → preview lessons only. `?done=1` shows the completion banner |
-| `/learn/my` | `src/app/(site)/learn/my/page.tsx` | Signed-in user's courses with progress (any role) |
+| `/learn` | `src/app/(site)/learn/page.tsx` | "Degrees & Courses" hero + stats (courses, degrees, learners), goal tiles, `AcademyExplorer` (filters: degrees / free / paid / included in plan / for members) |
+| `/learn/[slug]` | `.../[slug]/page.tsx` | Course or degree: access badge, auto-playing muted sample video, degree path, curriculum, FAQs, resources, instructors, `SupportPanel` (chat/voice/video/forum by course options), verified reviews, `EnrollBox` |
+| `/learn/[slug]/play?l=<id>` | `.../play/page.tsx` | Lesson player. Degree slug → redirects to first member course. Lock reasons (sequential / drip), Q&A, done banner with certificate link |
+| `/learn/my` | `.../my/page.tsx` | My courses + progress + certificate links |
+| `/learn/verify/[code]` | `.../verify/[code]/page.tsx` | Public certificate (printable) + verification of a unique code |
+| `/admin/academy` | `src/app/admin/(panel)/academy/page.tsx` | Enrolments (+ tab back to courses) |
+| `/admin/academy/courses`, `/courses/[id]` | `.../academy/courses/*` | Course/degree list and editor (`new` creates). All options below + lessons + video upload + Q&A answers |
+
+## Access model (`tutorials.access`)
+`free` · `paid` (price, compare_price) · `included_in_plan` (`min_plan`, compared via `planAtLeast`) · `members_only` (`members_roles` CSV: `entrepreneur, network, customer, vendor, retailer, franchise`). Plan/members courses auto-enrol lazily in `accessState()` (`enroll.ts`) when the member qualifies. Paid → `PayButton` (purpose `course`); the server quotes from the `pending_payment` enrolment and `fulfil` sets it `enrolled` (offline mode = staff call-back). `validity_days` sets `course_enrollments.expires_at`. `kind='degree'` bundles courses via `degree_courses`; enrolling grants members (`source='degree:<id>'`), finishing all issues the degree certificate. Badges: `access-label.ts` (`accessBadge`).
+
+## Learning rules
+- Per lesson `require_full_watch`: ≥ `WATCH_THRESHOLD` (95%) of `duration_sec`. The player merges played ranges client-side; `reportWatchAction` (heartbeat) merges segments server-side and caps verified seconds at `elapsed*2.2 + 20` (plausibility), forgiving the last ~0.7s tail. Rules live in `rules.ts` (pure).
+- `sequential` (previous lesson done) and per-lesson `drip_days` (from enrolment) → `lockReason`.
+- Quiz lessons (`quiz` JSON, `pass_mark`; correct answers never sent to the client), assignment lessons (`assignment_prompt`, text answer).
+- `completeLessonAction` re-checks `completionBlocker` on the server. `markLessonDoneAction(form)` kept as a wrapper for old forms.
+- Player: HTML5 video (local `/media` or uploaded paths, or `embed_url`), resume, speed, chapters, transcript, takeaways, notes, autoplay-next (`localStorage sky-learn-auto`).
+
+## Tables (migration 072_academy_v2.sql; seed 072_academy_v2.sql)
+- `tutorials` + `kind, access, min_plan, members_roles, validity_days, ch_chat/voice/video/forum, support_schedule, sequential, pass_mark, has_certificate, language, sample_video, faqs, resources, instructors` (JSON text for the last four).
+- `course_lessons` + `kind, embed_url, poster, duration_sec, require_full_watch, drip_days, chapters, transcript, takeaways, quiz, assignment_prompt`.
+- `course_enrollments` + `source, expires_at`.
+- New: `degree_courses`, `course_lesson_state` (position, watched_sec, segments, quiz_score, answer, beat times), `course_notes`, `course_questions`, `course_certificates` (unique `code`), `sky_reviews`.
+- `sky_reviews(target_type, target_id, reviewer_role, reviewer_id, rating, …)`: unique per reviewer+target; Academy writes `target_type='course'` only for verified enrolments.
+- Support team `academy` (topic prefixes `course,degree,academy`); chat/callback topic is `course:<slug>`.
 
 ## Code
-- `src/features/learn/queries.ts` — legacy `listTutorials/getTutorial/...` (used by `/you`, Engine → Learn, Admin → Tutorials) plus `listTracks`, `listCourses`, `getCourse`, `getLessons`, `relatedCourses`, `academyStats`, `getEnrollment`, `hasAccess`, `listMyCourses`.
-- `src/features/learn/actions.ts` — `enrollAction` (free → enrolled; paid → Razorpay order if keys set, else `pending_payment` + call-back phone), `verifyCoursePaymentAction`, `markLessonDoneAction` (completes the course when all lessons are done).
-- Components: `CourseCard` (the course tile), `AcademyExplorer` (client: goal tiles + filters + search + animated grid), `EnrollBox` (client: price box, Razorpay hand-off), `Curriculum`, `TutorialCard` (old lesson tile, still used by `/you` and Engine).
-- Images: `src/features/learn/media.ts` → `public/media/learn/*`.
-
-## Tables (db/migrations/041_academy.sql, content in db/seeds/061_academy.sql)
-- `tutorials` (= a course) + new columns: `track, price, compare_price, outcomes (JSON array), audience, instructor_name/title/photo, cover, lessons_count, is_featured`.
-- `course_tracks` — the goal tiles (slug, title, tagline, image, accent, sort_order).
-- `course_lessons` — `tutorial_id, sort_order, title, summary, duration_min, video_url, body, is_preview`. A course without rows plays as one lesson (id 0).
-- `course_enrollments` — one per `(user_role, user_id, tutorial_id)`; status `enrolled | pending_payment | completed | cancelled`; price at enrolment, call-back phone, Razorpay ids.
-- `course_lesson_progress` — `(enrollment_id, lesson_id)` done marks.
+`queries.ts` (reads; legacy `listTutorials/getTutorial/...` kept for `/you`, Engine, Admin Tutorials) · `enroll.ts` (server-only: access, purchase, settle, certificate, degree roll-up) · `actions.ts` · `rules.ts`, `access-label.ts` (pure) · `admin/{parse,queries,actions}.ts` + `admin/components/{CourseForm,LessonForm,AssetInput}` (staff uploads reuse `/api/admin/mlm-media/upload`).
+Components: `LessonPlayer`, `SampleVideo`, `SupportPanel`, `Reviews`, `QnA`, `EnrollBox`, `CourseCard`, `Curriculum`, `AcademyExplorer`, `PrintButton`.
 
 ## Add a course
-Insert into `tutorials` (set `track` to a `course_tracks.slug`, `price` 0 for free, `outcomes` as a JSON array), then add `course_lessons` rows (mark one `is_preview = 1`). Pending paid enrolments (no Razorpay keys) are call-back requests: `SELECT * FROM course_enrollments WHERE status = 'pending_payment'`; set `status = 'enrolled'` after payment.
-
-Lesson videos on preview lessons reuse the stock clips in `/public/media/video` as placeholders until real lessons are recorded.
+Admin → Degrees & courses → New. Set access, price/plan/audience, channels, then add lessons (upload video or paste URL/embed). Seed demo content: `db/seeds/072_academy_v2.sql` (8 courses + `diploma-business-ownership`); lesson videos are placeholder stock clips from `/public/media/video`.

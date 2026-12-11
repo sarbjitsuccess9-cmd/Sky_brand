@@ -17,6 +17,7 @@ import { BusinessExplorer } from "@/features/home/you/BusinessExplorer";
 import { PlansGrid } from "@/features/home/you/PlansGrid";
 import { StorefrontFeed } from "@/features/home/you/StorefrontFeed";
 import { ExpertsShowcase } from "@/features/experts/components/ExpertsShowcase";
+import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
 
 export const metadata: Metadata = {
   title: "YOU · Business Engine",
@@ -53,6 +54,8 @@ export default async function YouPage() {
       </div>
 
       <div className="space-y-16 pt-14 sm:space-y-20 sm:pt-16">
+        <section className="wrap"><BecomeInfluencerBanner variant="you" /></section>
+
         {/* Five steps */}
         <section className="wrap">
           <SectionHeading eyebrow="The Business Engine" title="Five steps. Then it's" accent="real." description="No forms, no jargon. Each step asks one thing — and a human finishes anything you skip." />

@@ -22,6 +22,7 @@ import { FounderStories } from "@/features/home/components/FounderStories";
 import { AdvertBanners } from "@/features/home/components/AdvertBanners";
 import { Marquees } from "@/features/home/components/Marquees";
 import { AppPromo } from "@/features/home/components/AppPromo";
+import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
 import { HomeTiers } from "@/features/visibility/components/HomeTiers";
 
 // US home — Sky Brand marketplace. Sections are ordered like the founder's reference: dense first screen,
@@ -65,6 +66,10 @@ export default async function HomePage() {
       {/* 4 · Entrepreneur plan + work with us */}
       <Reveal as="section" className="wrap">
         <EntrepreneurBanner />
+      </Reveal>
+
+      <Reveal as="section" className="wrap">
+        <BecomeInfluencerBanner variant="home" />
       </Reveal>
 
       {/* 5 · Today's deals */}

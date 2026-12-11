@@ -17,8 +17,8 @@ const ICON = { Sponsored: Megaphone, Featured: BadgeCheck, "Sky Brand": Sparkles
 export function LabelChip({ label, className }: { label: HighlightLabel; className?: string }) {
   const I = ICON[label];
   return (
-    <span className={cn("pointer-events-none inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold shadow-card backdrop-blur", STYLE[label], className)}>
-      <I className="size-3" aria-hidden /> {label}
+    <span className={cn("pointer-events-none inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] sm:px-2 sm:text-[10.5px] font-bold shadow-card backdrop-blur", STYLE[label], className)}>
+      <I className="hidden size-3 sm:block" aria-hidden /> {label}
     </span>
   );
 }

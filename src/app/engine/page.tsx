@@ -36,6 +36,7 @@ import { parseSettings } from "@/features/storefront/types";
 import { isOnTrial, planDaysLeft } from "@/features/accounts/entrepreneurs";
 import { PLAN_LABEL, planAtLeast, type PlanTier } from "@/features/home/planRank";
 import { EmptyState, Img } from "@/components/ui/Bits";
+import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
 import { Reveal } from "@/components/motion/Motion";
 import { formatCompact, formatDate, formatINR, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -416,6 +417,7 @@ export default async function EngineDashboard() {
           </div>
         </Panel>
       )}
+      <BecomeInfluencerBanner variant="panel" href="/engine/influencers" />
     </div>
   );
 }

@@ -107,7 +107,6 @@ export function EngineShell({
         { href: "/engine/leadgen", label: "Lead generator", icon: Magnet },
         { href: "/engine/promote", label: "Promote", icon: Megaphone },
         { href: "/engine/sales", label: "Upcoming sales", icon: BadgePercent },
-        { href: "/engine/promote", label: "Promote & highlight", icon: Zap },
         { href: "/engine/influencers", label: "Creators & influencers", icon: Clapperboard },
         { href: "/engine/mlm", label: "MLM business", icon: Share2 },
         { href: "/engine/events", label: "Meetings & events", icon: CalendarDays },

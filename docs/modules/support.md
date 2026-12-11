@@ -36,3 +36,25 @@ A staff member who presses **Pick** / **Take over** (or replies to a waiting cha
 
 **Tables added:** `staff_presence`, `sky_chat_events`, `sky_chat_bot_messages`, `sky_chat_canned`; new columns on `sky_chat_threads` (status `queued`, claimed, overloaded, assigned_at, queue_since, chips_used, typing_*_at, *_read_msg_id, close_note/tag, callback_id) and `sky_chat_messages` (sender `bot`, `chips`).
 Run the tests: `node --env-file-if-exists=.env.local scripts/chat-routing-test.mjs` (uses staff ids ≥ 910000, restores real presence, cleans up).
+
+## Contact registry (migration `076_contact_registry.sql`, seeds `092_contact_registry.sql`, demo `093_demo_staff_roles.sql`)
+Every way to reach Sky lives in the DB and is routed to staff who handle that topic (documentation → CA, personal meetings → motivators, influencer asks → influencer manager).
+
+**Tables**
+- `sky_staff_roles` — `role_key`, label, sort, active (13 seeded: ca, motivator, influencer_mgr, legal, loan_officer, …).
+- `staff_role_assignments` — `staff_id` (`users.id`) × `role_key`; `max_open` (default 5), `languages`, `states`, `cities` (comma lists, matched case-insensitively), `online_ok`, `hours_start/end`, `days`, `is_active`.
+- `sky_contact_options` — one card per way to contact: `option_key`, label, blurb, `kind` (chat · voice_call · video_call · callback · meeting · request_form · email), `topic`, `roles` (who handles it), `audience` (`any` incl. guests · `member` · comma list of roles), `min_plan` (entrepreneurs only, via `planAtLeast`), hours/days, `sla_minutes`, `icon`, `contact_value` (mailto/tel), `fields` JSON (dynamic form: `[{name,label,type,required,options}]`), sort, active.
+- `sky_requests` (+ `sky_request_events`) — the generic pipeline: status `requested → assigned → in_progress → done|cancelled`, `mode` online|in_person|phone, `city`, `preferred_at`, `details` JSON, `assigned_staff`, `queue_since`, `overloaded`, `due_at` (SLA), `resolution`.
+- `sky_support_teams.role_key` — chat teams resolve to the same roles.
+
+**Assignment** (`assign.ts` pure → `requests-core.ts`/`routing-core.ts` SQL, same engine as chat)
+1. Pool = active staff holding the option's role. In-person meetings need a city match; online/phone need `online_ok`.
+2. "Now" work (callback, chat) uses only live staff (online, heartbeat < 60 s) inside their working hours (India time); scheduled work (`request_form`, `meeting`, slot > 2 h away) can go to any active role-holder.
+3. Staff with room (`open < max_open`) → fewest open. All full → fewest open, flagged `overloaded`. No pool → `queued` (`queue_since`), drained by `maintain()` when a matching staff appears/frees up. Row locks stop double assignment.
+Chats: team staff holding the team's `role_key` get first refusal.
+
+**Code**: `contact.ts` (`listContactOptions(viewer, {topic?, kinds?})`, `myRequests`, `roleForTopic`), `actions.ts` (`submitRequestAction`, `cancelMyRequestAction`, `requestCallbackAction`), `components/ContactHub.tsx` + `ContactHubServer.tsx` (`<ContactHubServer topic? kinds? showRequests? title? />`). Hubs: `/support#talk`, `/engine/help` (coordinator adds the nav entry), `/seller/help` (nav: "Talk to us"). `CallbackButton`/`LiveChatButton` keep their props.
+**Add a way to reach Sky**: admin → `/admin/support?view=options` → New option (pick role, audience, min plan, fields JSON). **Add a role/handler**: `?view=roles` → add role, assign staff with cities/hours/capacity.
+**Admin tabs** (`/admin/support`): Requests (filter by status/role, reassign auto or to staff, status, notes, SLA-breach badge), Staff roles, Contact options, Reports (per role & staff: open, done, breaches, avg time).
+**Two call-back lists**: legacy `sky_callback_requests` (chat fallback and payment collections) and `sky_requests` kind `callback` (from the buttons).
+**Test**: `node --env-file-if-exists=.env.local scripts/chat-routing-test.mjs` (role pool, city match, caps, queue/drain, concurrency).

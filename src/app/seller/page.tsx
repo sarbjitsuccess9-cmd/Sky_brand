@@ -16,6 +16,7 @@ import { AreaChart } from "@/features/seller/ui/AreaChart";
 import { BarList } from "@/features/seller/ui/charts";
 import { OrdersTable } from "@/features/seller/components/OrderBits";
 import { ProductGrid } from "@/features/seller/components/ProductGrid";
+import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
 
 export const metadata = { title: "Overview" };
 
@@ -133,6 +134,7 @@ export default async function SellerOverview() {
           />
         )}
       </Card>
+      <BecomeInfluencerBanner variant="panel" href="/influencers/apply" className="mt-5" />
     </>
   );
 }
