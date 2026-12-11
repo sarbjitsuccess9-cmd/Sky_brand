@@ -88,6 +88,11 @@ export async function runBroadcast(id: number, chunk = CHUNK): Promise<Broadcast
     "UPDATE sky_notification_broadcasts SET cursor_role = ?, cursor_id = ?, sent_count = sent_count + ?, push_count = push_count + ?, email_count = email_count + ?, failed_count = failed_count + ? WHERE id = ?",
     [last.role, last.id, stored, push, email, failed, id],
   );
+  // A short page means nobody is left: finish now instead of waiting for another pass.
+  if (people.length < chunk) {
+    await exec("UPDATE sky_notification_broadcasts SET status = 'sent', finished_at = NOW() WHERE id = ? AND status = 'sending'", [id]);
+    void emitEvent("notification.broadcast.sent", { broadcastId: id, sent: b.sent_count + stored, title: b.title }, null);
+  }
   return getBroadcast(id);
 }
 

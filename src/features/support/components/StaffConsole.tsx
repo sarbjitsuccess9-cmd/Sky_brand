@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Send } from "lucide-react";
+import { SuggestReply } from "@/features/automation/components/SuggestReply"; // AU
 import { heartbeatAction, staffMarkReadAction, staffReplyAction, staffTypingAction } from "../actions";
 
 /** Mounted once in the admin layout: tells the server "this staff member is here" every 20 s while a tab is open. */
@@ -45,7 +46,7 @@ export function MarkRead({ threadId, unread }: { threadId: number; unread: numbe
   return null;
 }
 
-export function ReplyBox({ threadId, canned, locked }: { threadId: number; canned: { id: number; title: string; body: string }[]; locked?: string }) {
+export function ReplyBox({ threadId, canned, locked, aiOff }: { threadId: number; canned: { id: number; title: string; body: string }[]; locked?: string; aiOff?: string | null }) {
   const [state, action, pending] = useActionState(staffReplyAction, undefined);
   const [text, setText] = useState("");
   const last = useRef(0);
@@ -74,6 +75,7 @@ export function ReplyBox({ threadId, canned, locked }: { threadId: number; canne
             <option key={c.id} value={c.id}>{c.title}</option>
           ))}
         </select>
+        {aiOff !== undefined && <SuggestReply refId={threadId} off={aiOff} onUse={(t) => { setText(t); ref.current?.focus(); }} />}
         {locked && <span className="text-[12px] text-sale">{locked}</span>}
       </div>
       <div className="flex gap-2">

@@ -5,6 +5,8 @@ import { Panel } from "@/features/admin/components/AdminUI";
 import { Badge } from "@/components/ui/Bits";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { aiStatus } from "@/features/automation/ai"; // AU: AI draft for a request (draft only)
+import { SuggestReply } from "@/features/automation/components/SuggestReply";
 import { deleteOptionAction, assignRoleAction, reassignRequestAction, removeAssignmentAction, requestNoteAction, requestStatusAction, saveOptionAction, saveRoleAction } from "./actions";
 import {
   listAllOptions, listAssignments, listRequests, listRoles, requestCounts, requestEvents, roleReports, staffReports, staffUsers,
@@ -29,6 +31,7 @@ export async function RequestsTab({ status, role, t, href, meId }: { status?: st
   const [rows, counts, staff, roles] = await Promise.all([listRequests({ status: status ?? "open", role }), requestCounts(), staffUsers(), listRoles()]);
   const open = t ? rows.find((r) => r.id === t) : null;
   const events = open ? await requestEvents(open.id) : [];
+  const ai = open ? await aiStatus().catch(() => ({ on: false, reason: "AI is unavailable." })) : null;
   const chips: [string, string, number | null][] = [["open", "Open", counts.open], ["unassigned", "Unassigned", counts.unassigned], ["breached", "SLA breached", counts.breached], ["done", "Done", null], ["cancelled", "Cancelled", null]];
   return (
     <div>
@@ -78,6 +81,7 @@ export async function RequestsTab({ status, role, t, href, meId }: { status?: st
                 ))}
               </dl>
             )}
+            <div className="mt-3"><SuggestReply kind="request" refId={open.id} off={ai && !ai.on ? ai.reason : null} label="Suggest a first response" /></div>
             <ActionForm action={reassignRequestAction} className="mt-3 flex gap-1.5">
               <input type="hidden" name="id" value={open.id} />
               <select name="to" defaultValue="auto" className={cn(input, "min-w-0 flex-1")}>

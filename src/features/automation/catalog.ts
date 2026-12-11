@@ -93,6 +93,7 @@ export const ACTION_SCHEMAS: ActionSchema[] = [
       { key: "title", label: "Title", type: "text", required: true, placeholder: "New enquiry from {{payload.name}}" },
       { key: "body", label: "Message", type: "textarea", placeholder: "Use {{payload.x}} to insert event data." },
       { key: "link", label: "Link (path on this site)", type: "text", placeholder: "/admin/support" },
+      { key: "template", label: "Or use a notification template key", type: "text", placeholder: "account.welcome", hint: "Optional. Then the template's wording replaces the title and message." },
     ],
   },
   {

@@ -16,6 +16,7 @@ import { one } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { OptionsTab, ReportsTab, RequestsTab, RolesTab } from "@/features/support/admin/Tabs";
+import { aiStatus } from "@/features/automation/ai"; // AU: "Suggest reply" (draft only) — off when no AI key / switch
 
 export const metadata = { title: "Support" };
 
@@ -35,6 +36,7 @@ export default async function SupportAdminPage({ searchParams }: { searchParams:
   const sp = await searchParams;
   const view: View = (["mine", "queue", "all", "closed", "callbacks", "bot", "requests", "roles", "options", "reports"] as const).find((v) => v === sp.view) ?? "mine";
   const [teams, counts, board, stats, presence, canned] = await Promise.all([listTeams(), adminQueueCounts(me.uid), staffBoard(), chatsTodayStats(), myPresence(me.uid), cannedReplies()]);
+  const ai = await aiStatus().catch(() => ({ on: false, reason: "AI is unavailable." }));
   const team = teams.some((t) => t.team_key === sp.team) ? sp.team : undefined;
   const threadId = Number(sp.t) || 0;
   const isChatView = view === "mine" || view === "queue" || view === "all" || view === "closed";
@@ -223,7 +225,7 @@ export default async function SupportAdminPage({ searchParams }: { searchParams:
                     {recent(thread.typing_member_at) && <p className="text-[12px] text-muted">{thread.name} is typing…</p>}
                   </div>
                   {thread.status !== "closed" ? (
-                    <ReplyBox threadId={thread.id} canned={canned} locked={!mine && thread.assigned_admin ? `Held by ${owner?.name || "a colleague"} — press Take over to reply` : undefined} />
+                    <ReplyBox threadId={thread.id} canned={canned} aiOff={ai.on ? null : ai.reason} locked={!mine && thread.assigned_admin ? `Held by ${owner?.name || "a colleague"} — press Take over to reply` : undefined} />
                   ) : (
                     <p className="mt-3 text-[13px] text-muted">Closed{thread.close_tag ? ` · ${thread.close_tag}` : ""}{thread.close_note ? ` — ${thread.close_note}` : ""}</p>
                   )}
