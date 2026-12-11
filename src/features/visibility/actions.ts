@@ -3,13 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
-import { requireRole } from "@/lib/session";
 import type { ActionResult } from "@/features/admin/types";
 import { saveSetting } from "./settings";
 import { maybeRefreshStats } from "./stats";
 import { LABELS, SCOPES, SLOTS, TARGET_TYPES } from "./types";
+import { requirePermission } from "@/features/admin/access";
 
-// Staff actions for /admin/visibility. Every one starts with requireRole("admin") and validates with zod.
+// Staff actions for /admin/visibility. Every one starts with requirePermission("ads", "edit") and validates with zod.
 const done = (ok: boolean, message: string): ActionResult => ({ ok, message, ts: Date.now() });
 const refresh = () => revalidatePath("/admin/visibility");
 const dt = z.preprocess((v) => (v === "" || v == null ? null : String(v).replace("T", " ").slice(0, 19)), z.string().nullable());
@@ -39,7 +39,7 @@ function parseTarget(type: string, target: string): { role: string; id: number }
 }
 
 export async function saveHighlightAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const s = await requireRole("admin");
+  const s = await requirePermission("ads", "edit");
   const v = Highlight.safeParse(Object.fromEntries(fd));
   if (!v.success) return done(false, v.error.issues[0]?.message ?? "Check the form.");
   const d = v.data;
@@ -61,7 +61,7 @@ export async function saveHighlightAction(_p: ActionResult, fd: FormData): Promi
 const Id = z.object({ id: z.coerce.number().int().positive() });
 
 export async function toggleHighlightAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("ads", "edit");
   const v = Id.safeParse(Object.fromEntries(fd));
   if (!v.success) return done(false, "Highlight not found.");
   await exec("UPDATE sky_highlights SET is_active = 1 - is_active WHERE id = ?", [v.data.id]);
@@ -70,7 +70,7 @@ export async function toggleHighlightAction(_p: ActionResult, fd: FormData): Pro
 }
 
 export async function deleteHighlightAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("ads", "edit");
   const v = Id.safeParse(Object.fromEntries(fd));
   if (!v.success) return done(false, "Highlight not found.");
   await exec("DELETE FROM sky_highlights WHERE id = ?", [v.data.id]);
@@ -80,7 +80,7 @@ export async function deleteHighlightAction(_p: ActionResult, fd: FormData): Pro
 
 /** "Highlight this brand everywhere": one global highlight on the brand (all its products, courses, listings) in every slot. */
 export async function highlightBrandEverywhereAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const s = await requireRole("admin");
+  const s = await requirePermission("ads", "edit");
   const t = parseTarget("brand", String(fd.get("brand") ?? ""));
   if (!t) return done(false, "Pick a brand.");
   const days = Math.min(365, Math.max(0, Number(fd.get("days")) || 0));
@@ -112,7 +112,7 @@ const Policy = z.object({
 });
 
 export async function saveRankPolicyAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("ads", "edit");
   const v = Policy.safeParse(Object.fromEntries(fd));
   if (!v.success) return done(false, v.error.issues[0]?.message ?? "Check the numbers.");
   const d = v.data;
@@ -142,7 +142,7 @@ export async function saveRankPolicyAction(_p: ActionResult, fd: FormData): Prom
 
 /** Quick switch: Sky Brand's own products, services and courses always boosted. */
 export async function setSkyBoostAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("ads", "edit");
   const on = fd.get("on") === "1";
   await saveSetting("sky_boost_on", on ? "1" : "0");
   refresh();
@@ -150,7 +150,7 @@ export async function setSkyBoostAction(_p: ActionResult, fd: FormData): Promise
 }
 
 export async function recalcStatsAction(): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("ads", "edit");
   await maybeRefreshStats(true);
   refresh();
   return done(true, "Sales, uses and ratings recalculated.");
@@ -170,7 +170,7 @@ const Price = z.object({
 });
 
 export async function savePromoPriceAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("ads", "edit");
   const v = Price.safeParse(Object.fromEntries(fd));
   if (!v.success) return done(false, v.error.issues[0]?.message ?? "Check the price.");
   const d = v.data;

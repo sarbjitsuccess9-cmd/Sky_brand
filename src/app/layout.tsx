@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { ToastProvider } from "@/components/ui/Toast";
 import { NativeBridge } from "@/features/appsupport/components/NativeBridge";
+import { TrackBeacon } from "@/features/users360/track/Beacon";
 import "./globals.css";
 
 // Every page reads live data from MySQL, so render on request (no build-time DB needed).
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ToastProvider>{children}</ToastProvider>
         <NativeBridge />
+        <TrackBeacon />
       </body>
     </html>
   );

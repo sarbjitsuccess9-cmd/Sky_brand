@@ -90,46 +90,63 @@ async function fcmSend(a: ServiceAccount, d: Device, m: Required<Pick<PushMessag
 
 const clean = (link?: string) => (link && link.startsWith("/") && !link.startsWith("//") ? link.slice(0, 300) : "");
 
+/** Device opt-in group a topic belongs to (devices store `orders,support,offers`); other topics always go out. */
+const DEVICE_GROUP: Record<string, "orders" | "support" | "offers"> = { orders: "orders", payments: "orders", support: "support", messages: "support", offers: "offers" };
+
+export type PushOutcome = { mode: "fcm" | "console"; status: "sent" | "failed" | "skipped"; ok: number; failed: number; note?: string };
+
+/**
+ * Pushes an ALREADY STORED inbox row (sky_notifications.id) to the member's registered phones and records push_status.
+ * Used by sendPush() below and by the notification engine (src/features/notifications) so there is one FCM code path.
+ */
+export async function pushStored(t: PushTarget, notificationId: number, m: { title: string; body: string; link: string; topic: string }): Promise<PushOutcome> {
+  const a = serviceAccount();
+  const group = DEVICE_GROUP[m.topic];
+  // orders/support/offers follow the member's opt-in; account + everything else always goes out
+  const devices = (await devicesFor(t.role, t.id)).filter((d) => !group || d.topics.split(",").includes(group));
+  if (!a) {
+    console.log(`[push:console] → ${t.role}#${t.id} (${devices.length} device${devices.length === 1 ? "" : "s"}) "${m.title}" ${m.body} ${m.link}`);
+    return { mode: "console", status: "skipped", ok: 0, failed: 0, note: "Firebase is not configured — logged to the server console" };
+  }
+  if (!devices.length) {
+    await exec("UPDATE sky_notifications SET push_status = 'skipped' WHERE id = ?", [notificationId]);
+    return { mode: "fcm", status: "skipped", ok: 0, failed: 0, note: "no registered device" };
+  }
+  const badge = await unreadCount(t);
+  const dead: string[] = [];
+  let ok = 0;
+  let failed = 0;
+  for (const d of devices) {
+    try {
+      const r = await fcmSend(a, d, { title: m.title, body: m.body, link: m.link, badge, id: notificationId });
+      if (r === "ok") ok++;
+      else if (r === "dead") dead.push(d.token);
+      else failed++;
+    } catch (e) {
+      failed++;
+      console.error("[push] send failed:", (e as Error).message);
+    }
+  }
+  if (dead.length) await disableTokens(dead);
+  await exec("UPDATE sky_notifications SET push_status = ? WHERE id = ?", [ok ? "sent" : "failed", notificationId]);
+  return { mode: "fcm", status: ok ? "sent" : "failed", ok, failed };
+}
+
 export async function sendPush(target: PushTarget | PushTarget[], msg: PushMessage): Promise<PushResult> {
   const targets = (Array.isArray(target) ? target : [target]).filter((t) => t.id > 0).slice(0, 5000);
   const topic = msg.topic ?? "general";
   const out: PushResult = { stored: 0, pushed: 0, failed: 0, mode: "console" };
   try {
-    const a = serviceAccount();
-    out.mode = a ? "fcm" : "console";
+    out.mode = serviceAccount() ? "fcm" : "console";
     const title = msg.title.slice(0, 160);
     const body = (msg.body ?? "").slice(0, 500);
     const link = clean(msg.link);
     for (const t of targets) {
       const ins = await exec("INSERT INTO sky_notifications (user_role, user_id, topic, title, body, link) VALUES (?, ?, ?, ?, ?, ?)", [t.role, t.id, topic, title, body, link]);
       out.stored++;
-      // offers/orders/support follow the member's opt-in; account + general alerts always go out
-      const devices = (await devicesFor(t.role, t.id)).filter((d) => !["orders", "support", "offers"].includes(topic) || d.topics.split(",").includes(topic));
-      if (!a) {
-        console.log(`[push:console] → ${t.role}#${t.id} (${devices.length} device${devices.length === 1 ? "" : "s"}) "${title}" ${body} ${link}`);
-        continue;
-      }
-      if (!devices.length) {
-        await exec("UPDATE sky_notifications SET push_status = 'skipped' WHERE id = ?", [ins.insertId]);
-        continue;
-      }
-      const badge = await unreadCount(t);
-      const dead: string[] = [];
-      let ok = 0;
-      for (const d of devices) {
-        try {
-          const r = await fcmSend(a, d, { title, body, link, badge, id: ins.insertId });
-          if (r === "ok") ok++;
-          else if (r === "dead") dead.push(d.token);
-          else out.failed++;
-        } catch (e) {
-          out.failed++;
-          console.error("[push] send failed:", (e as Error).message);
-        }
-      }
-      out.pushed += ok;
-      if (dead.length) await disableTokens(dead);
-      await exec("UPDATE sky_notifications SET push_status = ? WHERE id = ?", [ok ? "sent" : "failed", ins.insertId]);
+      const r = await pushStored(t, ins.insertId, { title, body, link, topic });
+      out.pushed += r.ok;
+      out.failed += r.failed;
     }
   } catch (e) {
     console.error("[push] sendPush failed:", (e as Error).message);

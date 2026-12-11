@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { exec } from "@/lib/db";
-import { requireRole } from "@/lib/session";
 import { CONFIG, CONFIG_KEYS, type ConfigKey } from "./schema";
+import { requirePermission } from "@/features/admin/access";
 
 export type ConfigState = { ok: boolean; message: string; ts: number } | undefined;
 
 /** Saves one setting (staff only). `value` is JSON; it is validated against the schema before it is stored. */
 export async function saveConfigAction(_prev: ConfigState, fd: FormData): Promise<ConfigState> {
-  const staff = await requireRole("admin");
+  const staff = await requirePermission("settings", "edit");
   const key = String(fd.get("key") ?? "") as ConfigKey;
   if (!CONFIG_KEYS.includes(key)) return { ok: false, message: "Unknown setting.", ts: Date.now() };
   let json: unknown;

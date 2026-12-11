@@ -6,6 +6,7 @@ import { exec, one, transaction } from "@/lib/db";
 import { NEXT_STATUS, statusLabel } from "@/features/orders/status";
 import { getSeller } from "../identity";
 import { fail, ok, type ActionResult } from "../result";
+import { notifyOrderStatus } from "@/features/notifications/events";
 
 // Seller moves an order forward (confirm → pack → ship → deliver). Only when every item in it is theirs.
 
@@ -57,5 +58,6 @@ export async function advanceOrderAction(_prev: ActionResult, fd: FormData): Pro
     }
   });
   revalidatePath("/seller", "layout");
+  await notifyOrderStatus(o.id, to);
   return ok(`Order ${code} marked ${statusLabel(to).toLowerCase()}`);
 }

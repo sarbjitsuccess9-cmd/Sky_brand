@@ -1,0 +1,75 @@
+import "server-only";
+import { query } from "@/lib/db";
+import type { NotifyTopic } from "./types";
+
+/**
+ * English default wording for every message the platform sends. Staff can override any key (and add languages) in
+ * Admin → Notifications → Templates; an override row in sky_notification_templates wins, `is_enabled = 0` mutes that message.
+ * Variables are written {{like_this}}; missing variables become empty text.
+ */
+export type TemplateDef = { key: string; topic: NotifyTopic; title: string; body: string; link: string; description: string; vars: string[] };
+
+const T = (key: string, topic: NotifyTopic, title: string, body: string, link: string, description: string, vars: string[]): TemplateDef => ({ key, topic, title, body, link, description, vars });
+
+export const TEMPLATE_DEFAULTS: TemplateDef[] = [
+  T("order.placed", "orders", "Order {{code}} placed", "We've received your order of ₹{{total}}. We'll let you know as it moves.", "/account/orders/{{code}}", "Customer places an order.", ["code", "total"]),
+  T("order.confirmed", "orders", "Order {{code}} is confirmed", "The seller is getting it ready.", "/account/orders/{{code}}", "Order moves to Confirmed.", ["code"]),
+  T("order.packed", "orders", "Order {{code}} is packed", "It will be handed to the courier soon.", "/account/orders/{{code}}", "Order moves to Packed.", ["code"]),
+  T("order.shipped", "orders", "Order {{code}} is on its way", "Your parcel has left the seller.{{tracking_line}}", "/account/orders/{{code}}", "Order moves to Shipped.", ["code", "tracking_line"]),
+  T("order.delivered", "orders", "Order {{code}} was delivered", "Enjoying it? A quick review helps other shoppers.", "/account/orders/{{code}}", "Order moves to Delivered.", ["code"]),
+  T("order.cancelled", "orders", "Order {{code}} was cancelled", "If you paid online, your refund is on its way.", "/account/orders/{{code}}", "Order is cancelled.", ["code"]),
+  T("order.returned", "orders", "Order {{code}} was returned", "We'll update you when the refund is processed.", "/account/orders/{{code}}", "Order is marked returned.", ["code"]),
+  T("order.new_seller", "orders", "New order {{code}}", "{{items}} item{{plural}} · ₹{{amount}} · ship to {{place}}", "{{link}}", "A seller / business receives an order.", ["code", "items", "plural", "amount", "place", "link"]),
+  T("payment.success", "payments", "Payment received", "₹{{amount}} for {{what}}. Thank you!", "{{link}}", "Any online payment is confirmed.", ["amount", "what", "link"]),
+  T("payment.failed", "payments", "Payment didn't go through", "₹{{amount}} for {{what}} wasn't completed. You can try again from the same page.", "{{link}}", "The gateway reports a failed payment.", ["amount", "what", "link"]),
+  T("support.reply", "support", "Sky support replied", "{{preview}}", "{{link}}", "Staff answer a live chat.", ["preview", "link"]),
+  T("support.team_message", "support", "Message from the Sky team", "{{preview}}", "/engine/team", "Staff write to an entrepreneur in Team & chat.", ["preview"]),
+  T("chat.message", "messages", "New message from {{from}}", "{{preview}}", "{{link}}", "Someone writes in a recorded business chat.", ["from", "preview", "link"]),
+  T("enquiry.received", "leads", "New enquiry from {{name}}", "{{what}}", "{{link}}", "A visitor sends an enquiry to a storefront.", ["name", "what", "link"]),
+  T("document.status", "documents", "Your {{doc}} {{verb}}", "{{detail}}", "/engine/documents", "Staff change the status of a registration document.", ["doc", "verb", "detail"]),
+  T("review.received", "reviews", "New {{rating}}-star review", "{{preview}}", "{{link}}", "A review is posted for a business / product.", ["rating", "preview", "link"]),
+  T("review.reply", "reviews", "{{from}} replied to your review", "{{preview}}", "{{link}}", "A business replies to a review.", ["from", "preview", "link"]),
+  T("stock.low", "stock", "{{name}} is low on stock", "{{left}} left — restock to stay visible in search.", "{{link}}", "Stock falls to the low-stock level.", ["name", "left", "link"]),
+  T("plan.expiring", "plans", "Your {{plan}} plan ends {{when}}", "Renew now to keep your storefront and tools running.", "/engine/billing", "Reminder 3 days and 1 day before a plan ends.", ["plan", "when"]),
+  T("plan.expired", "plans", "Your {{plan}} plan has ended", "Renew to switch your tools back on — your data is safe.", "/engine/billing", "Plan end date has passed.", ["plan"]),
+  T("webinar.reminder", "webinars", "{{title}} starts {{when}}", "Your ticket is ready — tap to open it.", "{{link}}", "Reminder 24 h and 1 h before a webinar for registered members.", ["title", "when", "link"]),
+  T("course.certificate", "learning", "Your certificate is ready", "You completed {{course}}. Share it with the world.", "{{link}}", "A learner completes a course.", ["course", "link"]),
+  T("loan.status", "funding", "Your loan application is {{status}}", "{{detail}}", "{{link}}", "Staff change a loan application status.", ["status", "detail", "link"]),
+  T("influencer.decision", "influencers", "Your creator application is {{status}}", "{{detail}}", "/creator", "Staff approve or reject a creator.", ["status", "detail"]),
+  T("account.welcome", "account", "Welcome to Sky Brand, {{name}}", "Take a minute to finish your profile — it unlocks everything.", "{{link}}", "New registration (used by automation rules).", ["name", "link"]),
+];
+export const templateDef = (key: string) => TEMPLATE_DEFAULTS.find((t) => t.key === key) ?? null;
+
+type Vars = Record<string, string | number | null | undefined>;
+export const fill = (s: string, vars: Vars = {}) =>
+  s.replace(/\{\{\s*([a-z0-9_]+)\s*\}\}/gi, (_m, k: string) => String(vars[k] ?? "")).replace(/[ \t]{2,}/g, " ").trim();
+
+type Row = { tpl_key: string; lang: string; topic: string; title: string; body: string; link: string; email_subject: string | null; is_enabled: number };
+let cache: { at: number; rows: Map<string, Row> } | null = null;
+async function overrides(): Promise<Map<string, Row>> {
+  if (cache && Date.now() - cache.at < 20_000) return cache.rows;
+  const rows = await query<Row>("SELECT tpl_key, lang, topic, title, body, link, email_subject, is_enabled FROM sky_notification_templates").catch(() => [] as Row[]);
+  cache = { at: Date.now(), rows: new Map(rows.map((r) => [`${r.tpl_key}|${r.lang}`, r])) };
+  return cache.rows;
+}
+export const clearTemplateCache = () => {
+  cache = null;
+};
+
+export type Rendered = { topic: NotifyTopic; title: string; body: string; link: string; subject: string; enabled: boolean };
+/** Wording for `key` in `lang` (falls back to English, then to the code default). null = unknown key. */
+export async function renderTemplate(key: string, vars: Vars = {}, lang = "en"): Promise<Rendered | null> {
+  const def = templateDef(key);
+  const rows = await overrides();
+  const row = rows.get(`${key}|${lang}`) ?? rows.get(`${key}|en`) ?? null;
+  if (!def && !row) return null;
+  const src = row ?? { topic: def!.topic, title: def!.title, body: def!.body, link: def!.link, email_subject: null, is_enabled: 1 };
+  return {
+    topic: src.topic as NotifyTopic,
+    title: fill(src.title, vars).slice(0, 160),
+    body: fill(src.body, vars).slice(0, 500),
+    link: fill(src.link, vars).slice(0, 300),
+    subject: fill(src.email_subject ?? src.title, vars).slice(0, 200),
+    enabled: !!src.is_enabled,
+  };
+}

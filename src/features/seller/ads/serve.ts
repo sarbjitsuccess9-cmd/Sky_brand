@@ -3,6 +3,7 @@ import { exec, one, query } from "@/lib/db";
 import { idSlug } from "@/lib/format";
 import { resolveImage } from "@/lib/media";
 import type { AdPlacement, AdType } from "./queries";
+import { forwardSellerNotification } from "@/features/notifications/seller";
 
 // Ad serving + tracking. Any page can show seller ads:
 //   const ads = await getServableAds({ placement: "home", limit: 3 });
@@ -114,6 +115,7 @@ export async function recordClick(id: number): Promise<string> {
         `Your ad “${c.name}” used its full budget`,
         "Top it up by creating a new campaign — your best performers are worth running again.",
       ]);
+      await forwardSellerNotification({ role: c.seller_role, id: c.seller_id }, { kind: "ad", title: `Your ad “${c.name}” used its full budget`, body: "Top it up by creating a new campaign — your best performers are worth running again.", link: "/seller/ads" });
     }
   }
   return dest;

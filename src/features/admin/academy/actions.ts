@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec } from "@/lib/db";
-import { requireRole } from "@/lib/session";
 import type { ActionResult as AcademyActionResult } from "../types";
+import { requirePermission } from "@/features/admin/access";
 
 const Input = z.object({
   id: z.coerce.number().int().positive(),
@@ -13,7 +13,7 @@ const Input = z.object({
 
 /** Staff confirm a paid enrolment after the call-back (pending_payment → enrolled), complete or cancel it. */
 export async function setEnrollmentStatus(_p: AcademyActionResult, fd: FormData): Promise<AcademyActionResult> {
-  await requireRole("admin");
+  await requirePermission("academy", "edit");
   const parsed = Input.safeParse({ id: fd.get("id"), status: fd.get("status") });
   if (!parsed.success) return { ok: false, message: "Choose a valid status.", ts: Date.now() };
   const { id, status } = parsed.data;

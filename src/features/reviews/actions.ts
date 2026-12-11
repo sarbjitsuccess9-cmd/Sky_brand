@@ -4,11 +4,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
 import { allow } from "@/lib/rateLimit";
-import { getSession, requireRole } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { getRankSettings } from "@/features/visibility/settings";
 import { canReview, ownsTarget } from "./eligibility";
 import { refreshSummary } from "./summary";
 import { REVIEW_TARGETS, type TargetRef } from "./types";
+import { notifyReview, notifyReviewReply } from "@/features/notifications/events";
+import { requirePermission } from "@/features/admin/access";
 
 export type ReviewResult = { ok?: boolean; error?: string; message?: string; at?: number } | undefined;
 const ok = (message: string): ReviewResult => ({ ok: true, message, at: Date.now() });
@@ -56,6 +58,7 @@ export async function submitReviewAction(_p: ReviewResult, fd: FormData): Promis
     [ref.type, role, ref.id, s.role, s.uid, (s.name || "Customer").slice(0, 120), el.refType, el.refId, d.rating, d.title || null, d.body, status],
   );
   if (status === "published") await refreshSummary(ref);
+  await notifyReview({ type: ref.type, id: ref.id, role: role || undefined }, d.rating, d.title || null, d.body, status === "published");
   if (d.path.startsWith("/")) revalidatePath(d.path);
   return ok(status === "published" ? "Thanks — your review is live." : "Thanks — your review will appear once our team has had a quick look.");
 }
@@ -72,6 +75,7 @@ export async function replyReviewAction(_p: ReviewResult, fd: FormData): Promise
   if (!r) return fail("Review not found.");
   if (!(await ownsTarget({ type: r.target_type as TargetRef["type"], id: Number(r.target_id), role: r.target_role }, s))) return fail("Only the business can reply to this review.");
   await exec("UPDATE sky_reviews SET reply_body = ?, reply_at = NOW(), reply_by_role = ?, reply_by_id = ? WHERE id = ?", [v.data.body, s.role, s.uid, v.data.id]);
+  await notifyReviewReply(v.data.id, s.name || "The business", v.data.body);
   if (v.data.path.startsWith("/")) revalidatePath(v.data.path);
   return ok("Reply posted.");
 }
@@ -109,7 +113,7 @@ export async function reportReviewAction(input: { id: number; reason?: string })
 const Mod = z.object({ id: z.coerce.number().int().positive(), to: z.enum(["published", "hidden", "delete", "dismiss"]), reason: z.string().trim().max(200).default("") });
 
 export async function moderateReviewAction(_p: AdminResult, fd: FormData): Promise<AdminResult> {
-  await requireRole("admin");
+  await requirePermission("ads", "edit");
   const v = Mod.safeParse(Object.fromEntries(fd));
   if (!v.success) return adm(false, "Check the form.");
   const row = await one<{ target_type: string; target_role: string; target_id: number }>("SELECT target_type, target_role, target_id FROM sky_reviews WHERE id = ?", [v.data.id]);

@@ -5,6 +5,7 @@ import { createRazorpayOrder, razorpayEnabled } from "@/features/orders/razorpay
 import { teamForTopic } from "@/features/support/teams";
 import { HANDLERS } from "./fulfil";
 import type { PaidPayment, PayInput, PayStart, PaymentPurpose } from "./types";
+import { notifyPaymentSuccess, notifyStaffOfflinePayment } from "@/features/notifications/events";
 
 // Payments core. Docs: docs/modules/payments.md.
 export const PURPOSES: PaymentPurpose[] = ["plan", "expert_session", "course", "webinar", "agent_setup", "lead_pack", "automation_service", "warehouse", "mlm_order", "mlm_plan", "subscription_cycle", "promotion", "test_payment", "influencer_campaign"];
@@ -109,6 +110,7 @@ export async function startPayment(input: PayInput, payer: Payer): Promise<PaySt
           )
         ).insertId;
   if (!reuse) {
+    await notifyStaffOfflinePayment(id);
     const topic = `payment:${input.purpose}`;
     await exec(
       `INSERT INTO sky_callback_requests (topic, team, context, member_role, member_id, name, phone, note)
@@ -147,6 +149,7 @@ export async function fulfilPayment(paymentId: number): Promise<void> {
   const paid: PaidPayment = { id: p.id, amount: Number(p.amount), payer_role: p.payer_role, payer_id: p.payer_id };
   try {
     await HANDLERS[p.purpose].fulfil(p.ref_id, paid);
+    await notifyPaymentSuccess(paymentId);
   } catch (err) {
     // Let it be retried (admin "Run again" or the next webhook delivery).
     await exec("UPDATE sky_payments SET fulfilled_at = NULL, staff_note = ? WHERE id = ?", [`Fulfil failed: ${String((err as Error)?.message ?? err).slice(0, 400)}`, paymentId]);

@@ -1,6 +1,7 @@
 import { useId } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { MARK_PATH, MARK_TRANSFORM } from "@/lib/brandMark";
 
 /**
  * Sky-brand wordmark: a flipped gradient "S", "ky" in the same gradient, then "-brand" — all set in the Betanty font
@@ -19,8 +20,8 @@ export function Wordmark({ dark, className }: { dark?: boolean; className?: stri
   const grad = dark ? "logo-grad-dark" : "logo-grad";
   return (
     <span className={cn("logo-font flex items-center text-[34px] leading-none sm:text-[40px]", className)} aria-hidden>
-      <span className={cn("inline-block rotate-180", grad)}>S</span>
-      <span className={grad}>ky</span>
+      <span className={cn("-mr-[0.08em] inline-block rotate-180", grad)}>S</span>
+      <span className={cn("pl-[0.045em]", grad)}>ky</span>
       <span className={cn("ml-0.5 mt-[0.18em] self-center text-[0.76em]", dark ? "text-white" : "text-ink")}>-brand</span>
     </span>
   );
@@ -39,9 +40,7 @@ export function Mark({ className }: { className?: string }) {
         </linearGradient>
       </defs>
       <rect width="48" height="48" rx="14" fill="#05070D" />
-      <text x="24" y="24" textAnchor="middle" dominantBaseline="central" fontSize="38" fill={`url(#${gid})`} className="logo-font" transform="rotate(180 24 24)">
-        S
-      </text>
+      <path d={MARK_PATH} transform={MARK_TRANSFORM} fill={`url(#${gid})`} />
     </svg>
   );
 }

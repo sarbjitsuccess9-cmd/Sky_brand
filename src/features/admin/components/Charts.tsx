@@ -153,3 +153,138 @@ export function StackedBars({ points, aLabel, bLabel }: { points: { label: strin
     </div>
   );
 }
+
+/* ── CS (Users & insights) additions ───────────────────────────────────────────────────────── */
+export const SERIES_COLORS = ["#1463ff", "#7c5cff", "#12b76a", "#ffb020", "#22d3ee", "#e5484d"];
+
+/** Several lines on one scale (e.g. signups per user type). Legend on top; hover titles on the dots. */
+export function LineSeriesChart({ labels, series, format = (v) => String(Math.round(v)) }: { labels: string[]; series: { name: string; values: number[]; color?: string }[]; format?: (v: number) => string }) {
+  const W = 720;
+  const H = 220;
+  const pad = { l: 40, r: 12, t: 12, b: 26 };
+  const iw = W - pad.l - pad.r;
+  const ih = H - pad.t - pad.b;
+  const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
+  const n = Math.max(1, labels.length);
+  const x = (i: number) => pad.l + (n === 1 ? iw / 2 : (iw * i) / (n - 1));
+  const y = (v: number) => pad.t + ih - (v / max) * ih;
+  const every = Math.ceil(n / 6);
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted">
+        {series.map((s, i) => (
+          <span key={s.name} className="flex items-center gap-1.5"><i className="h-0.5 w-4 rounded" style={{ background: s.color ?? SERIES_COLORS[i % SERIES_COLORS.length] }} /> {s.name}</span>
+        ))}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={series.map((s) => s.name).join(", ")}>
+        {[0, 0.25, 0.5, 0.75, 1].map((t) => (
+          <g key={t}>
+            <line x1={pad.l} x2={W - pad.r} y1={pad.t + ih - t * ih} y2={pad.t + ih - t * ih} stroke="#e3e8f1" strokeDasharray={t === 0 ? undefined : "3 4"} />
+            <text x={pad.l - 8} y={pad.t + ih - t * ih + 4} textAnchor="end" fontSize="10" fill="#8e96a8">{format(max * t)}</text>
+          </g>
+        ))}
+        {series.map((s, si) => {
+          const color = s.color ?? SERIES_COLORS[si % SERIES_COLORS.length];
+          const d = s.values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+          return (
+            <g key={s.name}>
+              <path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+              {s.values.map((v, i) => (v > 0 || n < 20) && <circle key={i} cx={x(i)} cy={y(v)} r={n > 30 ? 1.6 : 2.6} fill={color}><title>{`${s.name} · ${labels[i]}: ${format(v)}`}</title></circle>)}
+            </g>
+          );
+        })}
+        {labels.map((l, i) => (i % every === 0 || i === n - 1 ? <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#8e96a8">{l}</text> : null))}
+      </svg>
+    </div>
+  );
+}
+
+/** Stacked columns with any number of series (e.g. activations per plan). */
+export function StackedSeriesChart({ labels, series }: { labels: string[]; series: { name: string; values: number[]; color?: string }[] }) {
+  const W = 720;
+  const H = 220;
+  const pad = { l: 40, r: 12, t: 12, b: 26 };
+  const iw = W - pad.l - pad.r;
+  const ih = H - pad.t - pad.b;
+  const totals = labels.map((_, i) => series.reduce((a, s) => a + (s.values[i] ?? 0), 0));
+  const max = niceMax(Math.max(0, ...totals));
+  const step = iw / Math.max(1, labels.length);
+  const bw = Math.min(26, step * 0.66);
+  const every = Math.ceil(labels.length / 6);
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted">
+        {series.map((s, i) => (
+          <span key={s.name} className="flex items-center gap-1.5"><i className="size-2.5 rounded-sm" style={{ background: s.color ?? SERIES_COLORS[i % SERIES_COLORS.length] }} /> {s.name}</span>
+        ))}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={series.map((s) => s.name).join(", ")}>
+        {[0, 0.5, 1].map((t) => (
+          <g key={t}>
+            <line x1={pad.l} x2={W - pad.r} y1={pad.t + ih - t * ih} y2={pad.t + ih - t * ih} stroke="#e3e8f1" strokeDasharray={t === 0 ? undefined : "3 4"} />
+            <text x={pad.l - 8} y={pad.t + ih - t * ih + 4} textAnchor="end" fontSize="10" fill="#8e96a8">{Math.round(max * t)}</text>
+          </g>
+        ))}
+        {labels.map((l, i) => {
+          let acc = 0;
+          const cx = pad.l + step * i + step / 2;
+          return (
+            <g key={i}>
+              {series.map((s, si) => {
+                const v = s.values[i] ?? 0;
+                if (!v) return null;
+                const h = (v / max) * ih;
+                const yy = pad.t + ih - ((acc + v) / max) * ih;
+                acc += v;
+                return <rect key={s.name} x={cx - bw / 2} y={yy} width={bw} height={h} fill={s.color ?? SERIES_COLORS[si % SERIES_COLORS.length]} rx={si === series.length - 1 ? 3 : 0}><title>{`${s.name} · ${l}: ${v}`}</title></rect>;
+              })}
+              {(i % every === 0 || i === labels.length - 1) && <text x={cx} y={H - 8} textAnchor="middle" fontSize="10" fill="#8e96a8">{l}</text>}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+/** Ranked horizontal bars (category, state…). */
+export function HBarList({ items, format = (v) => String(v), color = "#1463ff", empty = "No data in this range." }: { items: { label: string; value: number; sub?: string }[]; format?: (v: number) => string; color?: string; empty?: string }) {
+  const max = Math.max(1, ...items.map((i) => i.value));
+  if (!items.length) return <p className="py-4 text-center text-[13px] text-muted">{empty}</p>;
+  return (
+    <ul className="space-y-2.5">
+      {items.map((i) => (
+        <li key={i.label}>
+          <div className="mb-1 flex items-baseline justify-between gap-3 text-[12.5px]">
+            <span className="min-w-0 truncate font-medium text-ink">{i.label}</span>
+            <span className="shrink-0 tabular-nums text-muted">{format(i.value)}{i.sub ? ` · ${i.sub}` : ""}</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-mist"><div className="h-full rounded-full" style={{ width: `${Math.max(2, (i.value / max) * 100)}%`, background: color }} /></div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Funnel: each step as a bar against the first step, with the step-to-step conversion. */
+export function FunnelChart({ steps }: { steps: { label: string; value: number; hint?: string }[] }) {
+  const top = Math.max(1, steps[0]?.value ?? 1);
+  return (
+    <ol className="space-y-3">
+      {steps.map((s, i) => {
+        const prev = i === 0 ? null : steps[i - 1]!.value;
+        const conv = prev ? Math.round((s.value / prev) * 100) : null;
+        return (
+          <li key={s.label}>
+            <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
+              <span className="font-medium text-ink">{i + 1}. {s.label}</span>
+              <span className="tabular-nums text-muted"><b className="text-ink">{s.value.toLocaleString("en-IN")}</b>{conv !== null && <span className="ml-2 rounded-full bg-mist px-2 py-0.5 text-[11px] font-semibold">{conv}% of previous</span>}</span>
+            </div>
+            <div className="h-7 overflow-hidden rounded-lg bg-mist"><div className="h-full rounded-lg" style={{ width: `${Math.max(1.5, Math.min(100, (s.value / top) * 100))}%`, background: SERIES_COLORS[0], opacity: 1 - i * 0.18 }} /></div>
+            {s.hint && <p className="mt-0.5 text-[11.5px] text-muted">{s.hint}</p>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

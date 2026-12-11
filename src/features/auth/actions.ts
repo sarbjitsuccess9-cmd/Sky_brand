@@ -13,6 +13,7 @@ import { USER_TYPES, homeFor, inSentence, parseRole, userType, type PublicRole }
 import { sendMail } from "./mail";
 import { findResetToken, sha256 } from "./reset";
 import { findByEmail, findForLogin, getAccount, setPassword, touchLogin, type Account } from "@/features/accounts/registry";
+import { recordStaffLogin, staffLoginGate } from "@/features/admin/staff/login";
 import { createCustomer } from "@/features/accounts/customers";
 import { activeProgramFor } from "@/features/programs/lookup";
 import { alreadyRegistered } from "@/features/programs/programs";
@@ -248,9 +249,18 @@ export async function adminLoginAction(_prev: AuthState, fd: FormData): Promise<
     [login, login],
   );
   const v = u ? await verifyPassword(password, u.password) : { ok: false, needsRehash: false };
-  if (!u || !v.ok || u.status !== 1) return { error: "Those staff credentials are not valid.", fields: { email: login } };
+  if (!u || !v.ok || u.status !== 1) {
+    await recordStaffLogin(u?.id ?? null, login, false, !u ? "unknown_user" : !v.ok ? "bad_password" : "inactive");
+    return { error: "Those staff credentials are not valid.", fields: { email: login } };
+  }
+  const gate = await staffLoginGate(u.id);
+  if (!gate.ok) {
+    await recordStaffLogin(u.id, login, false, gate.reason);
+    return { error: gate.message, fields: { email: login } };
+  }
   if (v.needsRehash) await exec("UPDATE users SET password = ? WHERE id = ?", [await hashPassword(password), u.id]);
   await exec("UPDATE users SET last_login = NOW() WHERE id = ?", [u.id]);
+  await recordStaffLogin(u.id, login, true, "ok");
   await createSession({ uid: u.id, role: "admin", name: `${u.firstname} ${u.lastname}`.trim(), email: u.email });
   redirect(safeNext(field(fd, "next"), "/admin"));
 }

@@ -3,17 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec, one, query, transaction } from "@/lib/db";
-import { requireRole } from "@/lib/session";
 import { decryptSensitive } from "@/features/funding/crypto";
 import { logEvent, promoteEarning } from "./core";
 import { fail, ok, type ActionResult } from "./types";
+import { notifyInfluencerDecision } from "@/features/notifications/events";
+import { requirePermission } from "@/features/admin/access";
 
-// Staff actions for /admin/influencers. Every one starts with requireRole("admin").
+// Staff actions for /admin/influencers. Every one starts with requirePermission("influencers", "edit").
 const str = (fd: FormData, k: string) => (typeof fd.get(k) === "string" ? (fd.get(k) as string).trim() : "");
 const refresh = () => ["/admin/influencers", "/influencers", "/creator", "/engine/influencers", "/seller/influencers"].forEach((p) => revalidatePath(p, "layout"));
 
 export async function decideApplicationAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const staff = await requireRole("admin");
+  const staff = await requirePermission("influencers", "edit");
   const id = Number(str(fd, "id"));
   const decision = str(fd, "decision");
   const note = str(fd, "note").slice(0, 500);
@@ -21,12 +22,13 @@ export async function decideApplicationAction(_p: ActionResult, fd: FormData): P
   if (decision === "reject" && note.length < 5) return fail("Tell the applicant why — they'll see this note.");
   const r = await exec("UPDATE sky_influencers SET status = ?, admin_note = ?, decided_by = ?, decided_at = NOW() WHERE id = ? AND status IN ('pending','rejected')", [decision === "approve" ? "approved" : "rejected", note || null, staff.uid, id]);
   if (!r.affectedRows) return fail("That application has already been decided.");
+  await notifyInfluencerDecision(id, decision === "approve", note);
   refresh();
   return ok(decision === "approve" ? "Approved — they're in the directory" : "Application rejected");
 }
 
 export async function setCreatorFlagsAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("influencers", "edit");
   const id = Number(str(fd, "id"));
   const field = str(fd, "field");
   const row = await one<{ status: string }>("SELECT status FROM sky_influencers WHERE id = ?", [id]);
@@ -48,7 +50,7 @@ export async function setCreatorFlagsAction(_p: ActionResult, fd: FormData): Pro
 
 /** Release every approved ledger row of one creator as paid. Blocked while one of their engagements has an open dispute. */
 export async function releasePayoutAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const staff = await requireRole("admin");
+  const staff = await requirePermission("influencers", "edit");
   const id = Number(str(fd, "id"));
   const ref = str(fd, "ref").slice(0, 80);
   if (ref.length < 4) return fail("Enter the UTR / UPI reference of the transfer you made.");
@@ -71,7 +73,7 @@ export async function releasePayoutAction(_p: ActionResult, fd: FormData): Promi
 
 /** Staff need the real UPI / bank details to send money. Decrypted server-side for admins only, never stored in logs. */
 export async function revealPayoutAction(id: number): Promise<{ ok: boolean; text?: string; error?: string }> {
-  await requireRole("admin");
+  await requirePermission("influencers", "edit");
   const r = await one<{ payout_enc: string | null; payout_method: string | null }>("SELECT payout_enc, payout_method FROM sky_influencers WHERE id = ?", [Number(id)]);
   if (!r?.payout_enc) return { ok: false, error: "No payout details saved yet." };
   try {
@@ -84,7 +86,7 @@ export async function revealPayoutAction(id: number): Promise<{ ok: boolean; tex
 
 const Resolve = z.object({ id: z.coerce.number().int().positive(), outcome: z.enum(["release_creator", "refund_brand", "no_action"]), resolution: z.string().trim().min(5, "Write a short resolution note.").max(600) });
 export async function resolveDisputeAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const staff = await requireRole("admin");
+  const staff = await requirePermission("influencers", "edit");
   const v = Resolve.safeParse({ id: str(fd, "id"), outcome: str(fd, "outcome"), resolution: str(fd, "resolution") });
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the form.");
   const d = await one<{ engagement_id: number }>("SELECT engagement_id FROM sky_influencer_disputes WHERE id = ? AND status = 'open'", [v.data.id]);
@@ -112,7 +114,7 @@ const Settings = z.object({
   max_creators_per_brief: z.coerce.number().int().min(1).max(25),
 });
 export async function saveSettingsAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("influencers", "edit");
   const v = Settings.safeParse(Object.fromEntries(Object.keys(Settings.shape).map((k) => [k, str(fd, k)])));
   if (!v.success) return fail(v.error.issues[0]?.message ?? "Check the numbers.");
   for (const [k, val] of Object.entries(v.data)) await exec("INSERT INTO sky_influencer_settings (skey, svalue) VALUES (?, ?) ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)", [k, String(val)]);
@@ -121,7 +123,7 @@ export async function saveSettingsAction(_p: ActionResult, fd: FormData): Promis
 }
 
 export async function updateRequestAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("influencers", "edit");
   const status = str(fd, "status");
   if (!["requested", "assigned", "in_progress", "closed"].includes(status)) return fail("Pick a status.");
   await exec("UPDATE sky_influencer_requests SET status = ?, staff_note = ? WHERE id = ?", [status, str(fd, "staff_note").slice(0, 500) || null, Number(str(fd, "id"))]);

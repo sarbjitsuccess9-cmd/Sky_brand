@@ -1,4 +1,5 @@
 import { CARD_FONTS, type CardDesign } from "../schemas";
+import { MARK_PATH, MARK_TRANSFORM } from "@/lib/brandMark";
 import { qrMatrix, qrPath } from "./qr";
 
 // The member ID card as one SVG string per side. The same string is used for the live preview and for the PNG / PDF
@@ -81,8 +82,8 @@ function look(d: CardDesign, p: string): Look {
 }
 
 const mark = (x: number, y: number, s: number, p: string) =>
-  `<g transform="translate(${x} ${y}) scale(${s / 48})"><defs><linearGradient id="${p}m" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#85ADFF"/><stop offset=".45" stop-color="#1463FF"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
-  <rect width="48" height="48" rx="14" fill="#05070D"/><path d="M33.5 15.2c-2.3-2.1-5.6-3.4-9.3-3.4-5.7 0-9.9 3-9.9 7.6 0 4.5 3.7 6.3 9.5 7.5 4.5.9 6.1 1.9 6.1 3.8 0 2.1-2.3 3.5-5.8 3.5-3.5 0-6.6-1.4-8.8-3.7" stroke="url(#${p}m)" stroke-width="4.6" stroke-linecap="round" fill="none"/><circle cx="35.6" cy="34.6" r="2.9" fill="#22D3EE"/></g>`;
+  `<g transform="translate(${x} ${y}) scale(${s / 48})"><defs><linearGradient id="${p}m" x1="10" y1="40" x2="38" y2="8" gradientUnits="userSpaceOnUse"><stop stop-color="#26A5EC"/><stop offset="1" stop-color="#7CC4FF"/></linearGradient></defs>
+  <rect width="48" height="48" rx="14" fill="#05070D"/><path d="${MARK_PATH}" transform="${MARK_TRANSFORM}" fill="url(#${p}m)"/></g>`;
 
 const label = (x: number, y: number, t: string, l: Look) => `<text x="${x}" y="${y}" font-size="15" letter-spacing="3" fill="${l.sub}" font-weight="700">${esc(t.toUpperCase())}</text>`;
 

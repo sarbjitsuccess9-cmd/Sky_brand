@@ -5,6 +5,7 @@ import { exec, one } from "@/lib/db";
 import { allow, clientIp } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
 import { parseSettings } from "./types";
+import { notifyEnquiry } from "@/features/notifications/events";
 
 /** Owner switches their storefront design (template). */
 export async function changeDesignAction(slug: string, templateSlug: string): Promise<{ ok: boolean; error?: string; name?: string }> {
@@ -58,5 +59,6 @@ export async function sendStoreEnquiryAction(input: z.input<typeof enquirySchema
     "INSERT INTO sky_store_enquiries (website_id, owner_id, kind, name, phone, email, preferred_at, quantity, message, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     [w.id, w.user_id, d.kind, d.name, d.phone, d.email || null, when, d.quantity || null, d.message || null, ip],
   );
+  await notifyEnquiry(w.user_id, d.name, d.kind.replace(/[_-]/g, " "), d.message || null);
   return { ok: true };
 }

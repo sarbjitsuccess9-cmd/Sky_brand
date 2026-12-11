@@ -1,3 +1,4 @@
+import { MARK_PATH, MARK_TRANSFORM } from "@/lib/brandMark";
 // /offline — the page the service worker (public/sw.js) shows when a page can't be fetched. Self-contained on purpose:
 // no JS bundles or external CSS, so it renders even when nothing else is cached. Also reused by capacitor/www.
 const html = `<!doctype html>
@@ -12,7 +13,7 @@ main{min-height:100vh;min-height:100dvh;display:grid;place-items:center;text-ali
 button,a.b{display:inline-block;margin-top:22px;min-height:48px;padding:13px 26px;border:0;border-radius:999px;background:#1463ff;color:#fff;font:600 16px system-ui,sans-serif;text-decoration:none}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;margin-right:8px}
 </style></head><body><main><div>
-<svg class="mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#0d1428"/><text x="24" y="24" text-anchor="middle" dominant-baseline="central" font-family="betanty, Georgia, serif" font-size="38" fill="#7cc4ff" transform="rotate(180 24 24)">S</text></svg>
+<svg class="mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#0d1428"/><path d="${MARK_PATH}" transform="${MARK_TRANSFORM}" fill="#7cc4ff"/></svg>
 <h1>You're offline</h1>
 <p><span class="dot"></span>Sky Brand needs the internet to show your shop, orders and messages. Check your connection and try again.</p>
 <button type="button" onclick="location.reload()">Try again</button>

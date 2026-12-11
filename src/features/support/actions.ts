@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { exec, one } from "@/lib/db";
-import { getSession, requireRole } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { allow, clientIp } from "@/lib/rateLimit";
 import * as core from "./routing-core";
 import {
@@ -13,6 +13,8 @@ import {
 import { teamForTopic } from "./teams";
 import { audienceAllows, getOptionRow, getViewer, planLock, roleForTopic, type FieldDef } from "./contact";
 import { createRequest, setRequestStatus } from "./requests-core";
+import { clearSupportNotification } from "@/features/notifications/events";
+import { requirePermission } from "@/features/admin/access";
 
 function parseFieldsPublic(raw: string | null): FieldDef[] {
   try {
@@ -33,6 +35,7 @@ async function stateFor(t: Thread, needsDetails = false): Promise<ChatState> {
   const messages = await messagesAfter(t.id, 0);
   const lastId = messages.at(-1)?.id ?? 0;
   await exec("UPDATE sky_chat_threads SET unread_member = 0, member_read_msg_id = ? WHERE id = ?", [lastId, t.id]);
+  await clearSupportNotification(t.id);
   return { threadId: t.id, status: t.status, messages, needsDetails, view: await customerView(t) };
 }
 
@@ -107,7 +110,10 @@ export async function pollChatAction(threadId: number, afterId: number): Promise
   await maintain();
   const messages = await messagesAfter(t.id, Math.max(0, Number(afterId) || 0));
   const lastId = messages.at(-1)?.id;
-  if (lastId || t.unread_member) await exec("UPDATE sky_chat_threads SET unread_member = 0, member_read_msg_id = GREATEST(member_read_msg_id, ?) WHERE id = ?", [lastId ?? 0, t.id]);
+  if (lastId || t.unread_member) {
+    await exec("UPDATE sky_chat_threads SET unread_member = 0, member_read_msg_id = GREATEST(member_read_msg_id, ?) WHERE id = ?", [lastId ?? 0, t.id]);
+    await clearSupportNotification(t.id);
+  }
   return { ok: true, messages, view: await customerView(t) };
 }
 
@@ -219,7 +225,7 @@ export async function cancelMyRequestAction(requestId: number): Promise<{ ok: bo
 /* ── Staff console ──────────────────────────────────────────────────────────────────── */
 export type StaffResult = { ok: boolean; message: string; ts: number } | undefined;
 const res = (ok: boolean, message: string): StaffResult => ({ ok, message, ts: Date.now() });
-const staff = async () => requireRole("admin");
+const staff = async () => requirePermission("support", "edit");
 
 /** Called every ~20 s by the admin layout while a tab is open: keeps the staff member "live" and nudges routing. */
 export async function heartbeatAction(): Promise<{ ok: boolean; mine: number; queue: number; unread: number }> {

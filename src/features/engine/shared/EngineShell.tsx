@@ -42,6 +42,7 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { Mark } from "@/components/layout/Logo";
 import { logoutAction } from "@/features/auth/actions";
+import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { cn } from "@/lib/utils";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; badge?: number };
@@ -118,6 +119,7 @@ export function EngineShell({
       title: "Account",
       items: [
         { href: "/engine/funding", label: "Funding & loans", icon: Landmark },
+        { href: "/engine/notifications", label: "Inbox", icon: Bell },
         { href: "/engine/billing", label: "Plan & billing", icon: BadgeIndianRupee },
         { href: "/engine/gateways", label: "Payment gateways", icon: CreditCard },
         { href: "/engine/help", label: "Talk to us", icon: LifeBuoy },
@@ -193,10 +195,7 @@ export function EngineShell({
             <p className="truncate font-display text-[15px] font-bold leading-tight">{current.label}</p>
           </div>
           <StageEngineSwitch storeUrl={storeUrl} />
-          <Link href="/engine/team" className="relative grid size-10 place-items-center rounded-full hover:bg-mist" aria-label={`Messages${unread ? `, ${unread} unread` : ""}`}>
-            <Bell className="size-5" />
-            {unread > 0 && <span className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-sale px-1 text-[9px] font-bold text-white">{unread}</span>}
-          </Link>
+          <NotificationBell inboxHref="/engine/notifications" tone="light" />
           <form action={logoutAction} className="hidden lg:block">
             <button className="rounded-full px-3 py-2 text-[13px] font-semibold text-muted hover:bg-mist hover:text-ink">Sign out</button>
           </form>

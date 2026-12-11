@@ -1,12 +1,8 @@
 # Betanty (logo font)
 
-The Sky-brand logo is set in **Betanty**. The font file is not in the repo because the font is free for personal use only —
-commercial use needs the paid licence (designer: Nanang Jamaludin; sold through Creative Fabrica).
+`betanty.ttf` is the Sky-brand logo font (supplied by the owner, who is responsible for holding the commercial licence —
+the font is free for personal use only; designer Nanang Jamaludin, sold via Creative Fabrica).
 
-1. Buy / obtain the commercial licence, then copy the font file here as one of:
-   - `public/fonts/betanty.woff2` (best), or
-   - `public/fonts/betanty.otf`, or
-   - `public/fonts/betanty.ttf`
-2. Reload the site. No code change is needed: `src/app/globals.css` already points at these names.
-
-Until the file is present the logo falls back to a serif/script font.
+- Live logo text uses it through `@font-face` in `src/app/globals.css`.
+- Static assets (logo.svg, logo-dark.svg, mark.svg, `src/lib/brandMark.ts`) have the glyph outlines baked in: run
+  `python3 scripts/brand-assets.py` (needs `pip install fonttools`) then `npm run native:icons` after any change.

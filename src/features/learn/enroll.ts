@@ -6,6 +6,7 @@ import { getEntrepreneur } from "@/features/accounts/entrepreneurs";
 import { planAtLeast, type PlanTier } from "@/features/home/planRank";
 import { planName } from "./access-label";
 import { degreeCourses, degreesOfCourse, getEnrollment, hasAccess, type Course, type Enrollment } from "./queries";
+import { notifyCertificate } from "@/features/notifications/events";
 
 // Who may start a course, how an enrolment is created, and what happens when it finishes. Pure SQL helpers; actions.ts calls these.
 
@@ -104,6 +105,7 @@ export async function issueCertificate(s: Pick<Session, "role" | "uid" | "name">
 export async function finishCourse(s: Pick<Session, "role" | "uid" | "name">, c: Course, enrollmentId: number): Promise<string | null> {
   await exec("UPDATE course_enrollments SET status = 'completed', completed_at = COALESCE(completed_at, NOW()) WHERE id = ?", [enrollmentId]);
   const code = c.has_certificate ? await issueCertificate(s, enrollmentId, c.id) : null;
+  if (code) await notifyCertificate(s.role, s.uid, c.title, code);
   if (c.kind === "course") {
     for (const d of await degreesOfCourse(c.id)) {
       const de = await getEnrollment(s, d.id);

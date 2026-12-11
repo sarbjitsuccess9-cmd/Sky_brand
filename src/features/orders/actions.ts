@@ -12,6 +12,8 @@ import { priceCart, sanitizeCart, sanitizeDest, type PricedCart } from "./pricin
 import { createRazorpayOrder, razorpayEnabled, verifyRazorpaySignature } from "./razorpay";
 import { merchantRazorpayOwnerForItems, startMerchantRazorpay, verifyMerchantRazorpay } from "@/features/gateways/storeCheckout";
 import { getOrderByCode, getOrderItems, getStatusLog, listOrderReturns, returnEligibility, type OrderItemRow, type OrderReturnRow, type OrderRow, type StatusLogRow } from "./queries";
+import { notifyOrderPlaced, notifyOrderPaid } from "@/features/notifications/events";
+import { forwardSellerNotification } from "@/features/notifications/seller";
 
 /* ── Cart ─────────────────────────────────────────────────────────────────────────────── */
 
@@ -172,6 +174,7 @@ export async function placeOrderAction(_prev: PlaceOrderState, fd: FormData): Pr
     console.error("placeOrderAction", err);
     return { error: "We couldn't place your order just now. Nothing was charged — please try again.", fields: raw };
   }
+  await notifyOrderPlaced(created.id); // inbox + push for the customer and every seller / business in the order
 
   const jar = await cookies();
   jar.set("sky_last_order", created.code, { httpOnly: true, sameSite: "lax", secure: env.isProd, path: "/", maxAge: 60 * 60 * 24 * 7 });
@@ -210,6 +213,7 @@ export async function verifyRazorpayAction(input: { code: string; orderId: strin
     [order.id, order.client_id ?? 0, input.orderId, input.paymentId, input.signature, order.total_amount],
   );
   await exec("INSERT INTO order_status_log (order_id, status, notes) VALUES (?, '1', 'Payment received · order confirmed')", [order.id]);
+  await notifyOrderPaid(order.id);
   return { ok: true };
 }
 
@@ -349,6 +353,7 @@ export async function requestReturnAction(_prev: ReturnState, fd: FormData): Pro
           `Return requested · ${order.code}`,
           `${qty} × ${it.product_name} — ${v.data.reason.replace(/_/g, " ")}`,
         ]);
+        await forwardSellerNotification({ role: it.seller_role, id: it.seller_id }, { kind: "return", title: `Return requested · ${order.code}`, body: `${qty} × ${it.product_name} — ${v.data.reason.replace(/_/g, " ")}`, link: "/seller/returns" });
       }
     }
     await conn.query("INSERT INTO order_status_log (order_id, status, notes, created_by) VALUES (?, ?, ?, ?)", [

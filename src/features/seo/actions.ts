@@ -11,11 +11,12 @@ import { readingMinutes } from "./markdown";
 import { clearLlmsCache } from "./llms";
 import { REFRESH_CHECKLIST, runDaily } from "./daily";
 import { contentHash, parseFaqText } from "./contentUtil";
+import { requirePermission } from "@/features/admin/access";
 
-// Staff-only server actions for Admin → SEO. Every one starts with requireRole("admin") and validates input with zod.
+// Staff-only server actions for Admin → SEO. Every one starts with requirePermission("seo", "edit") and validates input with zod.
 const str = (max: number) => z.string().trim().max(max);
 const opt = (max: number) => str(max).optional().transform((v) => (v ? v : null));
-const staff = () => requireRole("admin", "/admin");
+const staff = () => requirePermission("seo", "edit");
 const done = (path = "/admin/seo") => { revalidatePath(path); clearLlmsCache(); };
 
 const lines = (v: string) => v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);

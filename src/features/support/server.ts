@@ -8,6 +8,7 @@ import { teamForTopic } from "./teams";
 import * as core from "./routing-core";
 import { queueEta } from "./assign";
 import { drainRequests } from "./requests-core";
+import { notifyStaffNewChat, notifySupportReply } from "@/features/notifications/events";
 
 // Live chat + callbacks core (server side). Routing rules live in routing-core.ts. Docs: docs/modules/support.md.
 const GUEST_COOKIE = "sky_chat";
@@ -104,6 +105,7 @@ export async function createThread(input: { topic: string; context: string | nul
     [input.topic, team, input.context, m?.role ?? null, m?.id ?? null, m ? null : (input.guestToken ?? null), input.name, input.phone, input.email],
   );
   await core.introBot(tx, insertId);
+  await notifyStaffNewChat(insertId);
   return insertId;
 }
 
@@ -117,6 +119,7 @@ export async function addMemberMessage(threadId: number, body: string) {
 export async function addStaffMessage(threadId: number, staffId: number, body: string) {
   await exec("INSERT INTO sky_chat_messages (thread_id, sender, staff_id, body) VALUES (?, 'staff', ?, ?)", [threadId, staffId, body]);
   await exec("UPDATE sky_chat_threads SET unread_member = unread_member + 1, last_message_at = NOW(), typing_staff_at = NULL, first_staff_reply_at = COALESCE(first_staff_reply_at, NOW()) WHERE id = ?", [threadId]);
+  await notifySupportReply(threadId, body); // NT: bell + push for a signed-in member (guests have no inbox)
 }
 
 type MsgRow = Omit<ChatMessage, "chips"> & { chips: string | null };

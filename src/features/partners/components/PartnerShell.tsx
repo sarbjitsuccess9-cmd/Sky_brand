@@ -2,6 +2,7 @@ import Link from "next/link";
 import { HelpCircle, Landmark, LogOut } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import { logoutAction } from "@/features/auth/actions";
+import { PanelBell } from "@/features/notifications/components/PanelBell";
 
 /** Slim app frame for network partners and franchise owners (no shop header, app-like on phones). */
 export function PartnerShell({ label, name, fundingHref, children }: { label: string; name: string; fundingHref?: string; children: React.ReactNode }) {
@@ -20,6 +21,7 @@ export function PartnerShell({ label, name, fundingHref, children }: { label: st
             <Link href="/support" className="hidden h-10 items-center gap-2 rounded-full px-3 text-[13px] font-semibold text-muted transition hover:bg-mist hover:text-ink sm:flex">
               <HelpCircle className="size-4" /> Help
             </Link>
+            <PanelBell tone="light" />
             <span className="hidden max-w-40 truncate px-2 text-[13px] font-semibold sm:block">{name}</span>
             <form action={logoutAction}>
               <button className="flex h-10 items-center gap-2 rounded-full px-3 text-[13px] font-semibold text-sale transition hover:bg-sale/5">

@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { env } from "./env";
+import { sessionRevoked } from "./sessionRevoke";
 
 // Who is signed in. Stored as a signed cookie (JWT) — no session table needed.
 //   entrepreneur → eb_vendor_list.id   (Business Engine users)
@@ -51,6 +52,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     const { payload } = await jwtVerify(token, secret());
     const { uid, role, name, email } = payload as unknown as Session;
     if (!uid || !role) return null;
+    if (await sessionRevoked(role, Number(uid), payload.iat)) return null; // staff used "Force sign-out" in Admin → Users
     return { uid: Number(uid), role, name: String(name ?? ""), email: String(email ?? "") };
   } catch {
     return null;

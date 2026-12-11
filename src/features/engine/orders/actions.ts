@@ -5,6 +5,7 @@ import { exec, one, transaction } from "@/lib/db";
 import { field } from "@/lib/utils";
 import { NEXT_STATUS, statusLabel } from "@/features/orders/status";
 import { engineUid, fail, ok, type ActionResult } from "../shared/context";
+import { notifyOrderStatus } from "@/features/notifications/events";
 
 /** Move an order to its next status (only when every item in it belongs to this entrepreneur). */
 export async function advanceOrderAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -40,5 +41,6 @@ export async function advanceOrderAction(_prev: ActionResult, fd: FormData): Pro
     if (to === 3) await exec("INSERT INTO order_tracking (order_id, tracking_id, status, notes) VALUES (?, ?, 'shipped', ?)", [o.id, tracking, note || null], conn);
   });
   revalidatePath("/engine", "layout");
+  await notifyOrderStatus(o.id, to);
   return ok(`Order ${code} marked ${statusLabel(to).toLowerCase()}`);
 }

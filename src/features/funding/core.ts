@@ -2,6 +2,7 @@ import "server-only";
 import { exec, one, query } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 import { FUNDING_PATH, FUNDING_ROLES, type FundingRole, type Prefill } from "./types";
+import { notifyLoanUpdate } from "@/features/notifications/events";
 
 // Shared plumbing for the member and Lender-desk actions: who the member is, the audit trail, and panel notifications.
 
@@ -70,6 +71,7 @@ export async function notifyMember(role: string, id: number, title: string, body
         FUNDING_PATH[role],
       ]);
     }
+    await notifyLoanUpdate(role, id, title.replace(/^Funding( update)?:\s*/i, ""), body ?? "", FUNDING_PATH[role as FundingRole] ?? "");
   } catch (e) {
     console.error("[funding] notifyMember", e);
   }

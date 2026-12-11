@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
-import { requireRole } from "@/lib/session";
 import type { ActionResult } from "@/features/admin/types";
 import { adjustWallet, runOrderCommission, settleWithdrawal } from "./engine";
 import { findMemberByCode } from "./queries";
+import { requirePermission } from "@/features/admin/access";
 
 // Staff actions for /admin/mlm.
 const res = (ok: boolean, message: string): ActionResult => ({ ok, message, ts: Date.now() });
@@ -16,7 +16,7 @@ const done = (m: string) => {
 };
 
 export async function settleWithdrawalAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const s = await requireRole("admin");
+  const s = await requirePermission("network", "edit");
   const v = z.object({ id: z.coerce.number().int().positive(), status: z.enum(["approved", "paid", "rejected"]), reference: z.string().trim().max(100).optional(), note: z.string().trim().max(255).optional() }).safeParse({
     id: fd.get("id"),
     status: fd.get("status"),
@@ -30,7 +30,7 @@ export async function settleWithdrawalAction(_p: ActionResult, fd: FormData): Pr
 }
 
 export async function reviewMlmProductAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("network", "edit");
   const v = z.object({ id: z.coerce.number().int().positive(), approved: z.enum(["1", "0"]) }).safeParse({ id: fd.get("id"), approved: fd.get("approved") });
   if (!v.success) return res(false, "Choose approve or hide.");
   const r = await exec("UPDATE sky_product_channels SET approved = ? WHERE product_id = ? AND channel = 'mlm_special'", [Number(v.data.approved), v.data.id]);
@@ -39,7 +39,7 @@ export async function reviewMlmProductAction(_p: ActionResult, fd: FormData): Pr
 
 /** Staff confirm an MLM order (e.g. cash collected) — this is when commission is paid out for COD orders. */
 export async function confirmMlmOrderAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const s = await requireRole("admin");
+  const s = await requirePermission("network", "edit");
   const id = Number(fd.get("id"));
   if (!Number.isInteger(id) || id <= 0) return res(false, "Order not found.");
   const o = await one<{ status: number }>("SELECT o.status FROM order_list o JOIN mlm_orders mo ON mo.order_id = o.id WHERE o.id = ?", [id]);
@@ -52,7 +52,7 @@ export async function confirmMlmOrderAction(_p: ActionResult, fd: FormData): Pro
 }
 
 export async function updateServiceStepAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("network", "edit");
   const v = z.object({ id: z.coerce.number().int().positive(), step: z.string().trim().min(2).max(160), status: z.enum(["pending", "in_progress", "done", "cancelled"]), note: z.string().trim().max(255).optional() }).safeParse({
     id: fd.get("id"),
     step: fd.get("step"),
@@ -65,7 +65,7 @@ export async function updateServiceStepAction(_p: ActionResult, fd: FormData): P
 }
 
 export async function adjustWalletAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const s = await requireRole("admin");
+  const s = await requirePermission("network", "edit");
   const v = z.object({ code: z.string().trim().min(2), amount: z.coerce.number().refine((n) => n !== 0, "Amount can't be 0").refine((n) => Math.abs(n) <= 1_000_000), note: z.string().trim().min(4, "Explain the adjustment").max(255) }).safeParse({
     code: fd.get("code"),
     amount: fd.get("amount"),
@@ -94,7 +94,7 @@ const PlanInput = z.object({
 
 /** Plan rules (mlm_plan_settings). The engine calculates the money-legs binary plan (payout.ts); everything here applies to the next commission run. */
 export async function savePlanAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("network", "edit");
   const v = PlanInput.safeParse({
     label: fd.get("label"), plan_type: fd.get("plan_type"), daily_cap: fd.get("daily_cap") ?? "", cap_rule: fd.get("cap_rule"), placement: fd.get("placement"),
     first_pair_ratio: fd.get("first_pair_ratio"), pay_on: fd.get("pay_on"), spill_after_directs: fd.get("spill_after_directs"), leader_coupon_max_percent: fd.get("leader_coupon_max_percent"),
@@ -118,7 +118,7 @@ export async function savePlanAction(_p: ActionResult, fd: FormData): Promise<Ac
 const money = z.coerce.number().min(0).max(10_000_000);
 
 export async function saveProductPayoutAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("network", "edit");
   const v = z.object({ id: z.coerce.number().int().positive(), binary: money, direct: money, spill: money, kind: z.enum(["single", "combo", "kit", "service"]) }).safeParse({
     id: fd.get("id"), binary: fd.get("binary"), direct: fd.get("direct"), spill: fd.get("spill"), kind: fd.get("kind"),
   });
@@ -139,7 +139,7 @@ const Item = z.object({
 });
 
 export async function saveCatalogItemAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("network", "edit");
   const table = String(fd.get("table"));
   const v = Item.safeParse({ id: fd.get("id") || 0, name: fd.get("name"), tagline: fd.get("tagline") ?? undefined, image: fd.get("image") ?? undefined, price: fd.get("price") || undefined, extra: fd.get("extra") ?? undefined, extra2: fd.get("extra2") ?? undefined });
   if (!v.success) return res(false, "Check the name and amounts.");
@@ -163,7 +163,7 @@ export async function saveCatalogItemAction(_p: ActionResult, fd: FormData): Pro
 }
 
 export async function updateRequestAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("network", "edit");
   const v = z.object({ kind: z.enum(["service", "franchise"]), id: z.coerce.number().int().positive(), status: z.string().trim().max(20), note: z.string().trim().max(255).optional(), paid: z.string().optional() }).safeParse({
     kind: fd.get("kind"), id: fd.get("id"), status: fd.get("status"), note: fd.get("note") ?? undefined, paid: fd.get("paid") ?? undefined,
   });
@@ -189,7 +189,7 @@ const CouponIn = z.object({
 });
 
 export async function createCouponAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("network", "edit");
   const v = CouponIn.safeParse({
     code: fd.get("code"), type: fd.get("type"), value: fd.get("value"), max_discount: fd.get("max_discount") ?? "", min_order: fd.get("min_order") || 0, valid_to: fd.get("valid_to") ?? "",
     usage_limit: fd.get("usage_limit") ?? "", per_member_limit: fd.get("per_member_limit") || 1, applies: fd.getAll("applies"),
@@ -211,7 +211,7 @@ export async function createCouponAction(_p: ActionResult, fd: FormData): Promis
 }
 
 export async function toggleCouponAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("network", "edit");
   const id = Number(fd.get("id"));
   if (!Number.isInteger(id) || id <= 0) return res(false, "Coupon not found.");
   await exec("UPDATE mlm_coupons SET is_active = 1 - is_active WHERE id = ?", [id]);

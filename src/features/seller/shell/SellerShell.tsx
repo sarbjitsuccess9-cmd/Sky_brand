@@ -45,7 +45,7 @@ import { logoutAction } from "@/features/auth/actions";
 import { cn } from "@/lib/utils";
 import { resolveImage } from "@/lib/media";
 import { timeAgo } from "@/lib/format";
-import { markNotificationsReadAction } from "./actions";
+import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { SELLER_NAV, isActive, type NavItem } from "./nav";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -167,23 +167,7 @@ export function SellerShell({ seller, notifications, unread, badges, aside, chil
             <button type="button" onClick={toggleTheme} className="ph-btn ph-btn-ghost ph-btn-icon sm:hidden" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}>
               {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
             </button>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setMenu(menu === "bell" ? null : "bell")}
-                className="ph-btn ph-btn-ghost ph-btn-icon relative"
-                aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
-                aria-expanded={menu === "bell"}
-              >
-                <Bell className="size-[18px]" />
-                {unread > 0 && (
-                  <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full px-1 text-[9.5px] font-extrabold text-white" style={{ background: "var(--phoenix-danger)" }}>
-                    {unread > 9 ? "9+" : unread}
-                  </span>
-                )}
-              </button>
-              {menu === "bell" && <BellMenu items={notifications} unread={unread} onClose={() => setMenu(null)} />}
-            </div>
+            <NotificationBell inboxHref="/seller/notifications" tone="seller" initialUnread={unread} />
             <div className="relative">
               <button type="button" onClick={() => setMenu(menu === "me" ? null : "me")} className="flex items-center gap-2 rounded-full p-0.5 pr-1" aria-label="Your account" aria-expanded={menu === "me"}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -353,40 +337,6 @@ function MoreMenu({ items, pathname, badges, onClose }: { items: NavItem[]; path
             })}
         </div>
       ))}
-    </div>
-  );
-}
-
-function BellMenu({ items, unread, onClose }: { items: ShellNotification[]; unread: number; onClose: () => void }) {
-  return (
-    <div className="glass-strong ph-rise absolute right-0 top-12 z-50 w-[min(22rem,calc(100vw-1.5rem))] rounded-3xl p-2">
-      <div className="flex items-center justify-between px-3 py-2">
-        <p className="ph-strong text-[14px] font-extrabold">Notifications</p>
-        {unread > 0 && (
-          <form action={markNotificationsReadAction}>
-            <button type="submit" className="ph-primary text-[12px] font-bold hover:underline">
-              Mark all read
-            </button>
-          </form>
-        )}
-      </div>
-      <ul className="max-h-[60vh] overflow-y-auto">
-        {items.length === 0 && <li className="ph-muted px-3 py-6 text-center text-[13px]">You&apos;re all caught up.</li>}
-        {items.map((n) => (
-          <li key={n.id}>
-            <Link href={n.link || "/seller"} onClick={onClose} className="ph-hover flex gap-3 rounded-2xl px-3 py-2.5">
-              <span className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: n.read_at ? "var(--phoenix-gray-300)" : kindColor(n.kind) }} />
-              <span className="min-w-0 flex-1">
-                <span className={cn("block text-[13px]", n.read_at ? "ph-muted" : "ph-strong font-bold")}>{n.title}</span>
-                {n.body && <span className="ph-muted line-clamp-2 block text-[12px]">{n.body}</span>}
-                <span className="ph-faint block text-[11px]" suppressHydrationWarning>
-                  {timeAgo(n.created_at)}
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

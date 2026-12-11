@@ -3,14 +3,14 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { exec, one, query, transaction } from "@/lib/db";
-import { requireRole } from "@/lib/session";
 import { slugify } from "@/lib/format";
 import { adSchema, videoSchema } from "./schemas";
+import { requirePermission } from "@/features/admin/access";
 
-// Staff actions for Admin → MLM media. Every call starts with requireRole("admin").
+// Staff actions for Admin → MLM media. Every call starts with requirePermission("network", "edit").
 export type MediaState = { ok?: boolean; error?: string; message?: string } | undefined;
 
-const guard = () => requireRole("admin", "/admin/mlm-media");
+const guard = () => requirePermission("network", "edit");
 const entries = (fd: FormData) => ({ ...Object.fromEntries(fd.entries()), is_active: fd.get("is_active") === "1" });
 const issue = (e: { issues: { message: string }[] }): MediaState => ({ error: e.issues[0]?.message ?? "Please check the form." });
 const refresh = () => {

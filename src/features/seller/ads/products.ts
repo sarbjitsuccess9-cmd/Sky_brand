@@ -1,6 +1,7 @@
 import "server-only";
-import { exec, one, query } from "@/lib/db";
+import { one, query } from "@/lib/db";
 import { resolveImage } from "@/lib/media";
+import { forwardSellerNotification } from "@/features/notifications/seller";
 import { sellerProductFilter, type Seller } from "../identity";
 
 // Small product lookups shared by the ads, leads and design studio modules.
@@ -26,14 +27,7 @@ export async function ownsProduct(seller: Pick<Seller, "role" | "id">, productId
   return Boolean(r);
 }
 
-/** Drop a line into the Seller Hub notification feed (bell + ticker). */
+/** Drop a line into the Seller Hub notification feed (shared inbox: bell + ticker). */
 export async function notifySeller(seller: Pick<Seller, "role" | "id">, kind: string, title: string, body: string | null, link: string | null) {
-  await exec("INSERT INTO seller_notifications (seller_role, seller_id, kind, title, body, link) VALUES (?, ?, ?, ?, ?, ?)", [
-    seller.role,
-    seller.id,
-    kind,
-    title.slice(0, 200),
-    body,
-    link,
-  ]);
+  await forwardSellerNotification(seller, { kind, title, body, link });
 }

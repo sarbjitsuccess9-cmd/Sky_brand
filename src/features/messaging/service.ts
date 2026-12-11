@@ -7,6 +7,8 @@ import { isBusinessRole } from "@/features/privacy/contact";
 import { partyInfo, partyKey } from "@/features/privacy/parties";
 import { redactContacts, SAFETY_NOTICE } from "@/features/privacy/redact";
 import { CHAT_ROLES, type Attachment, type ChatMessage, type ChatRole, type PollResult, type ThreadRow } from "./types";
+import { notifyChatMessage } from "@/features/notifications/events";
+import { markThreadNotificationRead } from "@/features/notifications/queries";
 
 // Recorded business chat. Every message is stored (biz_messages); contact details typed into one are replaced for the
 // people in the thread and kept, encrypted, for Sky staff. Nothing here trusts a browser-sent identity: callers pass the session party.
@@ -143,6 +145,7 @@ export async function postMessage(i: { threadId: number; sender: Party; body: st
   await exec("UPDATE biz_thread_members SET typing_at = NULL WHERE thread_id = ? AND party_role = ? AND party_id = ?", [t.id, i.sender.role, i.sender.id]);
   const row = await one<MsgDb>("SELECT id, sender_role, sender_id, body, flagged, flag_reason, attachments, created_at, read_at FROM biz_messages WHERE id = ?", [r.insertId]);
   const [message] = await toMessages([row!], i.sender);
+  await notifyChatMessage(t.id, i.sender, red.text); // NT: bell/push for the other side — always the redacted text
   return { ok: true, message: message!, notice: red.redacted ? SAFETY_NOTICE : undefined };
 }
 
@@ -168,6 +171,7 @@ export async function pollThread(me: Party, threadId: number, afterId: number, t
     );
   }
   await exec("UPDATE biz_messages SET read_at = NOW() WHERE thread_id = ? AND read_at IS NULL AND NOT (sender_role = ? AND sender_id = ?)", [t.id, me.role, me.id]);
+  await markThreadNotificationRead(me, `biz:${t.id}`);
   const rows = await query<MsgDb>(
     afterId > 0
       ? "SELECT id, sender_role, sender_id, body, flagged, flag_reason, attachments, created_at, read_at FROM biz_messages WHERE thread_id = ? AND id > ? ORDER BY id LIMIT 200"

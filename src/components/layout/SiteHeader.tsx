@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { listCategories } from "@/features/catalog/queries";
 import { getAppConfig } from "@/features/appConfig/queries";
 import { AnnouncementBar } from "@/features/appConfig/components/AnnouncementBar";
+import { PanelBell } from "@/features/notifications/components/PanelBell";
 import { Logo } from "./Logo";
 import { AccountMenu, CartIcons, MegaMenu, MobileMenu, MobileSearch, ScopeLoaderHost, ScopeToggle } from "./HeaderClient";
 
@@ -65,6 +66,7 @@ export async function SiteHeader() {
             <ScopeToggle className="mr-1 hidden sm:grid" />
             <ScopeToggle size="sm" className="mr-1 sm:hidden" />
             <MobileSearch />
+            {session && <PanelBell tone="light" />}
             <AccountMenu session={session} />
             <CartIcons />
           </div>

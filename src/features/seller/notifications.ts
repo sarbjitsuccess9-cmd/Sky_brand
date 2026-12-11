@@ -1,8 +1,9 @@
 import "server-only";
-import { exec, query } from "@/lib/db";
+import { query } from "@/lib/db";
+import { forwardSellerNotification } from "@/features/notifications/seller";
 import type { Seller } from "./identity";
 
-// Seller notification feed (bell + scrolling bar). Any Seller Hub module can call notifySeller().
+// Seller notification feed (scrolling bar). Reads the shared inbox (sky_notifications) — the bell is the shared NotificationBell. Any Seller Hub module can call notifySeller().
 
 export type SellerNotification = {
   id: number;
@@ -16,8 +17,8 @@ export type SellerNotification = {
 
 export async function listNotifications(seller: Pick<Seller, "role" | "id">, limit = 12): Promise<SellerNotification[]> {
   return query<SellerNotification>(
-    `SELECT id, kind, title, body, link, read_at, created_at FROM seller_notifications
-     WHERE seller_role = ? AND seller_id = ? ORDER BY created_at DESC, id DESC LIMIT ?`,
+    `SELECT id, COALESCE(kind, topic) AS kind, title, NULLIF(body, '') AS body, NULLIF(link, '') AS link, read_at, created_at FROM sky_notifications
+     WHERE user_role = ? AND user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?`,
     [seller.role, seller.id, limit],
   );
 }
@@ -26,12 +27,5 @@ export async function notifySeller(
   seller: Pick<Seller, "role" | "id">,
   n: { kind?: string; title: string; body?: string | null; link?: string | null },
 ): Promise<void> {
-  await exec("INSERT INTO seller_notifications (seller_role, seller_id, kind, title, body, link) VALUES (?, ?, ?, ?, ?, ?)", [
-    seller.role,
-    seller.id,
-    (n.kind ?? "info").slice(0, 30),
-    n.title.slice(0, 200),
-    n.body ?? null,
-    n.link ?? null,
-  ]);
+  await forwardSellerNotification(seller, n);
 }

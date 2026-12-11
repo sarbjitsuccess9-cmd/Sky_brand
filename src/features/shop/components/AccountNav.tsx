@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Heart, LifeBuoy, Package, UserRound } from "lucide-react";
+import { Bell, Heart, LifeBuoy, Package, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   { href: "/account", label: "Orders", icon: Package, match: (p: string) => p === "/account" || p.startsWith("/account/orders") },
   { href: "/account/wishlist", label: "Wishlist", icon: Heart, match: (p: string) => p.startsWith("/account/wishlist") },
+  { href: "/account/notifications", label: "Inbox", icon: Bell, match: (p: string) => p.startsWith("/account/notifications") || p.startsWith("/account/messages") },
   { href: "/account/profile", label: "Profile", icon: UserRound, match: (p: string) => p.startsWith("/account/profile") },
   { href: "/support", label: "Help", icon: LifeBuoy, match: () => false },
 ];

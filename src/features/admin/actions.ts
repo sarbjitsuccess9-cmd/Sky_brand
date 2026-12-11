@@ -2,12 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { exec, one, transaction } from "@/lib/db";
-import { requireRole } from "@/lib/session";
+import { requirePermission } from "./access";
+import { audit } from "./audit";
+import type { Action } from "./modules";
 import { saveUpload, UploadError } from "@/lib/storage";
 import { slugify, toNumber } from "@/lib/format";
 import { field } from "@/lib/utils";
 import { NEXT_STATUS, statusLabel } from "@/features/orders/status";
 import { legacyPlanEnum } from "@/features/home/plans";
+import { notifyDocumentStatus, notifyOrderStatus, notifyTeamMessage } from "@/features/notifications/events";
 import {
   BANNER_ZONES,
   DOC_STATUSES,
@@ -18,9 +21,9 @@ import {
   type ActionResult,
 } from "./types";
 
-// Every action: requireRole("admin") first, validate, write, revalidate the panel, return a toast message.
+// Every action: requirePermission(module, action) first (src/features/admin/access.ts), validate, write, revalidate the panel, return a toast message.
 
-const guard = () => requireRole("admin");
+const guard = (module: string, action: Action = "edit") => requirePermission(module, action);
 const ok = (message: string): ActionResult => {
   revalidatePath("/admin", "layout");
   return { ok: true, message, ts: Date.now() };
@@ -51,13 +54,14 @@ async function primaryAdvisorId(userId: number): Promise<number | null> {
   return r?.advisor_id ?? null;
 }
 
-async function notifyEntrepreneur(userId: number, _staffUserId: number, body: string) {
+async function notifyEntrepreneur(userId: number, _staffUserId: number, body: string, bell = true) {
   await exec("INSERT INTO eb_messages (user_id, sender, staff_id, body) VALUES (?, 'team', ?, ?)", [userId, await primaryAdvisorId(userId), body]);
+  if (bell) await notifyTeamMessage(userId, body); // NT: the same line lands in the Engine bell / push
 }
 
 /* ── Entrepreneurs ────────────────────────────────────────────────────────────────── */
 export async function setEntrepreneurFlag(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("entrepreneurs", "edit");
   const id = int(fd, "id");
   const flag = field(fd, "flag");
   const value = field(fd, "value") === "1" ? 1 : 0;
@@ -67,17 +71,19 @@ export async function setEntrepreneurFlag(_p: ActionResult, fd: FormData): Promi
   const r = await exec(`UPDATE eb_vendor_list SET ${flag} = ?${extra} WHERE id = ?`, params);
   if (!r.affectedRows) return fail("Entrepreneur not found.");
   const label = { is_verified: value ? "Verified" : "Verification removed", is_active: value ? "Account activated" : "Account deactivated", is_featured: value ? "Featured on Sky" : "Removed from featured" }[flag];
+  await audit({ action: "entrepreneur.flag", module: "entrepreneurs", targetType: "entrepreneur", targetId: id, detail: `${label} (${flag})`, after: { [flag]: value } });
   return ok(label!);
 }
 
 export async function changeEntrepreneurPlan(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const s = await guard();
+  const s = await guard("entrepreneurs", "edit");
   const id = int(fd, "id");
   const plan = field(fd, "plan");
   const endDate = field(fd, "end_date");
   const kind = field(fd, "kind"); // trial | paid
   if (!oneOf(PLANS, plan)) return fail("Choose a valid plan.");
   if (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return fail("End date must be a date.");
+  const prevPlan = await one<{ sky_plan: string | null; subscription_end_date: string | null }>("SELECT sky_plan, subscription_end_date FROM eb_vendor_list WHERE id = ?", [id]);
   const subId = kind === "trial" ? `TRIAL-EBUS${id}` : `ADMIN-EBUS${id}`;
   const r = await exec(
     `UPDATE eb_vendor_list SET subscription_plan = ?, sky_plan = ?, subscription_id = ?,
@@ -87,11 +93,12 @@ export async function changeEntrepreneurPlan(_p: ActionResult, fd: FormData): Pr
   );
   if (!r.affectedRows) return fail("Entrepreneur not found.");
   await notifyEntrepreneur(id, s.uid, `Your plan is now ${plan[0]!.toUpperCase()}${plan.slice(1)}${kind === "trial" ? " (free trial)" : ""}${endDate ? ` until ${endDate}` : ""}.`);
+  await audit({ action: "plan.change", module: "entrepreneurs", targetType: "entrepreneur", targetId: id, detail: `${prevPlan?.sky_plan ?? "none"} → ${plan}${kind === "trial" ? " (trial)" : ""}${endDate ? ` until ${endDate}` : ""}`, before: prevPlan, after: { sky_plan: plan, kind, end_date: endDate || null } });
   return ok(`Plan changed to ${plan}.`);
 }
 
 export async function extendTrial(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const s = await guard();
+  const s = await guard("entrepreneurs", "edit");
   const id = int(fd, "id");
   const months = int(fd, "months");
   if (months < 1 || months > 24) return fail("Extend by 1 to 24 months.");
@@ -104,12 +111,13 @@ export async function extendTrial(_p: ActionResult, fd: FormData): Promise<Actio
   if (!r.affectedRows) return fail("Entrepreneur not found.");
   const e = await one<{ subscription_end_date: string }>("SELECT subscription_end_date FROM eb_vendor_list WHERE id = ?", [id]);
   await notifyEntrepreneur(id, s.uid, `Good news — we've extended your plan by ${months} month${months > 1 ? "s" : ""}. It now runs until ${e?.subscription_end_date}.`);
+  await audit({ action: "plan.extend_trial", module: "entrepreneurs", targetType: "entrepreneur", targetId: id, detail: `Extended by ${months} month(s) → ${e?.subscription_end_date}` });
   return ok(`Extended by ${months} month${months > 1 ? "s" : ""} — now ends ${e?.subscription_end_date}.`);
 }
 
 /* ── Documents ────────────────────────────────────────────────────────────────────── */
 export async function updateRegistration(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const s = await guard();
+  const s = await guard("documents", "edit");
   const id = int(fd, "id");
   const status = field(fd, "status");
   const number = field(fd, "registration_number");
@@ -132,13 +140,16 @@ export async function updateRegistration(_p: ActionResult, fd: FormData): Promis
     doc.user_id,
     s.uid,
     `Your ${doc.type_name} ${verb}.${number ? ` Registration number: ${number}.` : ""}${notes ? ` ${notes}` : ""}`,
+    false,
   );
+  await notifyDocumentStatus(doc.user_id, doc.type_name, verb ?? "was updated", `${number ? `Registration number: ${number}. ` : ""}${notes}`.trim());
+  await audit({ action: "document.review", module: "documents", targetType: "registration", targetId: id, detail: `${doc.type_name} marked ${status}${number ? ` (no. ${number})` : ""}`, after: { status } });
   return ok(`${doc.type_name} marked ${status}. The entrepreneur has been notified.`);
 }
 
 /* ── Products ─────────────────────────────────────────────────────────────────────── */
 export async function toggleProductFlag(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("products", "edit");
   const id = int(fd, "id");
   const flag = field(fd, "flag");
   if (!["status", "is_featured", "is_trending", "is_spotlight"].includes(flag)) return fail("Unknown setting.");
@@ -147,11 +158,12 @@ export async function toggleProductFlag(_p: ActionResult, fd: FormData): Promise
   const p = await one<Record<string, number>>(`SELECT ${flag} AS v FROM product_list WHERE id = ?`, [id]);
   const on = p?.v === 1;
   const label = { status: on ? "Product is live" : "Product hidden", is_featured: on ? "Marked featured" : "Removed from featured", is_trending: on ? "Marked trending" : "Removed from trending", is_spotlight: on ? "Added to spotlight" : "Removed from spotlight" }[flag];
+  await audit({ action: "product.flag", module: "products", targetType: "product", targetId: id, detail: `${label} (${flag})`, after: { [flag]: on ? 1 : 0 } });
   return ok(label!);
 }
 
 export async function updateProductQuick(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("products", "edit");
   const id = int(fd, "id");
   const price = toNumber(field(fd, "price"));
   const reg = toNumber(field(fd, "reg_price")) || price;
@@ -159,20 +171,24 @@ export async function updateProductQuick(_p: ActionResult, fd: FormData): Promis
   if (price <= 0) return fail("Price must be more than ₹0.");
   if (reg < price) return fail("MRP can't be lower than the selling price.");
   if (stock < 0) return fail("Stock can't be negative.");
+  const before = await one<{ price: string; reg_price: string; stock: string }>("SELECT price, reg_price, stock FROM product_list WHERE id = ?", [id]);
   const r = await exec("UPDATE product_list SET price = ?, reg_price = ?, stock = ?, date_updated = NOW() WHERE id = ?", [String(price), String(reg), String(stock), id]);
   if (!r.affectedRows) return fail("Product not found.");
+  await audit({ action: "product.update", module: "products", targetType: "product", targetId: id, detail: `Price ₹${price}, MRP ₹${reg}, stock ${stock}`, before, after: { price, reg_price: reg, stock } });
   return ok("Price and stock saved.");
 }
 
 export async function deleteProduct(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("products", "delete");
   const id = int(fd, "id");
   const r = await exec("UPDATE product_list SET delete_flag = 1, status = 0, date_updated = NOW() WHERE id = ?", [id]);
-  return r.affectedRows ? ok("Product removed from the catalogue.") : fail("Product not found.");
+  if (!r.affectedRows) return fail("Product not found.");
+  await audit({ action: "product.delete", module: "products", targetType: "product", targetId: id, detail: "Removed from the catalogue (soft delete)" });
+  return ok("Product removed from the catalogue.");
 }
 
 export async function createHouseProduct(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("products", "edit");
   const name = field(fd, "name");
   const category = int(fd, "category_id");
   const price = toNumber(field(fd, "price"));
@@ -221,12 +237,13 @@ export async function createHouseProduct(_p: ActionResult, fd: FormData): Promis
     await exec("INSERT INTO product_image (product_id, image_url, image_order) VALUES (?, ?, 1)", [String(insertId), imagePath], conn);
     return insertId;
   });
+  await audit({ action: "product.create", module: "products", targetType: "product", targetId: id, detail: `House product “${name}” at ₹${price}`, after: { name, price, reg_price: reg, stock, category } });
   return ok(`“${name}” is live (#${id}).`);
 }
 
 /* ── Orders ───────────────────────────────────────────────────────────────────────── */
 export async function updateOrderStatus(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const s = await guard();
+  const s = await guard("orders", "edit");
   const id = int(fd, "id");
   const raw = field(fd, "status");
   const tracking = field(fd, "tracking_id");
@@ -252,12 +269,14 @@ export async function updateOrderStatus(_p: ActionResult, fd: FormData): Promise
       await exec("INSERT INTO order_tracking (order_id, tracking_id, status, notes) VALUES (?, ?, ?, ?)", [id, tracking, statusLabel(status).toLowerCase(), notes || null], conn);
     }
   });
+  if (status !== order.status) await notifyOrderStatus(id, status);
+  await audit({ action: "order.status", module: "orders", targetType: "order", targetId: id, detail: `${statusLabel(order.status)} → ${statusLabel(status)}${tracking ? ` · tracking ${tracking}` : ""}`, before: { status: order.status, tracking_id: order.tracking_id }, after: { status, tracking_id: tracking || null } });
   return ok(status !== order.status ? `Order marked ${statusLabel(status).toLowerCase()}.` : "Order updated.");
 }
 
 /* ── Banners ──────────────────────────────────────────────────────────────────────── */
 export async function saveBanner(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("products", "edit");
   const id = int(fd, "id");
   const zone = field(fd, "zone");
   const title = field(fd, "title");
@@ -278,18 +297,21 @@ export async function saveBanner(_p: ActionResult, fd: FormData): Promise<Action
     return r.affectedRows ? ok("Banner saved.") : fail("Banner not found.");
   }
   await exec("INSERT INTO banners (zone, image_path, eyebrow, title, subtitle, price, old_price, link, sort_order, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", values);
+  await audit({ action: "banner.create", module: "products", targetType: "banner", detail: `${zone}: ${title}` });
   return ok("Banner added.");
 }
 
 export async function deleteBanner(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("products", "delete");
   const r = await exec("DELETE FROM banners WHERE id = ?", [int(fd, "id")]);
-  return r.affectedRows ? ok("Banner deleted.") : fail("Banner not found.");
+  if (!r.affectedRows) return fail("Banner not found.");
+  await audit({ action: "banner.delete", module: "products", targetType: "banner", targetId: int(fd, "id"), detail: "Banner deleted" });
+  return ok("Banner deleted.");
 }
 
 /* ── Categories ───────────────────────────────────────────────────────────────────── */
 export async function saveCategory(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("products", "edit");
   const id = int(fd, "id");
   const name = field(fd, "name");
   if (name.length < 2) return fail("Give the category a name.");
@@ -309,17 +331,19 @@ export async function saveCategory(_p: ActionResult, fd: FormData): Promise<Acti
 }
 
 export async function deleteCategory(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("products", "delete");
   const id = int(fd, "id");
   const used = await one<{ n: number }>("SELECT COUNT(*) AS n FROM product_list WHERE category_id = ? AND delete_flag = 0", [id]);
   if (Number(used?.n) > 0) return fail(`Move its ${used?.n} products to another category first.`);
   const r = await exec("UPDATE category_list SET delete_flag = 1, status = 0 WHERE id = ? AND eb_vendor_id IS NULL", [id]);
-  return r.affectedRows ? ok("Category removed.") : fail("Category not found.");
+  if (!r.affectedRows) return fail("Category not found.");
+  await audit({ action: "category.delete", module: "products", targetType: "category", targetId: id, detail: "Category removed" });
+  return ok("Category removed.");
 }
 
 /* ── Business types ───────────────────────────────────────────────────────────────── */
 export async function toggleModuleFlag(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("settings", "edit");
   const id = int(fd, "id");
   const flag = field(fd, "flag");
   if (!["is_active", "is_featured"].includes(flag)) return fail("Unknown setting.");
@@ -328,7 +352,7 @@ export async function toggleModuleFlag(_p: ActionResult, fd: FormData): Promise<
 }
 
 export async function updateModule(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("settings", "edit");
   const id = int(fd, "id");
   const name = field(fd, "name");
   if (name.length < 2) return fail("Give the business type a name.");
@@ -344,7 +368,7 @@ export async function updateModule(_p: ActionResult, fd: FormData): Promise<Acti
 
 /* ── Plans & trial ────────────────────────────────────────────────────────────────── */
 export async function savePlan(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("plans", "edit");
   const id = int(fd, "id");
   const name = field(fd, "plan_name");
   const price = toNumber(field(fd, "plan_price"));
@@ -389,6 +413,7 @@ export async function savePlan(_p: ActionResult, fd: FormData): Promise<ActionRe
   });
   revalidatePath("/you");
   revalidatePath("/engine/billing");
+  await audit({ action: "plan.save", module: "plans", targetType: "plan", targetId: plan.plan_id, detail: `${name}: ₹${price} per ${months} month(s)${fd.get("is_active") ? "" : " (inactive)"}`, after: { name, price, months, features: features.length, active: Boolean(fd.get("is_active")) } });
   return ok(`${name} plan saved.`);
 }
 
@@ -397,19 +422,20 @@ async function upsertSetting(key: string, value: string) {
 }
 
 export async function saveTrialSettings(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("plans", "edit");
   const months = int(fd, "free_trial_months");
   const plan = field(fd, "trial_plan");
   if (months < 0 || months > 24) return fail("Free trial must be between 0 and 24 months.");
   if (!oneOf(PLANS, plan)) return fail("Choose the plan new entrepreneurs get.");
   await upsertSetting("free_trial_months", String(months));
   await upsertSetting("trial_plan", plan);
+  await audit({ action: "plan.trial_settings", module: "plans", targetType: "setting", targetId: "free_trial_months", detail: `${months} month(s) of ${plan}`, after: { months, plan } });
   return ok(`New entrepreneurs now get ${months} month${months === 1 ? "" : "s"} of ${plan} free.`);
 }
 
 /* ── Meetings ─────────────────────────────────────────────────────────────────────── */
 export async function updateMeeting(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const s = await guard();
+  const s = await guard("entrepreneurs", "edit");
   const id = int(fd, "id");
   const status = field(fd, "status");
   const advisor = int(fd, "advisor_id") || null;
@@ -429,12 +455,13 @@ export async function updateMeeting(_p: ActionResult, fd: FormData): Promise<Act
         : `Your session “${m.topic}” was cancelled. Reply here and we'll find a new time.`,
     );
   }
+  await audit({ action: "meeting.update", module: "entrepreneurs", targetType: "meeting", targetId: id, detail: `${m.status} → ${status}`, after: { status, advisor, scheduled_at: dt } });
   return ok("Meeting updated.");
 }
 
 /* ── Messages ─────────────────────────────────────────────────────────────────────── */
 export async function replyMessage(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const s = await guard();
+  const s = await guard("messages", "edit");
   const userId = int(fd, "user_id");
   const body = field(fd, "body");
   if (!body) return fail("Write a reply first.");
@@ -448,16 +475,18 @@ export async function replyMessage(_p: ActionResult, fd: FormData): Promise<Acti
 
 /* ── Leads ────────────────────────────────────────────────────────────────────────── */
 export async function updateLeadStatus(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("leads", "edit");
   const status = field(fd, "status");
   if (!oneOf(LEAD_STATUSES, status)) return fail("Choose a valid status.");
   const r = await exec("UPDATE partner_leads SET status = ? WHERE id = ?", [status, int(fd, "id")]);
-  return r.affectedRows ? ok(`Lead marked ${status}.`) : fail("Lead not found.");
+  if (!r.affectedRows) return fail("Lead not found.");
+  await audit({ action: "lead.status", module: "leads", targetType: "lead", targetId: int(fd, "id"), detail: `Marked ${status}` });
+  return ok(`Lead marked ${status}.`);
 }
 
 /* ── Tutorials ────────────────────────────────────────────────────────────────────── */
 export async function saveTutorial(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("tutorials", "edit");
   const id = int(fd, "id");
   const title = field(fd, "title");
   const slug = slugify(field(fd, "slug") || title);
@@ -494,31 +523,38 @@ export async function saveTutorial(_p: ActionResult, fd: FormData): Promise<Acti
 }
 
 export async function deleteTutorial(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("tutorials", "delete");
   const r = await exec("DELETE FROM tutorials WHERE id = ?", [int(fd, "id")]);
-  return r.affectedRows ? ok("Tutorial deleted.") : fail("Tutorial not found.");
+  if (!r.affectedRows) return fail("Tutorial not found.");
+  await audit({ action: "tutorial.delete", module: "tutorials", targetType: "tutorial", targetId: int(fd, "id"), detail: "Tutorial deleted" });
+  return ok("Tutorial deleted.");
 }
 
 /* ── Settings & newsletter ────────────────────────────────────────────────────────── */
 export async function saveSetting(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("settings", "edit");
   const key = field(fd, "key").toLowerCase();
   if (!/^[a-z0-9_.-]{2,100}$/.test(key)) return fail("Keys use lowercase letters, numbers and underscores.");
   const value = typeof fd.get("value") === "string" ? String(fd.get("value")) : "";
+  const prev = await one<{ value: string | null }>("SELECT `value` FROM settings WHERE `key` = ?", [key]);
   await upsertSetting(key, value);
+  // Settings can hold keys and secrets: record that the key changed, never the value.
+  await audit({ action: "setting.save", module: "settings", targetType: "setting", targetId: key, detail: `${prev ? "Changed" : "Added"} setting ${key}` });
   return ok(`Saved ${key}.`);
 }
 
 export async function deleteSetting(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("settings", "delete");
   const key = field(fd, "key");
   if (["site_name", "free_trial_months", "trial_plan"].includes(key)) return fail(`${key} is required by the app and can't be deleted.`);
   const r = await exec("DELETE FROM settings WHERE `key` = ?", [key]);
-  return r.affectedRows ? ok(`Deleted ${key}.`) : fail("Setting not found.");
+  if (!r.affectedRows) return fail("Setting not found.");
+  await audit({ action: "setting.delete", module: "settings", targetType: "setting", targetId: key, detail: `Deleted setting ${key}` });
+  return ok(`Deleted ${key}.`);
 }
 
 export async function setSubscriberStatus(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await guard();
+  await guard("messages", "edit");
   const r = await exec("UPDATE newsletter_subscribers SET status = ? WHERE id = ?", [field(fd, "status") === "1" ? 1 : 0, int(fd, "id")]);
   return r.affectedRows ? ok(field(fd, "status") === "1" ? "Resubscribed." : "Unsubscribed.") : fail("Subscriber not found.");
 }

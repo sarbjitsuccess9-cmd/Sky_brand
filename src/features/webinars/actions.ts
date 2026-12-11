@@ -6,12 +6,13 @@ import { z } from "zod";
 import type { PoolConnection } from "mysql2/promise";
 import { exec, one, query, transaction } from "@/lib/db";
 import { allow, clientIp } from "@/lib/rateLimit";
-import { getSession, requireRole } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { sendEmail } from "@/features/email/emailjs";
 import { emailPromoted, emailRegistration } from "./notify";
 import { hostProfile } from "./queries";
 import { crossCheck, makeSlug, registerSchema, staffSchema, toRow, webinarSchema } from "./schema";
 import type { WebinarActionResult } from "./types";
+import { requirePermission } from "@/features/admin/access";
 
 const ok = (message: string, extra: Partial<NonNullable<WebinarActionResult>> = {}): WebinarActionResult => ({ ok: true, message, ts: Date.now(), ...extra });
 const fail = (message: string): WebinarActionResult => ({ ok: false, message, ts: Date.now() });
@@ -210,7 +211,7 @@ async function uniqueSlug(base: string, exceptId = 0): Promise<string> {
 
 /* ── Staff ─────────────────────────────────────────────────────────────────────────────── */
 export async function saveWebinarAction(_p: WebinarActionResult, fd: FormData): Promise<WebinarActionResult> {
-  await requireRole("admin", "/admin/webinars");
+  await requirePermission("academy", "edit");
   const parsed = staffSchema.safeParse(formObj(fd));
   if (!parsed.success) return fail(firstIssue(parsed.error));
   const d = parsed.data;
@@ -246,7 +247,7 @@ export async function saveWebinarAction(_p: WebinarActionResult, fd: FormData): 
 
 const statusSchema = z.object({ id: z.coerce.number().int().positive(), status: z.enum(["draft", "published", "cancelled", "rejected"]), note: z.string().trim().max(400).optional().default("") });
 export async function setWebinarStatusAction(_p: WebinarActionResult, fd: FormData): Promise<WebinarActionResult> {
-  await requireRole("admin", "/admin/webinars");
+  await requirePermission("academy", "edit");
   const parsed = statusSchema.safeParse(formObj(fd));
   if (!parsed.success) return fail(firstIssue(parsed.error));
   const { id, status, note } = parsed.data;
@@ -264,7 +265,7 @@ export async function setWebinarStatusAction(_p: WebinarActionResult, fd: FormDa
 }
 
 export async function deleteWebinarAction(_p: WebinarActionResult, fd: FormData): Promise<WebinarActionResult> {
-  await requireRole("admin", "/admin/webinars");
+  await requirePermission("academy", "edit");
   const id = Number(fd.get("id"));
   if (!id) return fail("Pick a webinar.");
   const n = await one<{ n: number }>("SELECT COUNT(*) AS n FROM webinar_registrations WHERE webinar_id = ? AND status <> 'cancelled'", [id]);
@@ -278,7 +279,7 @@ export async function deleteWebinarAction(_p: WebinarActionResult, fd: FormData)
 const regSchema = z.object({ id: z.coerce.number().int().positive(), op: z.enum(["checkin", "undo_checkin", "cancel", "confirm", "mark_paid"]) });
 /** Check-in, cancel, move off the waiting list, or mark an offline payment as received. */
 export async function setRegistrationAction(_p: WebinarActionResult, fd: FormData): Promise<WebinarActionResult> {
-  await requireRole("admin", "/admin/webinars");
+  await requirePermission("academy", "edit");
   const parsed = regSchema.safeParse(formObj(fd));
   if (!parsed.success) return fail("Pick a registration.");
   const { id, op } = parsed.data;

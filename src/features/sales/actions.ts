@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
 import { slugify, toNumber } from "@/lib/format";
-import { getSession, requireRole } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { getSale } from "./queries";
 import { saleFail, saleOk, type SaleResult } from "./result";
 import { OWNER_COLUMN, parseCategoryIds, type SaleOwner } from "./types";
+import { requirePermission } from "@/features/admin/access";
 
 async function owner(): Promise<SaleOwner | null> {
   const s = await getSession();
@@ -83,7 +84,7 @@ const saleForm = z.object({
 });
 
 export async function saveSaleAction(_p: AdminResult, fd: FormData): Promise<AdminResult> {
-  await requireRole("admin");
+  await requirePermission("products", "edit");
   const parsed = saleForm.safeParse(Object.fromEntries(fd.entries()));
   if (!parsed.success) return afail(parsed.error.issues[0]?.message ?? "Check the form.");
   const d = parsed.data;
@@ -103,7 +104,7 @@ export async function saveSaleAction(_p: AdminResult, fd: FormData): Promise<Adm
 }
 
 export async function reviewEntryAction(_p: AdminResult, fd: FormData): Promise<AdminResult> {
-  await requireRole("admin");
+  await requirePermission("products", "edit");
   const id = Number(fd.get("entryId"));
   const status = String(fd.get("status"));
   if (!Number.isInteger(id) || !["approved", "rejected", "pending"].includes(status)) return afail("Pick approve or reject.");

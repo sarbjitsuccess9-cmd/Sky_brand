@@ -2,16 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { exec, one } from "@/lib/db";
-import { requireRole } from "@/lib/session";
 import { getEntrepreneur } from "@/features/accounts/entrepreneurs";
 import { cycleKeyNow, ensureRoot, parsePlan } from "./engine/persist";
 import { tx } from "./runtime";
+import { requirePermission } from "@/features/admin/access";
 
 const STATUSES = ["draft", "awaiting_payment", "pending_review", "live", "paused", "closed"] as const;
 
 /** Staff override: set a programme's status (going live creates the brand's root member and opens the first cycle). */
 export async function setProgramStatusAction(id: number, status: string, note?: string): Promise<{ ok: boolean; message: string }> {
-  await requireRole("admin", "/admin/mlm-programs");
+  await requirePermission("network", "edit");
   if (!(STATUSES as readonly string[]).includes(status)) return { ok: false, message: "Unknown status." };
   const p = await one<{ id: number; eb_vendor_id: number; plan_json: string | null }>("SELECT id, eb_vendor_id, plan_json FROM mlmbiz_programs WHERE id = ?", [id]);
   if (!p) return { ok: false, message: "Programme not found." };
@@ -32,7 +32,7 @@ export async function setProgramStatusAction(id: number, status: string, note?: 
 
 /** Staff: mark a bill paid (offline payment received) or waived. A paid/waived bill on a pending programme switches it on. */
 export async function settleBillAction(billId: number, kind: "paid" | "waived"): Promise<{ ok: boolean; message: string }> {
-  await requireRole("admin", "/admin/mlm-programs");
+  await requirePermission("network", "edit");
   const b = await one<{ id: number; program_id: number; status: string }>("SELECT id, program_id, status FROM mlmbiz_bills WHERE id = ?", [billId]);
   if (!b) return { ok: false, message: "Bill not found." };
   if (b.status === "paid" || b.status === "waived") return { ok: true, message: "Already settled." };

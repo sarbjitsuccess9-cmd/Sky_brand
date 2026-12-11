@@ -67,7 +67,7 @@ export async function shellCounts(s: S) {
 }
 
 export async function unreadNotifications(s: S): Promise<number> {
-  const r = await one<{ n: number }>("SELECT COUNT(*) AS n FROM seller_notifications WHERE seller_role = ? AND seller_id = ? AND read_at IS NULL", [s.role, s.id]);
+  const r = await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_notifications WHERE user_role = ? AND user_id = ? AND read_at IS NULL", [s.role, s.id]);
   return Number(r?.n ?? 0);
 }
 

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Briefcase, GitFork, Share2, Store, HeadphonesIcon, Home, Landmark, LogOut, Package, ShoppingBag, UserRound, Users, Wallet } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import { logoutAction } from "@/features/auth/actions";
+import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -54,6 +55,7 @@ export function MlmShell({ name, code, avatar, children }: { name: string; code:
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1">
+            <NotificationBell inboxHref="/network/notifications" tone="dark" />
             <Link href="/network/profile" className="hidden h-10 items-center gap-2 rounded-full pl-1 pr-3 text-[13px] font-semibold hover:bg-white/10 sm:flex">
               <span className="grid size-8 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-brand to-glow text-[12px] font-bold">{avatar ? <img src={avatar} alt="" className="size-full object-cover" /> : name.slice(0, 1).toUpperCase()}</span>
               <span className="max-w-32 truncate">{name}</span>

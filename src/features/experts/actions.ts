@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec, one, transaction } from "@/lib/db";
-import { getSession, requireRole } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { freeKey, freeSessionStatus } from "./queries";
 import { BOOKING_STATUSES, PLATFORM_KEYS, type ExpertActionResult } from "./types";
+import { requirePermission } from "@/features/admin/access";
 
 const ok = (message: string): ExpertActionResult => ({ ok: true, message, ts: Date.now() });
 const fail = (message: string): ExpertActionResult => ({ ok: false, message, ts: Date.now() });
@@ -119,7 +120,7 @@ export async function cancelMyBookingAction(_prev: ExpertActionResult, fd: FormD
 
 /* ── Admin ──────────────────────────────────────────────────────────────────────────────── */
 
-const guard = () => requireRole("admin", "/admin/experts");
+const guard = () => requirePermission("experts", "edit");
 const done = (message: string) => {
   revalidatePath("/admin/experts");
   revalidatePath("/experts", "layout");
