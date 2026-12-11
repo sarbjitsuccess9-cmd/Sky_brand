@@ -18,7 +18,7 @@ export type SuggestResult = { ok: boolean; text?: string; off?: boolean; reason?
 type Msg = { id: number; sender: string; body: string };
 
 async function transcript(threadId: number, limit = 14): Promise<{ text: string; msgs: Msg[] }> {
-  const rows = await query<Msg>("SELECT id, sender, body FROM sky_chat_messages WHERE thread_id = ? AND sender IN ('member','staff','bot') ORDER BY id DESC LIMIT ?", [threadId, limit]);
+  const rows = await query<Msg>("SELECT id, sender, body FROM sky_chat_messages WHERE thread_id = ? AND (sender IN ('member','staff') OR (sender = 'bot' AND body LIKE '%(Automated answer%')) ORDER BY id DESC LIMIT ?", [threadId, limit]); // routing bot lines (queue position, greeting) are not part of the conversation
   const msgs = rows.reverse();
   const label = (s: string) => (s === "member" ? "Customer" : s === "staff" ? "Agent" : "Assistant");
   return { text: msgs.map((m) => `${label(m.sender)}: ${m.body.replace(/\s+/g, " ").slice(0, 600)}`).join("\n"), msgs };
@@ -64,7 +64,7 @@ export async function suggestChatReply(threadId: number, staffId: number | null)
 type AutoOut = { answer?: string; confidence?: number; intent?: string; handoff?: boolean };
 export type AutoResult = { done: boolean; action: "off" | "skipped" | "answered" | "handoff"; detail: string };
 
-const HUMAN_WORDS = /\b(agent|human|real person|person|representative|talk to someone|call me|supervisor|manager)\b/i;
+const HUMAN_WORDS = /\b(agent|human|real person|a person|representative|talk to someone|call me|supervisor|manager)\b/i;
 const UPSET_WORDS = /\b(refund|cheated|fraud|scam|complaint|legal|lawyer|court|police|worst|angry|useless|not working)\b/i;
 
 export async function autoReplyToChat(threadId: number, opts: { minConfidence?: number; dryRun?: boolean } = {}): Promise<AutoResult> {

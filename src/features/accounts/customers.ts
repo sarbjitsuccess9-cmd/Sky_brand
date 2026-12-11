@@ -1,4 +1,5 @@
 import "server-only";
+import { emitEvent } from "@/features/automation/emit"; // AU: user.registered
 import { recordMembership } from "@/features/programs/queries";
 import { randomBytes } from "node:crypto";
 import { exec, one } from "@/lib/db";
@@ -56,5 +57,6 @@ export async function createCustomer(input: {
   );
   await exec("UPDATE client_list SET code = ? WHERE id = ?", [`CL${1000 + insertId}`, insertId]);
   await recordMembership({ role: "customer", accountId: insertId, email: input.email, mobile: input.contact });
+  await emitEvent("user.registered", { userRole: "customer", userId: insertId, name: String(input.firstname).trim().split(" ")[0], source: input.googleId ? "google" : "email" }, { role: "customer", id: insertId });
   return insertId;
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { emitEvent } from "@/features/automation/emit"; // AU: user.registered
 import { recordMembership } from "@/features/programs/queries";
 import { randomBytes } from "node:crypto";
 import type { PoolConnection } from "mysql2/promise";
@@ -86,6 +87,7 @@ export async function createEntrepreneur(input: NewEntrepreneur, conn?: PoolConn
   );
   await exec("UPDATE eb_vendor_list SET user_id = ?, subscription_id = ? WHERE id = ?", [`EBUS${insertId}`, `TRIAL-EBUS${insertId}`, insertId], conn);
   await recordMembership({ role: "entrepreneur", accountId: insertId, email: input.email, mobile: input.mobile }, conn);
+  await emitEvent("user.registered", { userRole: "entrepreneur", userId: insertId, name: String(input.name).trim().split(" ")[0], source: input.googleId ? "google" : "email" }, { role: "entrepreneur", id: insertId });
   return insertId;
 }
 

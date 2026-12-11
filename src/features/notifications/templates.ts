@@ -37,6 +37,17 @@ export const TEMPLATE_DEFAULTS: TemplateDef[] = [
   T("loan.status", "funding", "Your loan application is {{status}}", "{{detail}}", "{{link}}", "Staff change a loan application status.", ["status", "detail", "link"]),
   T("influencer.decision", "influencers", "Your creator application is {{status}}", "{{detail}}", "/creator", "Staff approve or reject a creator.", ["status", "detail"]),
   T("account.welcome", "account", "Welcome to Sky Brand, {{name}}", "Take a minute to finish your profile — it unlocks everything.", "{{link}}", "New registration (used by automation rules).", ["name", "link"]),
+  // Sky Ads (KA)
+  T("ad.submitted", "general", "Ad waiting for review: {{name}}", "{{advertiser}} sent “{{name}}” for {{slot}}.", "/admin/ads?tab=review", "An advertiser submits a campaign (sent to staff).", ["name", "advertiser", "slot"]),
+  T("ad.approved", "general", "Your ad “{{name}}” is approved", "{{detail}}", "{{link}}", "Staff approve a campaign.", ["name", "detail", "link"]),
+  T("ad.rejected", "general", "Your ad “{{name}}” needs changes", "{{reason}} Edit it and send it again — it only takes a minute.", "{{link}}", "Staff do not approve a campaign.", ["name", "reason", "link"]),
+  T("ad.paused", "general", "Your ad “{{name}}” was paused", "{{reason}}", "{{link}}", "Staff pause a running campaign.", ["name", "reason", "link"]),
+  T("ad.budget_used", "general", "Your ad “{{name}}” used its full budget", "{{spent}} was spent. Start a new campaign any time — your best ads are worth running again.", "{{link}}", "A campaign reaches its total budget.", ["name", "spent", "link"]),
+  T("ad.wallet_low", "payments", "Your ad wallet is running low", "{{balance}} left. Top up so your ads keep showing.", "{{link}}", "Wallet falls under the low-balance amount.", ["balance", "link"]),
+  T("ad.wallet_empty", "payments", "Your ads are paused — wallet is empty", "Top up your ad wallet and your ads resume by themselves.", "{{link}}", "Wallet reaches zero while campaigns run.", ["name", "link"]),
+  T("ad.topup", "payments", "Ad wallet topped up", "{{amount}} added to your ad wallet. Receipt {{receipt}}.", "{{link}}", "A wallet top-up is paid.", ["amount", "receipt", "link"]),
+  T("ad.refund", "payments", "Ad wallet refund {{status}}", "{{detail}}", "{{link}}", "Staff decide a refund of unused wallet balance.", ["status", "detail", "link"]),
+  T("ad.fraud", "general", "Ad flagged: {{name}}", "{{detail}}", "/admin/ads?tab=fraud", "Suspicious ad activity is detected (sent to staff).", ["name", "detail"]),
 ];
 export const templateDef = (key: string) => TEMPLATE_DEFAULTS.find((t) => t.key === key) ?? null;
 

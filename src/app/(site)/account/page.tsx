@@ -8,6 +8,7 @@ import { Badge, EmptyState, Img } from "@/components/ui/Bits";
 import { ButtonLink } from "@/components/ui/Button";
 import { formatDate, formatINR } from "@/lib/format";
 import { media } from "@/lib/media";
+import { MarketCard } from "@/features/market/components/MarketCard";
 
 export const metadata: Metadata = { title: "My orders" };
 
@@ -47,6 +48,8 @@ export default async function AccountPage() {
           </div>
         </div>
       </section>
+
+      <MarketCard panel="customer" />
 
       <section>
         <h2 className="mb-4 font-display text-2xl font-bold tracking-tight">Your orders</h2>

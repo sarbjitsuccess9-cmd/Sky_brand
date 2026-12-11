@@ -46,6 +46,7 @@ export type NavItem = { href: string; label: string; icon: string; module: strin
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Overview", icon: "dashboard", module: "dashboard", keywords: "home dashboard kpi" },
   { href: "/admin/insights", label: "Trading insights", icon: "dashboard", module: "dashboard", keywords: "charts gmv orders signups cohorts funnel" },
+  { href: "/admin/market", label: "Sky market", icon: "chart", module: "market", keywords: "activity index chart heat map ticker candlestick switch users panels" },
   // People
   { href: "/admin/users", label: "Find anyone (User 360)", icon: "search", module: "users360", keywords: "customer lookup 360 mobile email order code support console" },
   { href: "/admin/entrepreneurs", label: "Entrepreneurs", icon: "users", module: "entrepreneurs", keywords: "business owners vendors" },
@@ -70,7 +71,9 @@ export const ADMIN_NAV: NavItem[] = [
   // Growth
   { href: "/admin/leads", label: "Leads", icon: "briefcase", module: "leads", badge: "leads", keywords: "enquiries crm" },
   { href: "/admin/documents", label: "Documents", icon: "filecheck", module: "documents", badge: "docs", keywords: "gst msme kyc review" },
-  { href: "/admin/visibility", label: "Visibility & reviews", icon: "megaphone", module: "ads", keywords: "ranking promotions" },
+  { href: "/admin/keywords", label: "Keywords", icon: "search", module: "keywords", keywords: "seo rank tracker clusters search terms cannibalisation" },
+  { href: "/admin/ads", label: "Advertising", icon: "megaphone", module: "ads", keywords: "ads campaigns advertisers slots inventory wallet approvals sponsored" },
+  { href: "/admin/visibility", label: "Visibility & reviews", icon: "megaphone", module: "ads", keywords: "ranking promotions highlights" },
   { href: "/admin/seo", label: "SEO & content", icon: "search", module: "seo", keywords: "blog sitemap faq" },
   // Content
   { href: "/admin/academy/courses", label: "Degrees & courses", icon: "grad", module: "academy", keywords: "academy certificates" },
@@ -80,12 +83,14 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/support/desk", label: "Support desk", icon: "headset", module: "support", keywords: "agent console customer card canned replies" },
   { href: "/admin/support", label: "Support & payments", icon: "headset", module: "support", keywords: "chat callbacks requests payments" },
   { href: "/admin/messages", label: "Messages", icon: "message", module: "messages", badge: "messages", keywords: "inbox" },
+  { href: "/admin/notifications", label: "Notifications", icon: "mail", module: "messages", keywords: "broadcast bell templates delivery log push email" },
   { href: "/admin/messages-audit", label: "Message audit", icon: "message", module: "messages", keywords: "recorded chat" },
   { href: "/admin/newsletter", label: "Newsletter", icon: "mail", module: "messages", keywords: "subscribers" },
   // System
   { href: "/admin/business-types", label: "Business types", icon: "boxes", module: "settings", keywords: "wizard" },
   { href: "/admin/app-config", label: "App settings", icon: "sliders", module: "settings", keywords: "mobile programs" },
   { href: "/admin/settings", label: "Settings", icon: "settings", module: "settings", keywords: "site keys" },
+  { href: "/admin/automation", label: "Automation & AI", icon: "bolt", module: "automation", keywords: "rules webhooks ai assistant scheduler jobs events triggers workflow when then" },
   { href: "/admin/flags", label: "Feature switches", icon: "flag", module: "settings", keywords: "flags toggles beta" },
   { href: "/admin/audit", label: "Audit log", icon: "audit", module: "audit", keywords: "history who did what" },
 ];

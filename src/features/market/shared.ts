@@ -44,7 +44,10 @@ export const fmtDay = (ms: number) => `${new Date(ms).getUTCDate()} ${MON[new Da
 export const fmtTime = (ms: number) => `${String(new Date(ms).getUTCHours()).padStart(2, "0")}:00`;
 export const fmtStamp = (ms: number) => `${fmtDay(ms)}, ${fmtTime(ms)}`;
 export const fmtLevel = (v: number) => v.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-export const fmtPct = (p: number) => `${p > 0 ? "+" : p < 0 ? "−" : ""}${Math.abs(p).toFixed(1)}%`;
+export const fmtPct = (p: number) => {
+  const r = Math.round(Math.abs(p) * 10) / 10;
+  return `${r > 0 ? (p > 0 ? "+" : "−") : ""}${r.toFixed(1)}%`;
+};
 export const arrow = (p: number) => (p > 0.05 ? "▲" : p < -0.05 ? "▼" : "▬");
 export const pctChange = (now: number, then: number) => (then > 0 ? (now / then - 1) * 100 : 0);
 

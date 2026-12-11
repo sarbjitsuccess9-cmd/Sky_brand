@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { arrow, candles, candleStep, DAY, DOWN, fmtDay, fmtLevel, fmtPct, fmtStamp, fmtTime, pctChange, RANGES, UP, type Candle, type Range, type RawPt } from "../shared";
+import { arrow, candles, candleStep, DAY, DOWN, fmtDay, fmtLevel, fmtPct, fmtStamp, fmtTime, pctChange, RANGES, UP, type Candle, type Pt, type Range, type RawPt } from "../shared";
+
+type P = Pt & Partial<Omit<RawPt, "t" | "v">>;
 import { cn } from "@/lib/utils";
 
 /**
@@ -11,7 +13,7 @@ import { cn } from "@/lib/utils";
  * Admin mode adds an hourly orders strip and click-to-drill (a day opens in the drill-down below the chart).
  */
 type Props = {
-  points: RawPt[];
+  points: P[];
   seedUntil?: number | null;
   tone?: "light" | "dark";
   drillBase?: string; // admin: clicking a day pushes `${drillBase}&day=YYYY-MM-DD`
@@ -112,32 +114,35 @@ export function MarketChart({ points, seedUntil, tone = "light", drillBase, defa
     if (!admin) return [] as { t: number; v: number }[];
     const bucket = Math.max(3_600_000, Math.ceil((t1 - t0) / Math.max(1, Math.floor(iw / 6)) / 3_600_000) * 3_600_000);
     const map = new Map<number, number>();
-    for (const p of vis) { const k = Math.floor(p.t / bucket) * bucket; map.set(k, (map.get(k) ?? 0) + p.orders); }
+    for (const p of vis) { const k = Math.floor(p.t / bucket) * bucket; map.set(k, (map.get(k) ?? 0) + (p.orders ?? 0)); }
     return [...map].map(([t, v]) => ({ t: t + bucket / 2, v }));
   }, [admin, vis, iw, t0, t1]);
   const volMax = Math.max(1, ...volBars.map((b) => b.v));
 
-  function pick(clientX: number, el: SVGSVGElement) {
-    if (!n) return;
+  function pick(clientX: number, el: SVGSVGElement): number | null {
+    if (!n) return null;
     const r = el.getBoundingClientRect();
     const px = ((clientX - r.left) / r.width) * w;
-    if (view === "candle") setHover(Math.max(0, Math.min(n - 1, Math.floor((px - m.l) / slot))));
+    let i: number;
+    if (view === "candle") i = Math.max(0, Math.min(n - 1, Math.floor((px - m.l) / slot)));
     else {
       const t = t0 + ((px - m.l) / iw) * (t1 - t0);
       let lo = 0, hi = n - 1;
       while (lo < hi) { const mid = (lo + hi) >> 1; if (vis[mid]!.t < t) lo = mid + 1; else hi = mid; }
       const prev = vis[lo - 1];
-      setHover(prev && Math.abs(prev.t - t) < Math.abs(vis[lo]!.t - t) ? lo - 1 : lo);
+      i = prev && Math.abs(prev.t - t) < Math.abs(vis[lo]!.t - t) ? lo - 1 : lo;
     }
+    setHover(i);
+    return i;
   }
 
   const hv = hover !== null && hover < n ? hover : null;
   const hItem = hv !== null ? items[hv]! : null;
-  const hx = hItem ? (view === "candle" ? cx(hItem as Candle) : x((hItem as RawPt).t)) : 0;
+  const hx = hItem ? (view === "candle" ? cx(hItem as Candle) : x((hItem as P).t)) : 0;
   const drill = (t: number) => { if (drillBase) router.push(`${drillBase}&day=${new Date(t).toISOString().slice(0, 10)}`); };
 
-  const sumOrders = (from: number, to: number) => vis.reduce((a, p) => (p.t >= from && p.t < to ? a + p.orders : a), 0);
-  const sumGmv = (from: number, to: number) => vis.reduce((a, p) => (p.t >= from && p.t < to ? a + p.gmv : a), 0);
+  const sumOrders = (from: number, to: number) => vis.reduce((a, p) => (p.t >= from && p.t < to ? a + (p.orders ?? 0) : a), 0);
+  const sumGmv = (from: number, to: number) => vis.reduce((a, p) => (p.t >= from && p.t < to ? a + (p.gmv ?? 0) : a), 0);
 
   const seg = (on: boolean) => cn("h-9 min-w-10 rounded-full px-3 text-[12.5px] font-semibold transition-colors", on ? (dark ? "bg-white text-ink" : "bg-ink text-white") : dark ? "text-white/70 hover:bg-white/10" : "text-muted hover:bg-mist hover:text-ink");
   const rows = view === "candle" ? cs.slice(-14).reverse() : [];
@@ -160,11 +165,11 @@ export function MarketChart({ points, seedUntil, tone = "light", drillBase, defa
           role="img" tabIndex={0}
           aria-label={`${title}, ${effRange}: ${last ? `now ${fmtLevel(last.v)}, ${fmtPct(chg)} over the period` : "no data yet"}. Arrow keys move through the points.`}
           onPointerMove={(e) => pick(e.clientX, e.currentTarget)} onPointerLeave={() => setHover(null)}
-          onClick={(e) => { if (admin && hItem) drill(view === "candle" ? (hItem as Candle).t : (hItem as RawPt).t); else pick(e.clientX, e.currentTarget); }}
+          onClick={(e) => { const i = pick(e.clientX, e.currentTarget); if (admin && i !== null) drill(items[i]!.t); }}
           onKeyDown={(e) => {
             if (e.key === "ArrowLeft") { e.preventDefault(); setHover((h) => Math.max(0, (h ?? n) - 1)); }
             else if (e.key === "ArrowRight") { e.preventDefault(); setHover((h) => Math.min(n - 1, (h ?? -1) + 1)); }
-            else if (e.key === "Enter" && admin && hItem) drill(view === "candle" ? (hItem as Candle).t : (hItem as RawPt).t);
+            else if (e.key === "Enter" && admin && hItem) drill(view === "candle" ? (hItem as Candle).t : (hItem as P).t);
             else if (e.key === "Escape") setHover(null);
           }}
         >
@@ -218,7 +223,7 @@ export function MarketChart({ points, seedUntil, tone = "light", drillBase, defa
           {hItem && (
             <g pointerEvents="none">
               <line x1={hx} x2={hx} y1={m.t} y2={m.t + ih} stroke={dark ? "rgba(255,255,255,.4)" : "#5b6476"} strokeDasharray="3 3" />
-              {view === "area" && <circle cx={hx} cy={y((hItem as RawPt).v)} r="4.5" fill={colorLine} stroke={dark ? "#070b16" : "#fff"} strokeWidth="2" />}
+              {view === "area" && <circle cx={hx} cy={y((hItem as P).v)} r="4.5" fill={colorLine} stroke={dark ? "#070b16" : "#fff"} strokeWidth="2" />}
             </g>
           )}
         </svg>
@@ -226,13 +231,13 @@ export function MarketChart({ points, seedUntil, tone = "light", drillBase, defa
         {hItem && (() => {
           const isC = view === "candle";
           const c = hItem as Candle;
-          const p = hItem as RawPt;
+          const p = hItem as P;
           const from = isC ? c.t : p.t;
           const to = isC ? c.end : p.t + 3_600_000;
-          const left = Math.min(Math.max(hx - 80, 4), w - 168);
+          const left = Math.min(Math.max(hx - 80, 4), w - 184);
           const up = isC ? c.c >= c.o : true;
           return (
-            <div className={cn("pointer-events-none absolute z-10 w-40 rounded-xl px-3 py-2 text-[12px] shadow-lg", dark ? "bg-night-3 text-white ring-1 ring-white/15" : "bg-white text-ink ring-1 ring-line")} style={{ left, top: 4 }} role="status">
+            <div className={cn("pointer-events-none absolute z-10 w-44 whitespace-nowrap rounded-xl px-3 py-2 text-[12px] shadow-lg", dark ? "bg-night-3 text-white ring-1 ring-white/15" : "bg-white text-ink ring-1 ring-line")} style={{ left, top: 4 }} role="status">
               <p className={dark ? "text-white/60" : "text-muted"}>{isC && step >= DAY ? fmtDay(c.t) : fmtStamp(from)}</p>
               {isC ? (
                 <>

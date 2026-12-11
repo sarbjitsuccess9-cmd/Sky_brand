@@ -12,6 +12,7 @@ import { Glass, GlassStat } from "@/features/mlm/components/ui";
 import { StatesMap } from "@/features/mlm/components/StatesMap";
 import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
 import { MemberMediaHero } from "@/features/mlm/media/components/MemberMediaHero";
+import { MarketCard } from "@/features/market/components/MarketCard";
 
 export default async function NetworkHome() {
   const s = await requireRole("network", "/network");
@@ -53,6 +54,8 @@ export default async function NetworkHome() {
         </div>
       </section>
       <BecomeInfluencerBanner variant="panel" />
+
+      <MarketCard panel="network" tone="dark" />
 
       <MemberMediaHero memberId={s.uid} />
 

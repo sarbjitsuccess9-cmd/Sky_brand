@@ -37,6 +37,7 @@ import { isOnTrial, planDaysLeft } from "@/features/accounts/entrepreneurs";
 import { PLAN_LABEL, planAtLeast, type PlanTier } from "@/features/home/planRank";
 import { EmptyState, Img } from "@/components/ui/Bits";
 import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
+import { MarketCard } from "@/features/market/components/MarketCard";
 import { Reveal } from "@/components/motion/Motion";
 import { formatCompact, formatDate, formatINR, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -179,6 +180,8 @@ export default async function EngineDashboard() {
           </div>
         </HeroShell>
       </Reveal>
+
+      <MarketCard panel="engine" />
 
       {/* KPIs */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">

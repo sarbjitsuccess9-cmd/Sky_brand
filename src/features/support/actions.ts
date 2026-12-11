@@ -15,6 +15,7 @@ import { audienceAllows, getOptionRow, getViewer, planLock, roleForTopic, type F
 import { createRequest, setRequestStatus } from "./requests-core";
 import { clearSupportNotification } from "@/features/notifications/events";
 import { requirePermission } from "@/features/admin/access";
+import { emitEvent } from "@/features/automation/emit"; // AU
 
 function parseFieldsPublic(raw: string | null): FieldDef[] {
   try {
@@ -154,11 +155,12 @@ export async function requestCallbackAction(input: z.input<typeof Callback>): Pr
   if (!allow(`callback:${ip}`, 8, 60 * 60 * 1000)) return { ok: false, error: "We already have your requests — our team will call you shortly." };
   const viewer = await getViewer();
   const { role, sla, optionKey } = await roleForTopic(v.data.topic, "callback");
-  await createRequest(tx, {
+  const cb = await createRequest(tx, {
     optionKey, kind: "callback", topic: v.data.topic, roleKey: role, requesterRole: viewer.id ? viewer.role : null, requesterId: viewer.id,
     name: v.data.name, phone: v.data.phone, mode: "phone", slaMinutes: sla,
     details: { preferred_time: v.data.preferred_time || null, note: v.data.note || null, context: v.data.context ?? null },
   });
+  await emitEvent("callback.requested", { requestId: cb.id, topic: v.data.topic, kind: "callback", roleKey: role, name: v.data.name.split(" ")[0], ...(viewer.id ? { userRole: viewer.role, userId: viewer.id } : {}) }, viewer.id ? { role: viewer.role, id: viewer.id } : null); // AU
   return { ok: true, message: "Done! A Sky Brand specialist will call you at the time you picked." };
 }
 
@@ -203,6 +205,7 @@ export async function submitRequestAction(optionKey: string, values: Record<stri
     optionKey: row.option_key, kind: row.kind, topic: row.topic, roleKey: row.roles.split(",")[0]!.trim(), requesterRole: viewer.id ? viewer.role : null, requesterId: viewer.id,
     name, phone: phone.data, email: viewer.email || null, mode, city: clean.city ?? null, preferredAt: preferred, details: clean, slaMinutes: row.sla_minutes,
   });
+  await emitEvent("request.created", { requestId: res.id, topic: row.topic, kind: row.kind, roleKey: row.roles.split(",")[0]!.trim(), name: name.split(" ")[0], ...(viewer.id ? { userRole: viewer.role, userId: viewer.id } : {}) }, viewer.id ? { role: viewer.role, id: viewer.id } : null); // AU
   revalidatePath("/engine/help");
   revalidatePath("/seller/help");
   return {

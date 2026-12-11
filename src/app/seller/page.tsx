@@ -17,6 +17,7 @@ import { BarList } from "@/features/seller/ui/charts";
 import { OrdersTable } from "@/features/seller/components/OrderBits";
 import { ProductGrid } from "@/features/seller/components/ProductGrid";
 import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
+import { MarketCard } from "@/features/market/components/MarketCard";
 
 export const metadata = { title: "Overview" };
 
@@ -108,6 +109,8 @@ export default async function SellerOverview() {
           )}
         </Card>
       </div>
+
+      <MarketCard panel="seller" tone="seller" className="mt-4" />
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card title="Recent orders" action={<LinkBtn href="/seller/orders" variant="ghost" size="sm">See all</LinkBtn>}>

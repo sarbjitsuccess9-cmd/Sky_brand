@@ -1,4 +1,5 @@
 import "server-only";
+import { emitEvent } from "@/features/automation/emit"; // AU: user.registered
 import { recordMembership } from "@/features/programs/queries";
 import { randomBytes } from "node:crypto";
 import { exec, one } from "@/lib/db";
@@ -70,5 +71,6 @@ export async function createRetailer(input: NewRetailer): Promise<number> {
   );
   await exec("UPDATE b_vendor_list SET user_id = ? WHERE id = ?", [`BVEN${insertId}`, insertId]);
   await recordMembership({ role: "retailer", accountId: insertId, email: input.email, mobile: input.mobile });
+  await emitEvent("user.registered", { userRole: "retailer", userId: insertId, name: String(input.name).trim().split(" ")[0], source: input.googleId ? "google" : "email" }, { role: "retailer", id: insertId });
   return insertId;
 }

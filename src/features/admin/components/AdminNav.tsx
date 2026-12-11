@@ -7,8 +7,8 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
   BadgePercent, BookOpen, Boxes, Briefcase, CalendarClock, FileCheck2, Flag, FolderTree, GraduationCap, Headset, History, Image as ImageIcon, Inbox, KeyRound, Landmark,
-  LayoutDashboard, Mail, Megaphone, Menu, MessageSquare, Network, Package, Receipt, Search, Settings, ShieldCheck, ShoppingCart, SlidersHorizontal, Tags, UserCog, UserRoundCheck,
-  Users, Video, X,
+  LayoutDashboard, LineChart, Mail, Megaphone, Menu, MessageSquare, Network, Package, Receipt, Search, Settings, ShieldCheck, ShoppingCart, SlidersHorizontal, Tags, UserCog, UserRoundCheck,
+  Users, Video, X, Zap,
 } from "lucide-react";
 import { Wordmark } from "@/components/layout/Logo";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ const ICONS: Record<string, Icon> = {
   dashboard: LayoutDashboard, users: Users, calendar: CalendarClock, expert: UserRoundCheck, shield: ShieldCheck, network: Network, video: Video, staff: UserCog, roles: KeyRound,
   cart: ShoppingCart, package: Package, folder: FolderTree, image: ImageIcon, percent: BadgePercent, tags: Tags, receipt: Receipt, bank: Landmark, briefcase: Briefcase,
   filecheck: FileCheck2, megaphone: Megaphone, search: Search, grad: GraduationCap, book: BookOpen, headset: Headset, message: MessageSquare, mail: Mail, boxes: Boxes,
-  sliders: SlidersHorizontal, settings: Settings, flag: Flag, audit: History,
+  sliders: SlidersHorizontal, settings: Settings, flag: Flag, audit: History, chart: LineChart, bolt: Zap,
 };
 export const navIcon = (name: string): Icon => ICONS[name] ?? LayoutDashboard;
 

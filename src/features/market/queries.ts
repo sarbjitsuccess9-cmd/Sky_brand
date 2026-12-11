@@ -119,9 +119,9 @@ export async function dayDrill(series: string, day: string) {
   return { hours: hours.map(toRaw), sectors: sect };
 }
 
-export async function exportTicks(series: string, sinceMs: number) {
+export async function exportTicks(series: string, days: number) {
   return query<TickRow & { label: string; kind: string }>(
-    "SELECT t.series, s.label, s.kind, t.bucket_at AS t, t.value, t.activity, t.orders, t.gmv, t.signups, t.searches, t.visits, t.is_seed FROM sky_market_ticks t JOIN sky_market_series s ON s.series = t.series WHERE (? = 'all' OR t.series = ?) AND t.bucket_at >= ? ORDER BY t.series, t.bucket_at LIMIT 200000",
-    [series, series, new Date(sinceMs).toISOString().slice(0, 19).replace("T", " ")],
+    "SELECT t.series, s.label, s.kind, t.bucket_at AS t, t.value, t.activity, t.orders, t.gmv, t.signups, t.searches, t.visits, t.is_seed FROM sky_market_ticks t JOIN sky_market_series s ON s.series = t.series WHERE (? = 'all' OR t.series = ?) AND t.bucket_at >= NOW() - INTERVAL ? DAY ORDER BY t.series, t.bucket_at LIMIT 200000",
+    [series, series, days],
   );
 }

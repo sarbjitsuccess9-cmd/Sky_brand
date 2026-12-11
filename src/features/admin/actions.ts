@@ -20,6 +20,7 @@ import {
   TUTORIAL_LEVELS,
   type ActionResult,
 } from "./types";
+import { emitEvent } from "@/features/automation/emit"; // AU
 
 // Every action: requirePermission(module, action) first (src/features/admin/access.ts), validate, write, revalidate the panel, return a toast message.
 
@@ -269,7 +270,11 @@ export async function updateOrderStatus(_p: ActionResult, fd: FormData): Promise
       await exec("INSERT INTO order_tracking (order_id, tracking_id, status, notes) VALUES (?, ?, ?, ?)", [id, tracking, statusLabel(status).toLowerCase(), notes || null], conn);
     }
   });
-  if (status !== order.status) await notifyOrderStatus(id, status);
+  if (status !== order.status) {
+    await notifyOrderStatus(id, status);
+    const who = await one<{ client_id: number | null; code: string }>("SELECT client_id, code FROM order_list WHERE id = ?", [id]);
+    await emitEvent("order.status", { orderId: id, code: who?.code, status, statusLabel: statusLabel(status), ...(who?.client_id ? { userRole: "customer", userId: who.client_id } : {}) }, { role: "admin", id: s.uid }); // AU
+  }
   await audit({ action: "order.status", module: "orders", targetType: "order", targetId: id, detail: `${statusLabel(order.status)} → ${statusLabel(status)}${tracking ? ` · tracking ${tracking}` : ""}`, before: { status: order.status, tracking_id: order.tracking_id }, after: { status, tracking_id: tracking || null } });
   return ok(status !== order.status ? `Order marked ${statusLabel(status).toLowerCase()}.` : "Order updated.");
 }

@@ -111,7 +111,7 @@ const createTaskH: Handler = async (ctx, p) => {
   if (!title) return err("The task has no title.");
   const priority = ["low", "normal", "high"].includes(s(p.priority)) ? s(p.priority) : "normal";
   const due = nz(p.due_hours);
-  if (ctx.mode === "dry") return ok(`Would create task “${title}” (${priority}${due ? `, due in ${due} h` : ""})`);
+  if (ctx.mode !== "live") return ok(`${ctx.mode === "test" ? "(test) " : ""}Would create task “${title}” (${priority}${due ? `, due in ${due} h` : ""})${ctx.mode === "test" ? " — not created in a test" : ""}`);
   const assigned = nz(ctx.vars.assignedStaff) || null;
   const r = await exec(
     `INSERT INTO sky_automation_tasks (title, body, link, priority, assigned_staff, due_at, rule_id, event_id) VALUES (?,?,?,?,?, ${due ? "NOW() + INTERVAL ? HOUR" : "NULL"}, ?, ?)`,

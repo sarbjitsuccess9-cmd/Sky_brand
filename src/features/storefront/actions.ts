@@ -6,6 +6,7 @@ import { allow, clientIp } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
 import { parseSettings } from "./types";
 import { notifyEnquiry } from "@/features/notifications/events";
+import { emitEvent } from "@/features/automation/emit"; // AU
 
 /** Owner switches their storefront design (template). */
 export async function changeDesignAction(slug: string, templateSlug: string): Promise<{ ok: boolean; error?: string; name?: string }> {
@@ -55,10 +56,11 @@ export async function sendStoreEnquiryAction(input: z.input<typeof enquirySchema
   );
   if (!w) return { ok: false, error: "This store isn't taking requests right now." };
   const when = d.preferredAt ? (d.preferredAt.includes("T") ? `${d.preferredAt.replace("T", " ")}:00` : `${d.preferredAt} 10:00:00`) : null;
-  await exec(
+  const enq = await exec(
     "INSERT INTO sky_store_enquiries (website_id, owner_id, kind, name, phone, email, preferred_at, quantity, message, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     [w.id, w.user_id, d.kind, d.name, d.phone, d.email || null, when, d.quantity || null, d.message || null, ip],
   );
   await notifyEnquiry(w.user_id, d.name, d.kind.replace(/[_-]/g, " "), d.message || null);
+  await emitEvent("enquiry.created", { enquiryId: enq.insertId, kind: d.kind, name: d.name.split(" ")[0], ownerRole: "entrepreneur", ownerId: w.user_id, websiteId: w.id }, null); // AU
   return { ok: true };
 }

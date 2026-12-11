@@ -8,6 +8,7 @@ import { isBusinessRole } from "./contact";
 import { nameOf, phoneOf } from "./parties";
 import { getPrefs, savePrefs, type Visibility } from "./prefs";
 import { openBusinessThread, postSkyNotice } from "@/features/messaging/service";
+import { emitEvent } from "@/features/automation/emit"; // AU
 
 type Result = { ok: boolean; error?: string; message?: string; needLogin?: boolean; phone?: string };
 
@@ -73,5 +74,6 @@ export async function requestUrgentCallAction(input: z.input<typeof UrgentIn>): 
     "INSERT INTO sky_callback_requests (topic, team, context, member_role, member_id, name, phone, note, ip) VALUES (?, 'general', ?, 'customer', ?, ?, ?, ?, ?)",
     [`urgent:${d.targetRole}:${d.targetId}`.slice(0, 80), `Urgent call to ${await nameOf(d.targetRole, d.targetId)}`.slice(0, 255), s.uid, s.name || "Customer", own.slice(0, 20), d.reason.slice(0, 500), ip.slice(0, 45)],
   );
+  await emitEvent("callback.requested", { topic: "urgent", kind: "urgent_call", name: (s.name || "Customer").split(" ")[0], userRole: "customer", userId: s.uid }, { role: "customer", id: s.uid }); // AU
   return { ok: true, message: "Done — a Sky team member will call you back and connect you." };
 }

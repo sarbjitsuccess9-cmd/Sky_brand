@@ -14,6 +14,7 @@ import { merchantRazorpayOwnerForItems, startMerchantRazorpay, verifyMerchantRaz
 import { getOrderByCode, getOrderItems, getStatusLog, listOrderReturns, returnEligibility, type OrderItemRow, type OrderReturnRow, type OrderRow, type StatusLogRow } from "./queries";
 import { notifyOrderPlaced, notifyOrderPaid } from "@/features/notifications/events";
 import { forwardSellerNotification } from "@/features/notifications/seller";
+import { emitEvent } from "@/features/automation/emit"; // AU
 
 /* ── Cart ─────────────────────────────────────────────────────────────────────────────── */
 
@@ -175,6 +176,7 @@ export async function placeOrderAction(_prev: PlaceOrderState, fd: FormData): Pr
     return { error: "We couldn't place your order just now. Nothing was charged — please try again.", fields: raw };
   }
   await notifyOrderPlaced(created.id); // inbox + push for the customer and every seller / business in the order
+  await emitEvent("order.created", { orderId: created.id, code: created.code, total: created.total, payment: a.payment, ...(clientId ? { userRole: "customer", userId: clientId } : {}) }, clientId ? { role: "customer", id: clientId } : null);
 
   const jar = await cookies();
   jar.set("sky_last_order", created.code, { httpOnly: true, sameSite: "lax", secure: env.isProd, path: "/", maxAge: 60 * 60 * 24 * 7 });
@@ -214,6 +216,7 @@ export async function verifyRazorpayAction(input: { code: string; orderId: strin
   );
   await exec("INSERT INTO order_status_log (order_id, status, notes) VALUES (?, '1', 'Payment received · order confirmed')", [order.id]);
   await notifyOrderPaid(order.id);
+  await emitEvent("order.paid", { orderId: order.id, code: input.code, total: Number(order.total_amount), ...(order.client_id ? { userRole: "customer", userId: order.client_id } : {}) }, order.client_id ? { role: "customer", id: order.client_id } : null);
   return { ok: true };
 }
 

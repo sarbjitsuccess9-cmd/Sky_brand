@@ -9,6 +9,7 @@ import * as core from "./routing-core";
 import { queueEta } from "./assign";
 import { drainRequests } from "./requests-core";
 import { notifyStaffNewChat, notifySupportReply } from "@/features/notifications/events";
+import { emitEvent } from "@/features/automation/emit"; // AU
 
 // Live chat + callbacks core (server side). Routing rules live in routing-core.ts. Docs: docs/modules/support.md.
 const GUEST_COOKIE = "sky_chat";
@@ -106,6 +107,7 @@ export async function createThread(input: { topic: string; context: string | nul
   );
   await core.introBot(tx, insertId);
   await notifyStaffNewChat(insertId);
+  await emitEvent("chat.started", { threadId: insertId, topic: input.topic, team, guest: !m, ...(m ? { userRole: m.role, userId: m.id } : {}) }, m ? { role: m.role, id: m.id } : null); // AU
   return insertId;
 }
 
@@ -114,6 +116,19 @@ export async function addMemberMessage(threadId: number, body: string) {
   await exec("INSERT INTO sky_chat_messages (thread_id, sender, body) VALUES (?, 'member', ?)", [threadId, body]);
   await exec("UPDATE sky_chat_threads SET unread_staff = unread_staff + 1, last_message_at = NOW(), typing_member_at = NULL WHERE id = ?", [threadId]);
   await core.reopenThread(tx, threadId);
+  await emitChatMessage(threadId, body); // AU: chat.message
+}
+
+/** AU: tells the automation engine a customer wrote in a chat (rules: unanswered nudges, AI draft / FAQ auto-reply …). Never throws. */
+async function emitChatMessage(threadId: number, body: string) {
+  try {
+    const t = await one<{ topic: string; team: string; member_role: string | null; member_id: number | null; assigned_admin: number | null }>("SELECT topic, team, member_role, member_id, assigned_admin FROM sky_chat_threads WHERE id = ?", [threadId]);
+    const m = await one<{ id: number | null }>("SELECT MAX(id) AS id FROM sky_chat_messages WHERE thread_id = ? AND sender = 'member'", [threadId]);
+    if (!t) return;
+    await emitEvent("chat.message", { threadId, messageId: m?.id ?? null, topic: t.topic, team: t.team, guest: !t.member_id, preview: body.slice(0, 140), assignedStaff: t.assigned_admin, ...(t.member_id ? { userRole: t.member_role, userId: t.member_id } : {}) }, t.member_id ? { role: t.member_role ?? "customer", id: t.member_id } : null);
+  } catch {
+    /* automation must never break chat */
+  }
 }
 
 export async function addStaffMessage(threadId: number, staffId: number, body: string) {

@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { exec, one } from "@/lib/db";
 import { markPaid } from "@/features/payments/server";
 import { notifyPaymentFailed } from "@/features/notifications/events";
+import { emitEvent } from "@/features/automation/emit"; // AU
 
 // Razorpay → Sky Brand webhook for sky_payments (plans, sessions, lead packs, MLM orders…).
 // Dashboard → Settings → Webhooks: URL  https://<your-domain>/api/payments/webhook , secret = RAZORPAY_WEBHOOK_SECRET,
@@ -46,7 +47,11 @@ export async function POST(req: Request) {
     await markPaid(row.id, pay?.id ?? null);
   } else if (event.event === "payment.failed") {
     const failed = await exec("UPDATE sky_payments SET status = 'failed' WHERE id = ? AND status = 'created'", [row.id]);
-    if (failed.affectedRows) await notifyPaymentFailed(row.id);
+    if (failed.affectedRows) {
+      await notifyPaymentFailed(row.id);
+      const p = await one<{ purpose: string; payer_role: string; payer_id: number }>("SELECT purpose, payer_role, payer_id FROM sky_payments WHERE id = ?", [row.id]);
+      await emitEvent("payment.failed", { paymentId: row.id, purpose: p?.purpose, amount: Number(row.total), ...(p ? { userRole: p.payer_role, userId: p.payer_id } : {}) }, null); // AU
+    }
   }
   return Response.json({ ok: true });
 }

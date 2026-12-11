@@ -1,4 +1,5 @@
 import "server-only";
+import { emitEvent } from "@/features/automation/emit"; // AU: user.registered
 import { recordMembership } from "@/features/programs/queries";
 import { randomBytes, randomInt } from "node:crypto";
 import { exec, one, query } from "@/lib/db";
@@ -86,6 +87,7 @@ export async function createVendor(input: NewVendor): Promise<number> {
         ],
       );
       await recordMembership({ role: "vendor", accountId: insertId, email, mobile: input.mobile });
+      await emitEvent("user.registered", { userRole: "vendor", userId: insertId, name: String(input.name).trim().split(" ")[0], source: input.googleId ? "google" : "email" }, { role: "vendor", id: insertId });
       return insertId;
     } catch (err) {
       if ((err as { code?: string }).code !== "ER_DUP_ENTRY" || attempt === 3) throw err;
