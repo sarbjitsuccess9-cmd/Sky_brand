@@ -1,10 +1,10 @@
 @import "tailwindcss";
 @import "../components/ui/liquid-glass.css";
 
-/* Betanty — the Sky-brand logo font. Put the licensed file at public/fonts/betanty.woff2 (or .otf / .ttf). See public/fonts/README.md. */
+/* Betanty — the Sky-brand logo font. File: public/fonts/betanty.ttf. See public/fonts/README.md. */
 @font-face {
   font-family: "betanty";
-  src: url("/fonts/betanty.woff2") format("woff2"), url("/fonts/betanty.otf") format("opentype"), url("/fonts/betanty.ttf") format("truetype");
+  src: url("/fonts/betanty.ttf") format("truetype");
   font-display: swap;
 }
 .logo-font { font-family: "betanty", var(--font-instrument), "Brush Script MT", Georgia, serif; font-style: normal; }

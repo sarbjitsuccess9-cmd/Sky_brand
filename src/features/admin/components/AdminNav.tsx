@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
   BadgePercent, BookOpen, Boxes, Briefcase, CalendarClock, FileCheck2, Flag, FolderTree, GraduationCap, Headset, History, Image as ImageIcon, Inbox, KeyRound, Landmark,
@@ -106,8 +107,10 @@ export function AdminSidebar({ groups, counts, me }: { groups: NavGroupData[]; c
 
 export function AdminMobileNav({ groups, counts, me }: { groups: NavGroupData[]; counts: NavCounts; me: { name: string; role: string } }) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => setMounted(true), []);
   const total = counts.docs + counts.messages + counts.leads + counts.meetings;
   return (
     <>
@@ -115,6 +118,8 @@ export function AdminMobileNav({ groups, counts, me }: { groups: NavGroupData[];
         <Menu className="size-5" />
         {total > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-brand ring-2 ring-white" />}
       </button>
+      {/* Portalled to <body>: the sticky header's backdrop-blur would otherwise become the containing block of this fixed layer. */}
+      {mounted && createPortal(
       <AnimatePresence>
         {open && (
           <div className="fixed inset-0 z-[80] lg:hidden">
@@ -139,7 +144,8 @@ export function AdminMobileNav({ groups, counts, me }: { groups: NavGroupData[];
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body)}
     </>
   );
 }

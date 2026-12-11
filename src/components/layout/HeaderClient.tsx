@@ -17,6 +17,7 @@ import {
   Tag,
   Users,
   Grid3X3,
+  Bell,
   Heart,
   Home,
   LayoutDashboard,
@@ -38,6 +39,7 @@ import { idSlug } from "@/lib/format";
 import { resolveImage } from "@/lib/media";
 import type { Category } from "@/features/catalog/queries";
 import type { Session } from "@/lib/session";
+import { inboxPath } from "@/features/notifications/types";
 
 const YOU_PATHS = ["/you", "/start", "/engine"];
 export const isYouPath = (p: string) => YOU_PATHS.some((x) => p === x || p.startsWith(`${x}/`));
@@ -422,6 +424,9 @@ export function MobileMenu({ categories, session }: { categories: Category[]; se
               <div className="mt-auto border-t border-line p-4">
                 {session ? (
                   <form action={logoutAction}>
+                    <Link href={inboxPath(session.role)} onClick={() => setOpen(false)} className="mb-2 flex w-full items-center justify-center gap-2 rounded-full bg-mist py-3 text-sm font-semibold">
+                      <Bell className="size-4" /> Inbox &amp; notifications
+                    </Link>
                     <button className="w-full rounded-full border border-line py-3 text-sm font-semibold">Sign out</button>
                   </form>
                 ) : (

@@ -15,7 +15,7 @@ export function CustomiseWidgets({ widgets, hidden }: { widgets: { id: string; t
         <SlidersHorizontal className="size-4" /> Customise
       </button>
       {open && (
-        <div className="absolute right-0 top-12 z-40 w-[min(320px,calc(100vw-32px))] rounded-2xl border border-line bg-white p-4 shadow-lift">
+        <div className="absolute left-0 top-12 z-40 w-[min(320px,calc(100vw-32px))] sm:left-auto sm:right-0 rounded-2xl border border-line bg-white p-4 shadow-lift">
           <p className="mb-2 text-sm font-semibold">Cards on your dashboard</p>
           <ActionForm action={saveMyWidgets} onSuccess={() => setOpen(false)}>
             <ul className="mb-3 max-h-64 space-y-1 overflow-y-auto">

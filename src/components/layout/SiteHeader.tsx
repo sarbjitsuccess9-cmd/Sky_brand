@@ -66,7 +66,7 @@ export async function SiteHeader() {
             <ScopeToggle className="mr-1 hidden sm:grid" />
             <ScopeToggle size="sm" className="mr-1 sm:hidden" />
             <MobileSearch />
-            {session && <PanelBell tone="light" />}
+            {session && <PanelBell tone="light" className="max-sm:hidden" />}
             <AccountMenu session={session} />
             <CartIcons />
           </div>
