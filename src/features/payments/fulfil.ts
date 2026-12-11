@@ -12,6 +12,7 @@ import * as mlm_order from "./handlers/mlm_order";
 import * as mlm_plan from "./handlers/mlm_plan";
 import * as subscription_cycle from "./handlers/subscription_cycle";
 import * as promotion from "./handlers/promotion";
+import * as ad_wallet from "./handlers/ad_wallet";
 import * as test_payment from "./handlers/test_payment";
 import * as influencer_campaign from "./handlers/influencer_campaign";
 
@@ -38,6 +39,7 @@ export const HANDLERS: Record<PaymentPurpose, ReturnType<typeof mod>> = {
   mlm_plan: mod(mlm_plan),
   subscription_cycle: mod(subscription_cycle),
   promotion: mod(promotion),
+  ad_wallet: mod(ad_wallet),
   test_payment: mod(test_payment),
   influencer_campaign: mod(influencer_campaign),
 };

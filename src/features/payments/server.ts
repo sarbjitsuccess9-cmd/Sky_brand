@@ -9,7 +9,7 @@ import { notifyPaymentSuccess, notifyStaffOfflinePayment } from "@/features/noti
 import { emitEvent } from "@/features/automation/emit"; // AU
 
 // Payments core. Docs: docs/modules/payments.md.
-export const PURPOSES: PaymentPurpose[] = ["plan", "expert_session", "course", "webinar", "agent_setup", "lead_pack", "automation_service", "warehouse", "mlm_order", "mlm_plan", "subscription_cycle", "promotion", "test_payment", "influencer_campaign"];
+export const PURPOSES: PaymentPurpose[] = ["plan", "expert_session", "course", "webinar", "agent_setup", "lead_pack", "automation_service", "warehouse", "mlm_order", "mlm_plan", "subscription_cycle", "promotion", "ad_wallet", "test_payment", "influencer_campaign"];
 export const round2 = (n: number) => Math.round(n * 100) / 100;
 export const withGst = (amount: number, gst = 0) => round2(amount * (1 + gst / 100));
 

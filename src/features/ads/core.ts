@@ -55,7 +55,7 @@ export async function ensureAdvertiser(o: Owner): Promise<AdvertiserRow> {
 }
 
 /** Notify an advertiser through the shared inbox (outside businesses have no inbox — staff talk to them directly). */
-export async function tellAdvertiser(a: Pick<AdvertiserRow, "owner_role" | "owner_id">, key: string, vars: Record<string, string | number>, extra: { dedupe?: string; link?: string } = {}) {
+export async function tellAdvertiser(a: { owner_role: string; owner_id: number }, key: string, vars: Record<string, string | number>, extra: { dedupe?: string; link?: string } = {}) {
   if (!MEMBER_ROLES.includes(a.owner_role) || !a.owner_id) return;
   await notifyTemplate(key, { role: a.owner_role, id: a.owner_id }, vars, extra);
 }

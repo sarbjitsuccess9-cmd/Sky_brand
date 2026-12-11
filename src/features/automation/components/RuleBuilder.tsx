@@ -91,7 +91,7 @@ export function RuleBuilder({ initial, endpoints, canEdit, canDelete }: { initia
     });
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div>
         <div className="mb-5 rounded-2xl border border-line bg-white p-4">
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
@@ -113,7 +113,7 @@ export function RuleBuilder({ initial, endpoints, canEdit, canDelete }: { initia
           </datalist>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {EVENT_GROUPS.map((g) => (
-              <select key={g} value="" onChange={(e) => e.target.value && upd({ event_pattern: e.target.value })} aria-label={g} className="h-8 rounded-full border border-line bg-white px-2.5 text-[12px] text-muted">
+              <select key={g} value="" onChange={(e) => e.target.value && upd({ event_pattern: e.target.value })} aria-label={g} className="h-8 max-w-[calc(50%-4px)] rounded-full border border-line bg-white px-2.5 text-[12px] text-muted">
                 <option value="">{g}…</option>
                 {EVENT_CATALOG.filter((e) => e.group === g).map((e) => <option key={e.type} value={e.type}>{e.label} ({e.type})</option>)}
               </select>
@@ -146,7 +146,7 @@ export function RuleBuilder({ initial, endpoints, canEdit, canDelete }: { initia
           </ul>
           <datalist id="cond-fields">{fieldOptions.map((f) => <option key={f} value={f} />)}</datalist>
           <button type="button" onClick={() => upd({ conditions: [...r.conditions, { field: payloadKeys[0] ? `payload.${payloadKeys[0]}` : "payload.", op: "eq", value: "" }] })} className="mt-2 inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-line px-3 text-[12.5px] font-semibold text-muted hover:border-brand hover:text-brand"><Plus className="size-3.5" /> Add a condition</button>
-          {payloadKeys.length > 0 && <p className="mt-2 text-[12px] text-faint">Data this event carries: {payloadKeys.map((k) => <code key={k} className="mr-1.5">payload.{k}</code>)}</p>}
+          {payloadKeys.length > 0 && <p className="mt-2 break-words text-[12px] text-faint">Data this event carries: {payloadKeys.map((k) => <code key={k} className="mr-1.5 inline-block break-all">payload.{k}</code>)}</p>}
         </Step>
 
         <Step n="3" title="Then do this" tone="bg-ok" last>

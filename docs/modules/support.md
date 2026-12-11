@@ -58,3 +58,6 @@ Chats: team staff holding the team's `role_key` get first refusal.
 **Admin tabs** (`/admin/support`): Requests (filter by status/role, reassign auto or to staff, status, notes, SLA-breach badge), Staff roles, Contact options, Reports (per role & staff: open, done, breaches, avg time).
 **Two call-back lists**: legacy `sky_callback_requests` (chat fallback and payment collections) and `sky_requests` kind `callback` (from the buttons).
 **Test**: `node --env-file-if-exists=.env.local scripts/chat-routing-test.mjs` (role pool, city match, caps, queue/drain, concurrency).
+
+## AI hooks (AU)
+Staff console "Suggest reply" and request "Suggest a first response" call `src/features/automation/ai` (draft only; off when AI has no key). Optional auto-reply is behind flag `ai_auto_reply`. Chat/callback/request/enquiry creation emit events (`emitEvent`) for automation rules. See docs/modules/automation.md.

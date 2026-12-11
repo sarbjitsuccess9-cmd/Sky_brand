@@ -102,7 +102,7 @@ export async function readCampaignForm(
 
   // money + schedule
   const model = o.staff && (PRICE_MODELS as readonly string[]).includes(field(fd, "price_model")) ? (field(fd, "price_model") as PriceModel) : slot.price_model;
-  let rate = slot.price_model === model ? Number(slot.price) : model === "cpm" ? Number(slot.price) : Number(slot.price);
+  let rate = Number(slot.price);
   if (o.staff && field(fd, "rate") !== "") {
     const r = Number(field(fd, "rate"));
     if (!Number.isFinite(r) || r <= 0 || r > 1_000_000) return bad("The rate must be a positive number.");

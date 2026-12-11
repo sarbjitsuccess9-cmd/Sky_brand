@@ -3,6 +3,7 @@ import { KpiStrip } from "./components/widgets/KpiStrip";
 import { Attention } from "./components/widgets/Attention";
 import { Health } from "./components/widgets/Health";
 import { QuickLinks } from "./components/widgets/QuickLinks";
+import { AutomationCard } from "@/features/automation/components/AutomationCard";
 import { Activity, OrdersTrend, Pipeline, Signups, StaffActivity, TopStores } from "./components/widgets/Classic";
 
 /**
@@ -34,5 +35,6 @@ export function listWidgets(): DashboardWidget[] {
   { id: "health", title: "System health", module: "settings", size: "third", order: 41, Component: Health },
   { id: "top-stores", title: "Top storefronts", module: "entrepreneurs", size: "third", order: 50, Component: TopStores },
   { id: "staff-activity", title: "What staff changed lately", module: "audit", size: "wide", order: 51, Component: StaffActivity },
+  { id: "automation", title: "Automation", description: "Rules, errors and webhook retries.", module: "automation", size: "third", order: 52, Component: AutomationCard }, // AU
   { id: "quick-links", title: "Quick links", module: "dashboard", size: "full", order: 90, Component: QuickLinks },
 ].forEach((w) => registerWidget(w as DashboardWidget));

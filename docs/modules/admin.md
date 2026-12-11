@@ -61,3 +61,5 @@ Escalation rules (`staff/actions.ts`): nobody changes their own role/overrides/s
 - The activity feed runs five small queries and merges them in TS — the legacy tables mix collations, so one `UNION` fails.
 - Known ambiguity: `eb_messages.staff_id` holds an `operations_advisors.id` in seeds/wizard welcome messages but a `users.id` for admin replies, so the thread shows every team message as "Sky team".
 - Original panel works on existing tables plus `db/migrations/001` and `003`; RB adds 080–081 (see above).
+
+- AU (workstream): Automation & AI lives in `/admin/automation`, see docs/modules/automation.md (module key `automation`, nav item in `modules.ts`, dashboard card in `widgets.ts`).

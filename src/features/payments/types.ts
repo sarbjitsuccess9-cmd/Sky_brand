@@ -14,6 +14,7 @@ export type PaymentPurpose =
   | "influencer_campaign" // brand pays the agreed creator fee into Sky's hold (refId = sky_influencer_engagements.id)
   | "subscription_cycle"
   | "promotion" // highlight / ad placement (refId = sky_promotions.id; handler creates sky_highlights)
+  | "ad_wallet" // Sky Ads pre-paid wallet top-up (refId = sky_ad_topups.id; handler credits the wallet)
   | "test_payment"; // ₹1 self-test from Admin → Support → Payments (does nothing when paid) // Business Engine plan for a billing cycle (refId = "<plan_id>:<monthly|halfyearly|yearly>")
 
 export type PayInput = {

@@ -401,8 +401,8 @@ export async function JobsTab({ canEdit }: { canEdit: boolean }) {
 export async function TasksTab({ sp, canEdit }: { sp: Sp; canEdit: boolean }) {
   const [tasks, tags] = await Promise.all([listTasks({ status: sp.status ?? "open", q: sp.q }), recentTags()]);
   return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
-      <div>
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0">
         <Filters tab="tasks" sp={{ ...sp, status: sp.status ?? "open" }} statuses={["open", "done", "dismissed"]} />
         <Table head={<><th className={th}>Task</th><th className={th}>Priority</th><th className={th}>Assigned</th><th className={th}>Due</th><th className={th} /></>}>
           {tasks.map((t) => (

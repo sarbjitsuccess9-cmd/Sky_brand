@@ -5,7 +5,7 @@ import { siteUrl } from "@/features/seo/site";
 export const dynamic = "force-dynamic";
 
 // Private areas stay out of every crawler's reach; AI-crawler policy per bot comes from Admin → SEO → Settings.
-const PRIVATE = ["/engine", "/seller", "/admin", "/network", "/franchise", "/api/", "/account", "/checkout", "/cart", "/login", "/signup", "/forgot", "/reset", "/i/", "/track", "/learn/my", "/uploads/private"];
+const PRIVATE = ["/engine", "/seller", "/admin", "/network", "/franchise", "/api/", "/account", "/checkout", "/cart", "/login", "/signup", "/forgot", "/reset", "/i/", "/ads/go/", "/track", "/learn/my", "/uploads/private"];
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const s = await getSeoSettings();
