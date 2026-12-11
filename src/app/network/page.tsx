@@ -10,6 +10,7 @@ import { stateName } from "@/features/mlm/states";
 import { CopyLink } from "@/features/partners/components/CopyLink";
 import { Glass, GlassStat } from "@/features/mlm/components/ui";
 import { StatesMap } from "@/features/mlm/components/StatesMap";
+import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
 import { MemberMediaHero } from "@/features/mlm/media/components/MemberMediaHero";
 
 export default async function NetworkHome() {
@@ -51,6 +52,7 @@ export default async function NetworkHome() {
           </div>
         </div>
       </section>
+      <BecomeInfluencerBanner variant="panel" />
 
       <MemberMediaHero memberId={s.uid} />
 

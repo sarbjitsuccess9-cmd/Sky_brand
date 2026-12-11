@@ -108,6 +108,7 @@ const legsFirst = (plan: Plan) => [...plan.components].sort((a, b) => (getPlugin
 /** What the plan counts as leg volume for one event (plan.volume.basis: pv | price | binaryValue | expr). */
 export function legValueOf(plan: Plan, tree: Tree, state: State, ev: Event, buyer: TNode): number {
   const v = plan.volume;
+  if (v?.basis === "count") return ev.first ? 1 : 0; // every new member is one, whatever they buy
   if (!v || v.basis === "pv") return ev.pv;
   if (v.basis === "price") return ev.amount ?? ev.pv;
   const bv = ev.bv ?? (ev.offerId ? plan.offers?.find((o) => o.id === ev.offerId)?.binaryValue : undefined) ?? 0;
@@ -152,6 +153,7 @@ export function closeCycle(plan: Plan, tree: Tree, state: State, o: { cycleKey: 
         if (mode === "none") lose[k] = s[k];
         else if (mode === "limited") lose[k] = Math.max(0, s[k] - num(p.carryMax));
         s[k] = r2(s[k] - lose[k]);
+        if (p.mode === "count") s[`t${k}` as "tL" | "tM" | "tR"] = r2(s[`t${k}` as "tL" | "tM" | "tR"] - lose[k]); // member-count legs work from totals, so flushed members leave the totals too
       }
       const t = r2(lose.L + lose.M + lose.R);
       if (t > 0) {

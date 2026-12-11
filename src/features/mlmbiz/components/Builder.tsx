@@ -36,6 +36,8 @@ export type BuilderProps = {
   templates: Template[];
   products: { id: number; name: string; price: number; image_path: string | null; selected: number }[];
   bill: { id: number; total: number; subtotal: number; status: string } | null;
+  /** The hidden plan-file studio is only offered when the page was opened with the secret key. */
+  studio?: boolean;
 };
 
 const STEPS = [
@@ -63,7 +65,7 @@ export function Builder(props: BuilderProps & { lang?: Lang }) {
   );
 }
 
-function BuilderInner({ program, templates, products, bill }: BuilderProps) {
+function BuilderInner({ program, templates, products, bill, studio: studioAllowed = false }: BuilderProps) {
   const router = useRouter();
   const { t, msg } = useT();
   const [pending, start] = useTransition();
@@ -244,7 +246,7 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
   return (
     <div className="pb-44 lg:pb-32">
       <BigSheet open={studio} onClose={() => setStudio(false)} title={t("sk.title")} sub={t("sk.openSub")}>
-        {studio && <PlanFileStudio currentPlan={plan} onUse={usePlanFile} />}
+        {studioAllowed && studio && <PlanFileStudio currentPlan={plan} onUse={usePlanFile} />}
       </BigSheet>
       <TemplateDemo template={demo} fallback={demoFallback} onClose={() => setDemo(null)} onUse={pickTemplate} />
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -265,7 +267,7 @@ function BuilderInner({ program, templates, products, bill }: BuilderProps) {
           <h2 className={sectionTitle}>{t(`step.${step}.t`)}</h2>
           <p className="mb-5 mt-1 text-[14.5px] text-muted">{t(`step.${step}.s`)}</p>
 
-          {(step === 1 || step === 2) && !lock && (
+          {studioAllowed && (step === 1 || step === 2) && !lock && (
             <button type="button" onClick={() => setStudio(true)} className="mb-5 flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-brand/50 bg-brand/5 p-3 text-left hover:bg-brand/10">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white">⇪</span>
               <span><b className="block text-[14.5px]">{t("sk.open")}</b><span className="text-[12.5px] text-muted">{t("sk.openSub")}</span></span>

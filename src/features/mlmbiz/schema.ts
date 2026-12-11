@@ -25,7 +25,7 @@ export const planSchema = z.object({
   })).max(12),
   offers: z.array(offerSchema).max(30).optional(),
   // SkyPlan sections (validated in full by engine/planfile before they get here)
-  volume: z.object({ basis: z.enum(["pv", "price", "binaryValue", "expr"]), expr: z.string().max(400).optional() }).optional(),
+  volume: z.object({ basis: z.enum(["pv", "price", "binaryValue", "count", "expr"]), expr: z.string().max(400).optional() }).optional(),
   structure: z.record(z.string().max(30), z.unknown()).optional(),
   payoutRules: z.array(z.record(z.string().max(30), z.unknown())).max(60).optional(),
   labels: z.record(z.string().max(12), z.record(z.string().max(80), z.string().max(400))).optional(),

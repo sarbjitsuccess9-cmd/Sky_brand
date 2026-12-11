@@ -13,13 +13,14 @@ import { COOKIE, isLang } from "@/features/mlmbiz/i18n/lang";
 import { translate } from "@/features/mlmbiz/i18n/core";
 import { wantsNetworking } from "@/features/engine/network/access";
 import { enableNetworkingAction } from "@/features/engine/network/actions";
+import { studioKeyOk } from "@/features/mlmbiz/studioKey";
 import { getProgram, latestBill, listOwnProducts, listTemplates, planOf } from "@/features/mlmbiz/queries";
 
 export const metadata = { title: "MLM business" };
 
-export default async function MlmBusinessPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function MlmBusinessPage({ searchParams }: { searchParams: Promise<{ tab?: string; key?: string }> }) {
   const { me } = await getEngine();
-  const { tab = "overview" } = await searchParams;
+  const { tab = "overview", key } = await searchParams;
   if (!(await wantsNetworking(me.id))) {
     return (
       <>
@@ -82,6 +83,7 @@ export default async function MlmBusinessPage({ searchParams }: { searchParams: 
       <PageHeader eyebrow="Grow · MLM business" title={translate(lang, "page.title")} description={translate(lang, "page.desc")} />
       <Builder
         lang={lang}
+        studio={studioKeyOk(key)}
         program={{ id: program.id, name: program.name, tagline: program.tagline ?? "", goal: program.goal as "recruit" | "retail" | "both", status: program.status, step: program.builder_step, templateSlug: program.template_slug, capacity: program.member_capacity, features: (program.features ?? "").split(",").filter(Boolean), complianceAck: program.compliance_ack === 1, plan: planOf(program), staffNote: program.staff_note }}
         templates={templates}
         products={products.map((p) => ({ ...p, price: Number(p.price) }))}

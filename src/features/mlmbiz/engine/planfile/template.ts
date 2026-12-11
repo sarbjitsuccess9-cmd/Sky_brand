@@ -25,7 +25,7 @@ export const SKYPLAN_TEMPLATE = {
   volume: {
     _help: "WHAT COUNTS AS LEG VOLUME AND HOW LEGS ARE PAIRED (a binary on money).",
     basis: "binaryValue",
-    _help_basis: "What a purchase adds to a leg: \"pv\" (point value), \"price\", \"binaryValue\" (the money value you give each product below) or \"expr\" (your own formula in \"expr\").",
+    _help_basis: "What a purchase adds to a leg: \"pv\" (point value), \"price\", \"binaryValue\" (the money value you give each product below) \"count\" (the NUMBER OF MEMBERS: every new member is exactly 1, whatever they buy — pairs then follow pairRatios by head-count, e.g. 1:2 = one member on one leg and two on the other, either leg may be the double) or \"expr\" (your own formula in \"expr\").",
     expr: "order.bv * 2",
     _help_expr: "Only with basis \"expr\": a formula. Variables: order.price, order.pv, order.bv, product.binaryValue, member.directs … numbers, + - * / %, comparisons, and/or/not, min/max/floor/ceil/round/abs/if(c,a,b).",
     legMin: [0, 0],
@@ -33,7 +33,7 @@ export const SKYPLAN_TEMPLATE = {
     requireDirects: { left: 0, right: 0 },
     _help_requireDirects: "Directly recruited members needed on each leg before the legs pay.",
     pairRatios: ["1:2", "1:1"],
-    _help_pairRatios: "The ratio of each pair BY MONEY: the first entry is the first pair (1:2 = one leg double the other, either one), the next entry the second pair … the LAST ratio repeats for ever.",
+    _help_pairRatios: "The ratio of each pair (BY MONEY, or by head-count when basis is \"count\"): the first entry is the first pair (1:2 = one leg double the other, either one), the next entry the second pair … the LAST ratio repeats for ever.",
     firstPairDouble: "stronger",
     _help_firstPairDouble: "In the first pair, which leg is the double: \"stronger\" (the bigger leg) or \"weaker\".",
     pay: { pct: 100, fixed: 0, on: "small" },
@@ -104,6 +104,14 @@ const O = (id: string, name: string, price: number, bv: number, direct: number, 
 const levels = (pcts: number[]) => pcts.map((pct) => ({ pct }));
 
 export const SKYPLAN_EXAMPLES: { id: string; title: string; file: SkyPlan }[] = [
+  { id: "member-count-1-2", title: "Binary by member count: 1 member on one leg + 2 on the other pays ₹300 a pair (either leg may be the double), ₹300 direct per member", file: k({
+    skyplan: 1, name: "Member-count binary",
+    structure: { legs: 2, placement: "breadth" },
+    volume: { basis: "count", pairRatios: ["1:2"], pay: { fixed: 300 }, carry: "forever", caps: { weekly: 80000 } },
+    offers: [O("pack", "Joining Pack 2500", 2500, 100, 300, 0)],
+    rules: [{ id: "direct", name: "Direct income", on: "join", who: "sponsor", amount: { table: { pack: 300 } } }],
+    settings: { activePV: 0, repurchaseCounts: false, cycle: "weekly" },
+  }) },
   { id: "binary-money-1-2-then-1-1", title: "Binary on money: first pair 1:2, then 1:1 (with direct and spill by product)", file: k({
     skyplan: 1, name: "Binary on money",
     structure: { legs: 2, placement: "breadth" },

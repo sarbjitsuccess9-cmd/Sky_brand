@@ -9,7 +9,7 @@ const def = (v: unknown) => JSON.stringify(v);
 
 /** The `volume` section for a money-mode binary — null when the component uses anything volume can't express (then it stays a `payouts` entry). */
 export function binaryToVolume(params: Record<string, ParamValue>): Omit<Vol, "basis"> | null {
-  if (params.mode !== "money") return null;
+  if (params.mode !== "money" && params.mode !== "count") return null;
   const base = defaultParams("binary");
   for (const k of Object.keys(base)) if (!(VOLUME_KEYS as readonly string[]).includes(k) && def(params[k]) !== def(base[k])) return null;
   const n = (k: string) => Number(params[k]) || 0;
@@ -31,7 +31,7 @@ export function fromPlan(plan: Plan): SkyPlan {
   let skipFirst = false;
   const first = plan.components[0];
   const vol = first && first.type === "binary" ? binaryToVolume(first.params) : null;
-  if (vol && first!.id === "binary") { f.volume = { basis: plan.volume?.basis ?? "pv", ...(plan.volume?.expr ? { expr: plan.volume.expr } : {}), ...vol }; skipFirst = true; }
+  if (vol && first!.id === "binary") { f.volume = { basis: first!.params.mode === "count" ? "count" : plan.volume?.basis ?? "pv", ...(plan.volume?.expr ? { expr: plan.volume.expr } : {}), ...vol }; skipFirst = true; }
   else if (plan.volume) f.volume = { basis: plan.volume.basis, ...(plan.volume.expr ? { expr: plan.volume.expr } : {}) };
   const payouts = plan.components.filter((c, i) => c.type !== "custom_rules" && !(skipFirst && i === 0));
   if (payouts.length) f.payouts = payouts.map((c) => ({ use: c.type, id: c.id, params: c.params }));

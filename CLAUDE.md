@@ -28,6 +28,7 @@ existing **mvogms MySQL schema**. Don't read the whole repo — use the map belo
 | Setup gate, merchant gateways, upcoming sales | `/engine/setup`, `/engine/gateways`, `/sales` | `src/features/engine/setup`, `gateways`, `sales` | docs/modules/setup-gateways-sales.md |
 | Programs (one at a time), app config | `/programs`, `/admin/app-config`, `/api/app-config` | `src/features/programs`, `appConfig` | docs/modules/programs.md |
 | Invoicing / bill generator (Ignite+; admin has its own) | `/engine/invoices/*`, `/admin/invoices/*`, `/i/[token]`, `/api/invoicing/*` | `src/features/invoicing` | docs/modules/invoicing.md, invoicing-reports.md |
+| Mobile app (PWA, Capacitor shell, `/api/v1`, push) | `/api/v1/*`, `/offline`, `/.well-known/*` | `src/features/appsupport`, `src/lib/native`, `src/app/api/v1`, `capacitor/` | docs/modules/app.md, docs/MOBILE.md |
 | Media (images/videos) | `/media/*` | `src/lib/media.ts`, `public/media` | docs/MEDIA.md |
 | Database | — | `db/migrations`, `db/seeds`, `src/lib/db.ts` | docs/DATABASE.md |
 

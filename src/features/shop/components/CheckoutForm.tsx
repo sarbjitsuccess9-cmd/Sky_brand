@@ -98,7 +98,7 @@ export function CheckoutForm({ prefill, razorpay, signedIn }: { prefill: Prefill
   const [line1 = "", ...rest] = prefill.address.split(",").map((s) => s.trim());
   const v = state?.fields;
   return (
-    <form action={action} className="grid gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
+    <form action={action} className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
       <input type="hidden" name="items" value={JSON.stringify(cart.items.map((i) => ({ id: i.id, qty: i.qty })))} />
       <input type="hidden" name="coupon" value={coupon} />
       <input type="hidden" name="slot" value={slot} />

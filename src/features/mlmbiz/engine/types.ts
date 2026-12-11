@@ -60,7 +60,7 @@ export type OfferKind = "joining_pack" | "subscription" | "product" | "free_join
 export type Offer = { id: string; kind: OfferKind; name: string; price: number; pv: number; binaryValue?: number; cycle?: "monthly" | "quarterly" | "yearly"; minAmount?: number; payouts: OfferPayouts };
 
 /** What counts as leg volume. */
-export type VolumeSpec = { basis: "pv" | "price" | "binaryValue" | "expr"; expr?: string };
+export type VolumeSpec = { basis: "pv" | "price" | "binaryValue" | "count" | "expr"; expr?: string };
 /** Shape of the tree and what members may see of it. */
 export type StructureSpec = {
   legs: number | "none"; // 1 = single line, 2 binary, 3 trinary, "none" = nodeless pool

@@ -25,7 +25,7 @@ const Section = ({ n, title, hint, children }: { n: number; title: string; hint?
 export function ApplyForm({ account }: { account: { name: string; email: string } | null }) {
   const [samples, setSamples] = useState(1);
   return (
-    <ActionForm action={applyAction} encType="multipart/form-data" className="space-y-4 pb-28">
+    <ActionForm action={applyAction} encType="multipart/form-data" className="space-y-4 pb-44 sm:pb-8">
       {account ? (
         <div className="flex items-center gap-3 rounded-2xl bg-brand/5 px-4 py-3 text-[14px]">
           <ShieldCheck className="size-5 text-brand" /> Applying as <b>{account.name}</b> <span className="text-muted">· {account.email}</span>
@@ -95,7 +95,7 @@ export function ApplyForm({ account }: { account: { name: string; email: string 
         </label>
       </Section>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/90 px-4 py-3 pb-safe backdrop-blur-xl sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+      <div className="fixed inset-x-0 bottom-[68px] z-30 border-t border-line bg-white/90 px-4 py-3 backdrop-blur-xl sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
           <p className="hidden text-[13px] text-muted sm:block">We review applications within two working days.</p>
           <SubmitButton size="lg" className="w-full sm:w-auto">Send my application</SubmitButton>

@@ -56,7 +56,7 @@ public/media              images & videos (slots in src/lib/media.ts)
 `saveUpload(file, folder)` in `src/lib/storage.ts` writes to `UPLOAD_DIR` and returns `/uploads/...`. Swap that file for S3/R2 later; callers only store the returned URL.
 
 ## Mobile app
-The site is mobile-first with a bottom tab bar, safe-area padding, and a PWA manifest. Capacitor loads the deployed URL (`CAP_SERVER_URL`), so the app always matches the site. `capacitor/www/index.html` is the offline screen.
+The site is mobile-first with a bottom tab bar, safe-area padding, and a PWA manifest. Capacitor loads the deployed URL (`CAP_SERVER_URL`), so the app always matches the site. `capacitor/www/index.html` is the offline screen. Full guide: `docs/MOBILE.md`; code: `docs/modules/app.md`.
 
 ## Working with the live PHP database (mvogms_db)
 - Set `DB_NAME=mvogms_db` and `LEGACY_PUBLIC_DIR=<PHP project folder>`. Demo seeds (fixed ids) load only with `SEED_DEMO=1`; if they were applied by mistake, `npm run db:remove-demo` removes the demo entrepreneurs.

@@ -95,7 +95,7 @@ export function PlanFileEditor({ file, apply }: { file: SkyPlan; apply: (fn: (f:
       <Box title={t("sk.f.volume")} tone="border-orange-200">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <L t={t("sk.basis")}>
-            <Select value={vol.basis ?? "pv"} onChange={(e) => set(["volume", "basis"], e.target.value)}>{["pv", "price", "binaryValue", "expr"].map((b) => <option key={b} value={b}>{t(`sk.basis.${b}`)}</option>)}</Select>
+            <Select value={vol.basis ?? "pv"} onChange={(e) => set(["volume", "basis"], e.target.value)}>{["pv", "price", "binaryValue", "count", "expr"].map((b) => <option key={b} value={b}>{t(`sk.basis.${b}`)}</option>)}</Select>
           </L>
           {vol.basis === "expr" && <L t={t("sk.expr")}><Input value={vol.expr ?? ""} onChange={(e) => set(["volume", "expr"], e.target.value)} /></L>}
           <L t={t("sk.pairRatios")}><Input value={(vol.pairRatios ?? []).join(", ")} placeholder="1:2, 1:1" onChange={(e) => set(["volume", "pairRatios"], e.target.value.split(",").map((x) => x.trim()).filter(Boolean))} /></L>

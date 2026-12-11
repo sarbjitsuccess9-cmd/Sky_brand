@@ -11,7 +11,7 @@ export const VOLUME_KEYS = ["mode", "pairRatios", "openingDouble", "payPct", "pa
 
 export function volumeToBinary(v: Vol): Record<string, ParamValue> {
   return {
-    mode: "money", pairRatios: (v.pairRatios?.length ? v.pairRatios : ["1:2", "1:1"]).join(","), openingDouble: v.firstPairDouble ?? "stronger",
+    mode: v.basis === "count" ? "count" : "money", pairRatios: (v.pairRatios?.length ? v.pairRatios : ["1:2", "1:1"]).join(","), openingDouble: v.firstPairDouble ?? "stronger",
     payPct: v.pay?.pct ?? 100, payOn: v.pay?.on ?? "small", fixed: v.pay?.fixed ?? 0, minLeft: v.legMin?.[0] ?? 0, minRight: v.legMin?.[1] ?? 0,
     carry: v.carry ?? "forever", carryMax: v.carryMax ?? 5000, capFlush: v.capFlush ?? "carry",
     capDaily: v.caps?.daily ?? 0, capWeekly: v.caps?.weekly ?? 0, capCycle: v.caps?.cycle ?? 0,

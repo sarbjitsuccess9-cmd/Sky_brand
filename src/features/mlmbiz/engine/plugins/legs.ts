@@ -10,7 +10,8 @@ import { register } from "./registry";
 function legs(c: Ctx, comp: Component, p: P, buyer: TNode, match: (c: Ctx, comp: Component, p: P, a: TNode) => void, three: boolean) {
   const { ev, plan } = c;
   if (!ev.first && !plan.rules.repurchaseCounts) return;
-  const v = ev.legValue ?? ev.pv; // what the plan counts as leg volume (PV, price, binary value or an expression)
+  // What the plan counts as leg volume (PV, price, binary value or an expression) — or, in member-count mode, 1 per new member.
+  const v = p.mode === "count" ? (ev.first ? 1 : 0) : (ev.legValue ?? ev.pv);
   if (!(v > 0)) return;
   const sponsors = plan.rules.spillEligible ? null : new Set(c.tree.sponsorUp(buyer.id).map((x) => x.id));
   for (const { node: a, leg } of c.tree.placementUp(buyer.id)) {
@@ -108,9 +109,92 @@ function binaryMoney(c: Ctx, comp: Component, p: P, a: TNode) {
   }
 }
 
+/** "1:2,1:1" → [[1,2],[1,1]] (small, big). Either leg may hold the bigger side. */
+const parseSched = (v: unknown): [number, number][] => {
+  const out = String(v ?? "1:2").split(",").map((x) => x.trim()).filter(Boolean).map((r) => {
+    const [a = 1, b = 1] = r.split(":").map((n) => Math.max(1, Math.floor(Number(n)) || 1));
+    return [Math.min(a, b), Math.max(a, b)] as [number, number];
+  });
+  return out.length ? out.slice(0, 6) : [[1, 2]];
+};
+
+/**
+ * Member-count legs. Can `n` pairs be made from `tL` members on the left and `tR` on the right? Pair i follows sched[i] (the last ratio
+ * repeats) and either leg may be the double. Returns the members left over on each leg, or null. Because it works from the TOTAL members
+ * in each leg (not from who joined first), the answer is the same whatever order people joined in.
+ */
+export function fitPairs(tL: number, tR: number, sched: [number, number][], n: number): { L: number; R: number } | null {
+  const last = sched[sched.length - 1]!;
+  const m = Math.min(n, sched.length - 1);
+  const rest = n - m;
+  for (let mask = 0; mask < 1 << m; mask++) {
+    let rL = tL;
+    let rR = tR;
+    for (let i = 0; i < m; i++) {
+      const [a, b] = sched[i]!;
+      if (mask >> i & 1) { rL -= a; rR -= b; } else { rL -= b; rR -= a; }
+    }
+    if (rL < 0 || rR < 0) continue;
+    if (rest === 0) return { L: rL, R: rR };
+    const [lo, hi] = last;
+    const d = hi - lo;
+    let pick = 0; // how many of the remaining pairs have the SMALL side on the left
+    if (d === 0) { if (lo * rest > rL || lo * rest > rR) continue; }
+    else {
+      const aMin = Math.max(0, Math.ceil((hi * rest - rL) / d));
+      const aMax = Math.min(rest, Math.floor((rR - lo * rest) / d));
+      if (aMin > aMax) continue;
+      pick = rL >= rR ? aMax : aMin; // keep the leftover on the leg that has more
+    }
+    return { L: rL - (hi * rest - d * pick), R: rR - (lo * rest + d * pick) };
+  }
+  return null;
+}
+
+/** The most pairs that can be made from these totals. */
+export function maxPairs(tL: number, tR: number, sched: [number, number][]): number {
+  let lo = 0;
+  let hi = Math.max(0, Math.floor(Math.min(tL, tR)));
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (fitPairs(tL, tR, sched, mid)) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+/**
+ * Member-count legs: every new member is 1 unit, whatever they bought. Pairs follow `pairRatios` (default "1:2": one member on one
+ * leg + two on the other, EITHER leg may be the double; "1:2,1:1" = the first pair 1:2 then every later pair 1:1). Each pair pays a flat
+ * ₹ (or the pack's own pair payout). The number of pairs comes from the total members in each leg, so it never depends on who joined first.
+ */
+function binaryCount(c: Ctx, comp: Component, p: P, a: TNode) {
+  const s = st(c, a.id);
+  const sched = parseSched(p.pairRatios);
+  const perPair = offerById(c, a.offerId)?.payouts.pairPayout ?? num(p.fixed);
+  const can = maxPairs(s.tL, s.tR, sched);
+  let done = s.cycles;
+  while (done < can) {
+    const [lo, hi] = sched[Math.min(done, sched.length - 1)]!;
+    const pay = done === 0 && p.openingPays === "none" ? 0 : done === 0 && p.openingPays === "custom" ? num(p.openingFixed) : perPair;
+    if (pay > room(c, comp, a.id) + 1e-9) {
+      if (p.capFlush !== "flush") break; // the pair waits until the cap frees up
+      s.flushed = r2(s.flushed + lo + hi); // flushed: the members are used up but nothing is paid
+    }
+    s.cycles = done + 1; // counted before paying so a "pair made" gate on this very payout sees it
+    s.matched = r2(s.matched + lo + hi);
+    s.opened = true;
+    if (pay > 0 && pay <= room(c, comp, a.id) + 1e-9) credit(c, comp, a.id, pay, { volume: lo + hi, msg: M("note.count_pair", { n: done + 1, a: lo, b: hi, amt: pay }), sub: `c${done}` });
+    done++;
+  }
+  const left = fitPairs(s.tL, s.tR, sched, s.cycles);
+  if (left) { s.L = left.L; s.R = left.R; }
+}
+
 function binaryMatch(c: Ctx, comp: Component, p: P, a: TNode) {
   const s = st(c, a.id);
   if (a.legDirects.L < num(p.reqLeft) || a.legDirects.R < num(p.reqRight) || a.pvCycle < num(p.minPV)) return;
+  if (p.mode === "count") return binaryCount(c, comp, p, a);
   if (p.mode === "money") return binaryMoney(c, comp, p, a);
   if (p.mode === "cycle") return binaryCycles(c, comp, p, a);
   const unit = Math.max(1, num(p.unit ?? p.pairUnit));
@@ -187,6 +271,7 @@ register({
   evaluate: (c, comp, p, buyer) => legs(c, comp, p, buyer, binaryMatch, false),
   describe: (plan, comp, p) => {
     const carry = p.carry === "none" ? M("desc.carry_none") : p.carry === "limited" ? M("desc.carry_limited", { max: num(p.carryMax) }) : M("desc.carry_all");
+    if (p.mode === "count") return sentence(M("desc.binary_count", { ratios: String(p.pairRatios ?? "1:2"), pay: M("desc.pay_money_fixed", { amt: num(p.fixed) }), carry }), p);
     if (p.mode === "money") return sentence(M("desc.binary_money", { ratios: String(p.pairRatios ?? "1:2,1:1"), pay: num(p.fixed) > 0 ? M("desc.pay_money_fixed", { amt: num(p.fixed) }) : M("desc.pay_money_pct", { pct: num(p.payPct) }), carry }), p);
     if (p.mode === "cycle") {
       const [a = 1, b = 2] = String(p.cycleRatio).split(":").map(Number);

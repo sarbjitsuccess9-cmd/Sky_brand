@@ -192,6 +192,8 @@ export const en: Dict = {
   // SkyPlan v1 files + money legs + custom rules
   "comp.custom_rules": "Custom payout rules",
   "note.rule": "{name} ({who})",
+  "note.count_pair": "Pair {n} ({a}:{b} members): ₹{amt} per pair",
+  "desc.binary_count": "Binary by member count: every new member counts as one, whatever they buy. Pairs follow {ratios} (either leg may be the double, the last ratio repeats) and pay {pay}. Leftover members {carry}.",
   "note.money_pair": "Pair {n} ({ratio}): ₹{matched} matched at {pct}%",
   "note.money_pair_fixed": "Pair {n} ({ratio}): ₹{amt} per pair (₹{matched} matched)",
   "desc.binary_money": "Binary on money: each leg adds up the binary value of what was bought. Pairs follow {ratios} by money (the first pair may have either leg as the double, the last ratio repeats) and pay {pay}. Leftover money {carry}.",

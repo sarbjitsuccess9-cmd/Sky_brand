@@ -38,7 +38,7 @@
   "volume": {
     "_help": "WHAT COUNTS AS LEG VOLUME AND HOW LEGS ARE PAIRED (a binary on money).",
     "basis": "binaryValue",
-    "_help_basis": "What a purchase adds to a leg: \"pv\" (point value), \"price\", \"binaryValue\" (the money value you give each product below) or \"expr\" (your own formula in \"expr\").",
+    "_help_basis": "What a purchase adds to a leg: \"pv\" (point value), \"price\", \"binaryValue\" (the money value you give each product below) \"count\" (the NUMBER OF MEMBERS: every new member is exactly 1, whatever they buy — pairs then follow pairRatios by head-count, e.g. 1:2 = one member on one leg and two on the other, either leg may be the double) or \"expr\" (your own formula in \"expr\").",
     "expr": "order.bv * 2",
     "_help_expr": "Only with basis \"expr\": a formula. Variables: order.price, order.pv, order.bv, product.binaryValue, member.directs … numbers, + - * / %, comparisons, and/or/not, min/max/floor/ceil/round/abs/if(c,a,b).",
     "legMin": [
@@ -55,7 +55,7 @@
       "1:2",
       "1:1"
     ],
-    "_help_pairRatios": "The ratio of each pair BY MONEY: the first entry is the first pair (1:2 = one leg double the other, either one), the next entry the second pair … the LAST ratio repeats for ever.",
+    "_help_pairRatios": "The ratio of each pair (BY MONEY, or by head-count when basis is \"count\"): the first entry is the first pair (1:2 = one leg double the other, either one), the next entry the second pair … the LAST ratio repeats for ever.",
     "firstPairDouble": "stronger",
     "_help_firstPairDouble": "In the first pair, which leg is the double: \"stronger\" (the bigger leg) or \"weaker\".",
     "pay": {

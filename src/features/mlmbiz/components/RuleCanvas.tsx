@@ -45,7 +45,7 @@ function levelList(c: Component): { def: ParamDef; values: number[]; lenKey: str
 function amountBadge(c: Component): string | null {
   const p = resolved(c);
   if (c.type === "upline_levels") return `${lst(p.values).length} ${lst(p.values).length === 1 ? "level" : "levels"}${p.repeatLast ? " ∞" : ""}`;
-  if (p.mode === "fixed" || p.mode === "cycle") return `${inr(num(p.fixed))}${p.mode === "cycle" ? " / cycle" : c.type === "binary" ? " / pair" : ""}`;
+  if (p.mode === "fixed" || p.mode === "cycle" || p.mode === "count") return `${inr(num(p.fixed))}${p.mode === "cycle" ? " / cycle" : c.type === "binary" ? " / pair" : ""}`;
   if (num(p.pct) > 0) return `${num(p.pct)}%`;
   if (num(p.fixed) > 0) return inr(num(p.fixed));
   if (c.type === "extra") return p.mode === "fixed" ? inr(num(p.value)) : `${num(p.value)}%`;

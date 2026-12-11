@@ -3,6 +3,7 @@ import { Mail, MapPin, Phone } from "lucide-react";
 import { getSettings } from "@/lib/settings";
 import { Logo } from "./Logo";
 import { NewsletterForm } from "./NewsletterForm";
+import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
 
 const COLS = [
   {
@@ -62,6 +63,7 @@ export async function SiteFooter() {
     <footer className="relative overflow-hidden bg-night pb-24 text-white lg:pb-0">
       <div className="absolute -top-40 left-1/3 size-[600px] rounded-full bg-brand/15 blur-[140px]" />
       <div className="wrap relative">
+        <div className="pt-10"><BecomeInfluencerBanner variant="footer" /></div>
         {/* Big CTA strip */}
         <div className="grid gap-6 border-b border-white/10 py-12 md:grid-cols-[1.2fr_1fr] md:items-center">
           <div>

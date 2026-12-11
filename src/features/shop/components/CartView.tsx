@@ -31,7 +31,7 @@ export function CartView() {
 
   const line = (id: number) => priced?.lines.find((l) => l.id === id);
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
       <div className="space-y-3">
         {priced && priced.issues.length > 0 && (
           <div className="flex items-start gap-3 rounded-2xl border border-warn/30 bg-warn/5 p-4 text-[13px] text-[#9a5b00]">

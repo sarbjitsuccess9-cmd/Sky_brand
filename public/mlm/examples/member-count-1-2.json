@@ -1,0 +1,52 @@
+{
+  "_help": "Binary by member count: 1 member on one leg + 2 on the other pays ₹300 a pair (either leg may be the double), ₹300 direct per member",
+  "skyplan": 1,
+  "name": "Member-count binary",
+  "structure": {
+    "legs": 2,
+    "placement": "breadth"
+  },
+  "volume": {
+    "basis": "count",
+    "pairRatios": [
+      "1:2"
+    ],
+    "pay": {
+      "fixed": 300
+    },
+    "carry": "forever",
+    "caps": {
+      "weekly": 80000
+    }
+  },
+  "offers": [
+    {
+      "id": "pack",
+      "name": "Joining Pack 2500",
+      "kind": "product",
+      "price": 2500,
+      "pv": 2500,
+      "binaryValue": 100,
+      "directIncome": 300,
+      "spillIncome": 0
+    }
+  ],
+  "rules": [
+    {
+      "id": "direct",
+      "name": "Direct income",
+      "on": "join",
+      "who": "sponsor",
+      "amount": {
+        "table": {
+          "pack": 300
+        }
+      }
+    }
+  ],
+  "settings": {
+    "activePV": 0,
+    "repurchaseCounts": false,
+    "cycle": "weekly"
+  }
+}

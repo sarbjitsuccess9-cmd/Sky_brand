@@ -25,7 +25,7 @@ export const structureSchema = z.object({
 }).strict();
 
 export const volumeSchema = z.object({
-  basis: z.enum(["pv", "price", "binaryValue", "expr"]),
+  basis: z.enum(["pv", "price", "binaryValue", "count", "expr"]),
   expr: expr.optional(),
   legMin: z.array(n0).max(3).optional(),
   requireDirects: z.object({ left: n0.max(100).optional(), right: n0.max(100).optional() }).strict().optional(),
