@@ -19,7 +19,7 @@ const SKY_COLS = `r.id, r.target_type, r.target_role, r.target_id, r.reviewer_ro
   r.status, r.reply_body, r.reply_at, r.helpful_count, r.report_count, r.created_at, 'sky' AS source`;
 // Legacy product_reviews rows (written by the old review form) are read as published reviews.
 const LEGACY_COLS = `-r.id AS id, 'product' AS target_type, '' AS target_role, r.product_id AS target_id, IF(r.user_id IS NULL, 'guest', 'customer') AS reviewer_role, COALESCE(r.user_id, 0) AS reviewer_id,
-  r.name AS reviewer_name, r.verified_purchase AS verified, r.rating, r.title, r.review AS body, NULL AS photos, 'published' AS status, NULL AS reply_body, NULL AS reply_at, 0 AS helpful_count, 0 AS report_count, r.created_at, 'legacy' AS source`;
+  CONVERT(r.name USING utf8mb4) COLLATE utf8mb4_unicode_ci AS reviewer_name, r.verified_purchase AS verified, r.rating, CONVERT(r.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title, CONVERT(r.review USING utf8mb4) COLLATE utf8mb4_unicode_ci AS body, NULL AS photos, 'published' AS status, NULL AS reply_body, NULL AS reply_at, 0 AS helpful_count, 0 AS report_count, r.created_at, 'legacy' AS source`;
 
 /** Published reviews of one target, newest first (helpful first with sort "helpful"). Products also include legacy reviews; a business includes reviews of its products. */
 export async function listReviews(ref: TargetRef, o: { limit?: number; offset?: number; sort?: "new" | "helpful" | "high" | "low" } = {}): Promise<(ReviewRow & { about?: string | null })[]> {

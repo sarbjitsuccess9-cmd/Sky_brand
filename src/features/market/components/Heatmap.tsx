@@ -64,7 +64,7 @@ export function Heatmap({ tiles, tone = "light", drillBase }: { tiles: Tile[]; t
           return drillBase ? (
             <Link key={t.series} href={`${drillBase}&series=${encodeURIComponent(t.series)}`} className={cls} style={style} aria-label={label} title={label}>{inner}</Link>
           ) : (
-            <div key={t.series} className={cls} style={style} role="img" aria-label={label} title={label} tabIndex={0}>{inner}</div>
+            <div key={t.series} className={cls} style={style} role="img" aria-label={label} title={label}>{inner}</div>
           );
         })}
       </div>
