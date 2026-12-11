@@ -123,7 +123,7 @@ FROM sky_supply_connections c WHERE EXISTS (SELECT 1 FROM sky_supply_messages m 
 INSERT INTO biz_messages (thread_id, sender_role, sender_id, body, created_at, read_at)
 SELECT t.id, m.sender_role, m.sender_id, m.body, m.created_at, m.read_at
 FROM sky_supply_messages m
-JOIN biz_threads t ON t.context_type = 'supply' AND t.context_ref = CAST(m.connection_id AS CHAR)
+JOIN biz_threads t ON t.context_type = 'supply' AND t.context_ref COLLATE utf8mb4_unicode_ci = CAST(m.connection_id AS CHAR) COLLATE utf8mb4_unicode_ci
 WHERE NOT EXISTS (SELECT 1 FROM biz_messages x WHERE x.thread_id = t.id)
 ORDER BY m.id;
 

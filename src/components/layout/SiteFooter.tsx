@@ -3,6 +3,8 @@ import { Mail, MapPin, Phone } from "lucide-react";
 import { getSettings } from "@/lib/settings";
 import { Logo } from "./Logo";
 import { NewsletterForm } from "./NewsletterForm";
+import { getSocialHandles } from "@/features/seo/social";
+import { SocialLinks } from "@/features/seo/components/SocialIcons";
 import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
 
 const COLS = [
@@ -58,7 +60,7 @@ const COLS = [
 ] as const;
 
 export async function SiteFooter() {
-  const s = await getSettings();
+  const [s, handles] = await Promise.all([getSettings(), getSocialHandles()]);
   return (
     <footer className="relative overflow-hidden bg-night pb-24 text-white lg:pb-0">
       <div className="absolute -top-40 left-1/3 size-[600px] rounded-full bg-brand/15 blur-[140px]" />
@@ -86,6 +88,7 @@ export async function SiteFooter() {
               <li className="flex items-center gap-2"><Mail className="size-4 text-glow" /> {s.support_email || "support@skybrand.in"}</li>
               <li className="flex items-center gap-2"><MapPin className="size-4 text-glow" /> Mumbai · Bengaluru · Dubai · London</li>
             </ul>
+            <SocialLinks handles={handles} className="mt-5" />
           </div>
           {COLS.map((c) => (
             <div key={c.title}>
@@ -106,9 +109,16 @@ export async function SiteFooter() {
         <div className="flex flex-col gap-4 border-t border-white/10 py-6 text-[12px] text-white/50 md:flex-row md:items-center md:justify-between">
           <p>© {new Date().getFullYear()} Sky Brand. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-4">
-            <Link href="/support#terms" className="hover:text-white">Terms & conditions</Link>
-            <Link href="/support#privacy" className="hover:text-white">Privacy policy</Link>
-            <Link href="/support#shipping" className="hover:text-white">Shipping policy</Link>
+            <Link href="/legal/terms" className="hover:text-white">Terms & conditions</Link>
+            <Link href="/legal/privacy" className="hover:text-white">Privacy policy</Link>
+            <Link href="/legal/shipping" className="hover:text-white">Shipping policy</Link>
+            <Link href="/legal/refund-cancellation" className="hover:text-white">Refunds</Link>
+            <Link href="/about" className="hover:text-white">About</Link>
+            <Link href="/what-we-provide" className="hover:text-white">What we provide</Link>
+            <Link href="/compare" className="hover:text-white">Compare</Link>
+            <Link href="/faq" className="hover:text-white">FAQ</Link>
+            <Link href="/blog" className="hover:text-white">Blog</Link>
+            <Link href="/in" className="hover:text-white">Local guides</Link>
           </div>
           <div className="flex items-center gap-2" aria-label="Payment methods">
             {["VISA", "Mastercard", "RuPay", "UPI", "COD"].map((p) => (

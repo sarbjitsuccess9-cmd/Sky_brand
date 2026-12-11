@@ -7,6 +7,7 @@ import { getStoreTokens, listFonts } from "@/features/storefront/queries";
 import { StorefrontEditor } from "@/features/engine/storefront/StorefrontEditor";
 import { createStorefrontAction } from "@/features/engine/storefront/actions";
 import { parseSettings } from "@/features/storefront/types";
+import { StorefrontSeoEditor } from "@/features/seo/components/StorefrontSeoEditor";
 import { EmptyState } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
 
@@ -49,6 +50,9 @@ export default async function StorefrontPage() {
         published={site.is_published === 1}
         origin={origin}
       />
+      <div className="mt-8">
+        <StorefrontSeoEditor ownerId={me.id} websiteId={site.id} />
+      </div>
     </>
   );
 }

@@ -17,7 +17,7 @@ existing **mvogms MySQL schema**. Don't read the whole repo — use the map belo
 | Experts (consultants + bookings) | `/experts/*`, `/admin/experts` | `src/features/experts` | docs/modules/experts.md |
 | Business types directory + storefront designs | `/business/*`, `/stores` | `src/features/business`, `storefront` | docs/modules/business.md |
 | Plans (Spark → Empire) | `/you#plans`, `/engine/billing`, `/admin/plans` | `src/features/home/plans.ts` | docs/modules/home.md |
-| Sky Academy (courses, enrolment) | `/learn/*`, `/admin/academy` | `src/features/learn` | docs/modules/learn.md |
+| Sky Academy — Degrees & Courses (access modes, watch rules, certificates) | `/learn/*`, `/learn/verify/[code]`, `/admin/academy/courses` | `src/features/learn` | docs/modules/learn.md |
 | Payments (Razorpay), live chat, callbacks | `/support#chat`, `/admin/support` | `src/features/payments`, `src/features/support` | docs/modules/payments.md, support.md |
 | MLM — Sky's own network (binary 1:1) | `/network/*`, `/admin/mlm` | `src/features/mlm` | docs/modules/mlm.md |
 | MLM member experience (profile, ID card, videos/ads, loader) | `/network/profile`, `/admin/mlm-media` | `src/features/mlm/profile`, `media` | docs/modules/mlm-member.md |
@@ -28,7 +28,13 @@ existing **mvogms MySQL schema**. Don't read the whole repo — use the map belo
 | Setup gate, merchant gateways, upcoming sales | `/engine/setup`, `/engine/gateways`, `/sales` | `src/features/engine/setup`, `gateways`, `sales` | docs/modules/setup-gateways-sales.md |
 | Programs (one at a time), app config | `/programs`, `/admin/app-config`, `/api/app-config` | `src/features/programs`, `appConfig` | docs/modules/programs.md |
 | Invoicing / bill generator (Ignite+; admin has its own) | `/engine/invoices/*`, `/admin/invoices/*`, `/i/[token]`, `/api/invoicing/*` | `src/features/invoicing` | docs/modules/invoicing.md, invoicing-reports.md |
+| Webinars (state/city/country events, tickets, host, reminders) | `/webinars/*`, `/admin/webinars` | `src/features/webinars` | docs/modules/webinars.md |
+| Visibility: highlights, ranking, promotions, reviews | `/engine\|seller/promote`, `/admin/visibility` | `src/features/visibility`, `reviews` | docs/modules/visibility.md |
+| Contact privacy + recorded business chat, urgent calls | `/engine\|seller\|account/messages` | `src/features/privacy` | docs/modules/privacy.md |
+| Contact registry (staff roles, contact options, requests) | `/engine/help`, `/seller/help`, `/admin/support?view=` | `src/features/support` | docs/modules/support.md |
+| Influencers & creator marketplace | `/influencers/*`, `/creator`, `/engine\|seller/influencers`, `/admin/influencers` | `src/features/influencers` | docs/modules/influencers.md |
 | Mobile app (PWA, Capacitor shell, `/api/v1`, push) | `/api/v1/*`, `/offline`, `/.well-known/*` | `src/features/appsupport`, `src/lib/native`, `src/app/api/v1`, `capacitor/` | docs/modules/app.md, docs/MOBILE.md |
+| SEO, content engine, AI search (sitemap, robots, llms.txt, blog/vlogs, FAQ, compare, local `/in`, legal) | `/blog`, `/faq`, `/compare`, `/in`, `/what-we-provide`, `/about`, `/legal/*`, `/sitemap.xml`, `/llms.txt`, `/admin/seo` | `src/features/seo` | docs/modules/seo.md |
 | Media (images/videos) | `/media/*` | `src/lib/media.ts`, `public/media` | docs/MEDIA.md |
 | Database | — | `db/migrations`, `db/seeds`, `src/lib/db.ts` | docs/DATABASE.md |
 

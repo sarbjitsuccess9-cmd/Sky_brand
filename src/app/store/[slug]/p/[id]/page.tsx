@@ -6,6 +6,7 @@ import { getProduct, getReviews, listProducts } from "@/features/catalog/queries
 import { loadStore } from "@/features/storefront/load";
 import { StoreFrame } from "@/features/storefront/components/StoreFrame";
 import { StoreBuyBox, StoreProductCard } from "@/features/storefront/components/StoreClient";
+import { storeProductMetadata } from "@/features/seo/storefront";
 import { discountPercent, formatINR, toNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,7 @@ type Params = { params: Promise<{ slug: string; id: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { id } = await params;
   const p = await getProduct(Number.parseInt(id, 10) || 0);
-  return p ? { title: { absolute: `${p.name} — ${p.seller_name}` }, description: p.headline ?? undefined, openGraph: { images: [p.image_path] } } : {};
+  return p ? storeProductMetadata(p) : { robots: { index: false } }; // SEO module: canonical points at /shop/p/<id-slug>
 }
 
 // /store/<slug>/p/<id> — a product inside an entrepreneur's storefront.

@@ -1,0 +1,58 @@
+# SEO & AI-search engine (module `seo`)
+
+Technical SEO, a content engine (posts / vlogs / FAQs), comparison pages, local pages, legal/about pages, social handles,
+storefront SEO fields and a daily automation job. Code: `src/features/seo/*`. Admin: `/admin/seo`.
+
+**Be honest about what SEO can do.** Everything here makes pages crawlable, accurate, fast and easy for Google, Bing and AI
+assistants to understand and cite. Nothing guarantees a ranking, a "top" position, or that an AI model will mention Sky Brand.
+Competitor comparisons are factual, dated and sourced (see below) — no hidden text, cloaking or keyword stuffing.
+
+## Routes
+| Route | What |
+|---|---|
+| `/sitemap.xml` → `/sitemap/<kind>-<n>.xml` | Sitemap index; kinds `pages posts products categories business stores courses webinars experts local`, ≤ 5,000 URLs per chunk (`CHUNK` in `sitemapData.ts`; products are chunked in SQL). `lastmod` from real update times; image entries (products, stores, posts) and video entries (vlogs). Stores appear the moment `user_websites.is_published = 1` and the owner's directory visibility is public; products the moment `status = 1`. |
+| `/robots.txt` (`app/robots.ts`) | Allow all; disallows `/engine /seller /admin /network /franchise /api/ /account /checkout /cart /login …`; per-AI-bot allow/deny from settings. |
+| `/llms.txt`, `/llms-full.txt` | Generated from the DB (what we provide, key URLs, policies, comparisons, FAQ, recent articles, social). 10-min cache; daily job clears it. |
+| `/og?title=&kicker=` | Generated 1200×630 social card (`next/og`); default image of `buildMetadata`. |
+| `/<SEO_INDEXNOW_KEY>.txt` | IndexNow ownership file (rewrite in `next.config.ts` → `/api/seo/indexnow-key/[key]`). |
+| `/blog`, `/blog/vlogs`, `/blog/[slug]` | Blog + vlog CMS pages. Post page: summary, key-takeaways box, TOC, video **with transcript beside it (server-rendered)**, FAQ ("questions this answers"), related posts, share, "last updated" (only moves on a real edit). Scheduled posts go live by themselves when `published_at` passes. |
+| `/faq`, `/faq/[category]` | FAQ from `sky_faqs` (incl. "Why Sky Brand" category). |
+| `/compare`, `/compare/[competitor]` | IndiaMART, JustDial, TradeIndia, ExporterIndia, DialFortrade. |
+| `/what-we-provide`, `/about`, `/legal`, `/legal/[slug]` | From `sky_pages` (versioned). Legal slugs: `terms privacy refund-cancellation shipping seller-terms network-disclosure acceptable-use cookies data-deletion`. |
+| `/in`, `/in/[state]`, `/in/[state]/[city]`, `/in/[state]/[city]/[type]` | Local pages (one catch-all route). |
+| `/admin/seo/*` | Overview + health, content & calendar & refresh queue, post editor, question bank, comparisons & facts, pages, settings & social. |
+| `POST /api/seo/run` | Daily job entry (secret protected). |
+
+## Code
+- `metadata.ts` — `buildMetadata({title, description, path, image, type, noindex, keywords, prev, next, languages})` (canonical, OG, Twitter, robots, pagination, hreflang), `isFilteredListing(sp)`.
+- `jsonld.tsx` — `JsonLd`, `organizationLd` (sameAs from `sky_social_handles`), `websiteLd` (+SearchAction), `breadcrumbLd`, `faqLd`, `articleLd`, `videoLd` (transcript), `courseLd`, `eventLd`, `localServiceLd`, `storeLd`, `itemListLd`, `SiteJsonLd` + `SeoHead` (in `(site)/layout.tsx`: Organization/WebSite, Search Console/Bing verification meta, GA/GTM). Product JSON-LD: reuse `productJsonLd` from `features/catalog/seo.ts`.
+- `markdown.tsx` — `Md` renders markdown-lite to React elements (no raw HTML), `mdHeadings`, `mdPlain`, `readingMinutes`.
+- `queries.ts` (posts, FAQs, pages, competitors/facts), `local.ts` (guides, bundles, **quality gate**), `sitemapData.ts`, `llms.ts`, `daily.ts`, `storefront.tsx`, `searchLog.ts`, `actions.ts` (all zod + `requireRole("admin")`), `contentUtil.ts`.
+
+## Tables (migration `079_seo.sql`, seed `095_seo.sql` — INSERT IGNORE)
+`sky_seo_settings` (k/v) · `sky_social_handles` · `sky_posts` (`updated_at` is set only by a real content edit; `content_hash` detects it) · `sky_seo_questions` (180 seeded) · `sky_faqs` (40 seeded) · `sky_pages` + `sky_page_versions` · `sky_competitors` + `sky_seo_facts` (source, status pending/verified/disputed/retired, `verify_by`) · `sky_local_guides` (all 28 states + 8 UTs) · `sky_search_log` · `sky_seo_store` (per-store / per-product SEO overrides) · `sky_seo_url_state`, `sky_seo_runs`, `sky_seo_health`, `sky_seo_refresh`.
+
+## Local pages and the quality gate
+State pages carry curated unique guidance (GST code, registrations, single-window pointers) so they are indexable. City and city+category pages are **indexable only if** they list ≥ `local_min_city_items` real items (publicly listed stores, webinars, warehouses, experts — products count through their store) **and** are not an identical item set to their parent. Otherwise they render with `noindex, follow` and are left out of the sitemap. Thresholds: Admin → SEO → Settings. Stores hidden from the directory (privacy prefs) are never listed, put in the sitemap or indexed.
+
+## Storefront SEO (entrepreneurs)
+Automatic: `/store/[slug]` gets title/description/OG/robots and `Store` + product `ItemList` JSON-LD from brand data (phone only if the owner made contact public). Owner overrides: `<StorefrontSeoEditor ownerId={session.uid} websiteId={store.websiteId} />` (`features/seo/components/StorefrontSeoEditor.tsx`) with `saveStoreSeoAction` (ownership-checked). **Embed it in Engine → Storefront** (`src/app/engine/storefront/page.tsx`); not yet embedded. In-store product pages canonicalise to `/shop/p/<id-slug>`.
+
+## Comparison pages: rules
+Only claims true of Sky Brand in this codebase; competitor text is a neutral public description, never prices. Every page shows "based on publicly available descriptions, last reviewed <date>; trademarks belong to their owners". Admin → SEO → Comparisons shows every claim with source, status (all seeded as **pending** — a reviewer must verify) and `verify_by` (overdue is flagged). Don't add competitor names to hidden text or meta keywords.
+
+## Daily automation
+`node --env-file-if-exists=.env.local scripts/seo-daily.mjs` calls `POST {SITE_URL}/api/seo/run` (app must be running). Cron: `15 6 * * * cd /srv/sky && node --env-file=.env.local scripts/seo-daily.mjs`; Windows Task Scheduler: program `node`, args `--env-file=.env.local scripts/seo-daily.mjs`, start in the project folder. Env: `SITE_URL`/`APP_URL`, `SEO_CRON_SECRET` (required in production; dev accepts loopback only), `SEO_INDEXNOW_KEY`, `SEO_DAILY_SKIP_FETCH=1`.
+Each run (idempotent): snapshot all sitemap URLs (new/changed), clear + rebuild llms files, **IndexNow ping only for new/changed URLs and only if the key is set and the site is a public https host (never localhost/private)**, recompute the refresh queue (posts past `stale_days`, past `review_due_at` or low views; checklist: facts, transcript, takeaways, FAQs, internal links — never bumps dates), pick 5 "questions to answer today" (zero-result site searches from `sky_search_log` join the bank), and write the SEO health report (missing/short meta, thin pages, duplicate titles, vlogs without transcript, store/product gaps, broken internal links, slow pages, JSON-LD parse/required-field checks).
+
+## Search Console / Analytics (manual)
+1. Search Console → add property → HTML tag method → paste the `content` value in Admin → SEO → Settings (rendered in `<head>`), or verify by DNS.
+2. Submit `https://<site>/sitemap.xml` in Search Console and Bing Webmaster Tools.
+3. GA4: paste the `G-…` measurement ID in Settings; add a cookie-consent banner before enabling for visitors in regions that require it.
+4. IndexNow: generate a key (8–128 letters/digits), set `SEO_INDEXNOW_KEY`, deploy over https, run the daily job.
+
+## Wiring left for page owners
+- Learn course page → `<JsonLd data={courseLd({...})} />`; webinar page → `eventLd({...})` (pure builders in `jsonld.tsx`); category/business/experts/stores index pages → `buildMetadata` for canonical + OG (only the home page, shop, store and store-product pages are wired here).
+- Reviews fork: pass aggregate rating into `storeLd` / `productJsonLd` when ready.
+- Product page (`/shop/p/**`): use `productJsonLd` + canonical.
+- Social handles are placeholders (hidden until `is_placeholder` is cleared with real URLs in Admin → SEO → Settings); expose `getSocialHandles()` to the app config if the app needs them.

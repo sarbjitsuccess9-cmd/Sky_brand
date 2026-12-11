@@ -4,17 +4,14 @@ import { getStoreBySlug, getStoreGallery, getStoreReviews, getStoreStats } from 
 import { loadStore } from "@/features/storefront/load";
 import { StoreFrame } from "@/features/storefront/components/StoreFrame";
 import { StoreSections } from "@/features/storefront/components/StoreSections";
+import { storeMetadata, StoreJsonLd } from "@/features/seo/storefront";
 
 type Params = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const store = await getStoreBySlug((await params).slug);
-  if (!store) return { title: "Store not found" };
-  return {
-    title: { absolute: `${store.business.name} — ${store.settings.tagline || "Official store"}` },
-    description: store.settings.intro.slice(0, 160),
-    openGraph: { images: [store.settings.heroImage] },
-  };
+  if (!store) return { title: "Store not found", robots: { index: false } };
+  return storeMetadata(store); // SEO module: title / description / social card / robots (owner overrides in sky_seo_store)
 }
 
 // /store/<slug> — an entrepreneur's live storefront, rendered from user_websites.settings + its template.
@@ -29,6 +26,7 @@ export default async function StorePage({ params }: Params) {
   ]);
   return (
     <StoreFrame store={store} isOwner={isOwner} templates={templates}>
+      <StoreJsonLd store={store} products={products} rating={stats.rating ? { value: stats.rating, count: reviews.length } : null} />
       <StoreSections d={{ store, products, reviews, gallery, stats, isOwner }} />
     </StoreFrame>
   );

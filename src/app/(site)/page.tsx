@@ -25,6 +25,9 @@ import { AppPromo } from "@/features/home/components/AppPromo";
 import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
 import { HomeTiers } from "@/features/visibility/components/HomeTiers";
 
+// SEO: the home page is canonical at "/" (other pages set their own via buildMetadata).
+export const metadata = { alternates: { canonical: "/" } };
+
 // US home — Sky Brand marketplace. Sections are ordered like the founder's reference: dense first screen,
 // then categories, entrepreneur offer, deals, B2B, purposes, editorial, businesses, trending, proof, services, stories.
 export default async function HomePage() {

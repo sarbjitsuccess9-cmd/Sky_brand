@@ -27,7 +27,7 @@ async function build(full: boolean): Promise<string> {
   L.push(`# ${seo.org_name}`, "", `> ${seo.org_description}`, "");
   L.push("Sky Brand is an India-focused platform. Facts below are generated from the live site database; for anything involving money, law or tax, follow the linked policy pages and consult a professional.", "");
   L.push("## What Sky Brand provides", "");
-  for (const sec of provide?.sections ?? []) L.push(`- [${sec.heading}](${absUrl(sec.href || "/what-we-provide")}): ${mdPlain(sec.body).slice(0, full ? 600 : 180)}`);
+  for (const sec of (provide?.sections ?? []).filter((x) => x.id !== "intro")) L.push(`- [${sec.heading}](${absUrl(sec.href || "/what-we-provide")}): ${mdPlain(sec.body).slice(0, full ? 600 : 180)}`);
   L.push("", "## Key pages", "");
   const key: [string, string, string][] = [
     ["Shop (marketplace)", "/shop", "Products and services from verified sellers and founders."],
