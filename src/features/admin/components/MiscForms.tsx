@@ -1,5 +1,6 @@
 "use client";
 
+import { parseFeatures } from "@/lib/format";
 import { Send, Trash2 } from "lucide-react";
 import {
   deleteSetting,
@@ -77,12 +78,8 @@ export function ModuleEdit({ m, categories }: { m: { id: number; name: string; d
 
 /* ── Plans ────────────────────────────────────────────────────────────────────────── */
 export function PlanForm({ p }: { p: PlanRow }) {
-  let features: string[] = [];
-  try {
-    features = JSON.parse(p.plan_features ?? "[]");
-  } catch {
-    features = [];
-  }
+  // mysql2 hands JSON columns back already parsed (array/object); older rows may hold a plain string — parseFeatures copes with all of them.
+  const features = parseFeatures(p.plan_features);
   return (
     <ActionForm action={savePlan} className="space-y-2.5">
       <input type="hidden" name="id" value={p.id} />

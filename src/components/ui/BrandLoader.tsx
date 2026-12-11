@@ -19,7 +19,7 @@ const CSS = `
 .sbl-logo{position:relative;width:132px;height:132px;display:grid;place-items:center}
 .sbl-ring{position:absolute;inset:-14px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 30%,#22d3ee,#1463ff,transparent 80%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:sbl-spin 1.4s cubic-bezier(.5,.1,.3,1) both,sbl-fade-in .4s ease both}
 .sbl-tile{animation:sbl-pop .6s cubic-bezier(.2,.9,.3,1.2) both}
-.sbl-s{stroke-dasharray:1;stroke-dashoffset:1;animation:sbl-draw 1s .35s cubic-bezier(.6,0,.2,1) forwards}
+.sbl-s{opacity:0;animation:sbl-fade-in .9s .35s ease forwards}
 .sbl-dot{transform-origin:35.6px 34.6px;animation:sbl-dot .5s 1.2s cubic-bezier(.2,1.6,.4,1) both}
 .sbl-name{font-family:var(--font-display,inherit);font-weight:800;font-size:clamp(26px,6vw,40px);letter-spacing:.04em;background:linear-gradient(100deg,#fff 0 35%,#22d3ee 48%,#fff 60% 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sbl-sweep 1.4s .9s ease-in-out both,sbl-rise .6s .7s ease both}
 .sbl-sub{font-size:14px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.6);animation:sbl-rise .6s 1s ease both}
@@ -71,15 +71,13 @@ export function BrandLoader({ open, onDone, duration = 2000, title = "Sky Brand"
             <span className="sbl-ring" />
             <svg viewBox="0 0 48 48" width="132" height="132" fill="none">
               <defs>
-                <linearGradient id="sbl-g" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#85ADFF" />
-                  <stop offset=".45" stopColor="#1463FF" />
-                  <stop offset="1" stopColor="#22D3EE" />
+                <linearGradient id="sbl-g" x1="10" y1="40" x2="38" y2="8" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#26A5EC" />
+                  <stop offset="1" stopColor="#7CC4FF" />
                 </linearGradient>
               </defs>
               <rect className="sbl-tile" width="48" height="48" rx="14" fill="#0b1226" stroke="rgba(255,255,255,.12)" />
-              <path className="sbl-s" pathLength={1} d="M33.5 15.2c-2.3-2.1-5.6-3.4-9.3-3.4-5.7 0-9.9 3-9.9 7.6 0 4.5 3.7 6.3 9.5 7.5 4.5.9 6.1 1.9 6.1 3.8 0 2.1-2.3 3.5-5.8 3.5-3.5 0-6.6-1.4-8.8-3.7" stroke="url(#sbl-g)" strokeWidth="4.6" strokeLinecap="round" />
-              <circle className="sbl-dot" cx="35.6" cy="34.6" r="2.9" fill="#22D3EE" />
+              <text className="sbl-s logo-font" x="24" y="24" textAnchor="middle" dominantBaseline="central" fontSize="38" fill="url(#sbl-g)" transform="rotate(180 24 24)">S</text>
             </svg>
           </div>
           <p className="sbl-name">{title.toUpperCase()}</p>

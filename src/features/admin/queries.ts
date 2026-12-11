@@ -537,7 +537,7 @@ export type PlanRow = {
   plan_type: string;
   plan_duration_months: number;
   plan_price: number;
-  plan_features: string | null;
+  plan_features: unknown;
   is_active: number;
   subscribers: number;
   // sky_plan_details (NULL = not shown on /you or in Engine → Billing)
