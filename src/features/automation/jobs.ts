@@ -93,6 +93,11 @@ export const JOB_HANDLERS: Record<string, JobFn> = {
     await exec("DELETE FROM sky_automation_scheduled WHERE status <> 'waiting' AND created_at < NOW() - INTERVAL 30 DAY");
     return `purged ${a.affectedRows} events, ${b.affectedRows} runs, ${c.affectedRows} deliveries, ${d.affectedRows} AI calls, ${e.affectedRows} job runs`;
   },
+  "leads.sweep": async () => (await import("@/features/leads/core")).runLeadSweep(), // LD
+  "docs.sweep": async () => { // LD
+    const [d, e] = await Promise.all([import("@/features/docmgmt/core"), import("@/features/enquiries/sweep")]);
+    return `${await d.runDocSweep()}; ${await e.runEnquirySweep()}`;
+  },
   "notifications.sweep": async () => {
     const { runNotificationSweep } = await import("@/features/notifications/sweep");
     const r = await runNotificationSweep();

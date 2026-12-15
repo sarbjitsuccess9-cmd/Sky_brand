@@ -260,8 +260,11 @@ export async function adminLoginAction(_prev: AuthState, fd: FormData): Promise<
   const password = field(fd, "password");
   if (!login || !password) return { error: "Enter your email and password.", fields: { email: login } };
   if (!allow(`admin-login:${await clientIp()}`, 15, 10 * MINUTE)) return { error: "Too many attempts. Try again in a few minutes.", fields: { email: login } };
+  // `users` is the staff table. Old PHP rows may carry other user_type spellings and a 0/1 or text status, so accept those.
   const u = await one<{ id: number; firstname: string; lastname: string; email: string; password: string; status: number }>(
-    "SELECT id, firstname, lastname, email, password, status FROM users WHERE (email = ? OR username = ?) AND user_type = 'admin' LIMIT 1",
+    `SELECT id, firstname, lastname, email, password,
+            IF(status = 1 OR LOWER(COALESCE(is_active,'')) IN ('1','yes','active','true','y'), 1, 0) AS status
+       FROM users WHERE (LOWER(email) = ? OR LOWER(username) = ?) ORDER BY (user_type = 'admin') DESC, id LIMIT 1`,
     [login, login],
   );
   const v = u ? await verifyPassword(password, u.password) : { ok: false, needsRehash: false };

@@ -1,5 +1,6 @@
 "use server";
 
+import { captureLeadSafe } from "@/features/leads/core"; // LD
 import { z } from "zod";
 import { exec } from "@/lib/db";
 import { field } from "@/lib/utils";
@@ -30,7 +31,7 @@ export async function partnerLeadAction(_prev: LeadState, fd: FormData): Promise
   const parsed = schema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, fields: raw };
   const d = parsed.data;
-  await exec("INSERT INTO partner_leads (name, email, phone, company, interest, message) VALUES (?, ?, ?, ?, ?, ?)", [
+  const ins = await exec("INSERT INTO partner_leads (name, email, phone, company, interest, message) VALUES (?, ?, ?, ?, ?, ?)", [
     d.name,
     d.email,
     d.phone || null,
@@ -38,5 +39,6 @@ export async function partnerLeadAction(_prev: LeadState, fd: FormData): Promise
     d.interest,
     d.message || null,
   ]);
+  await captureLeadSafe({ source: d.interest === "seller" ? "become_seller" : "partner_form", sourceRef: `partner_leads:${ins.insertId}`, interest: d.interest, name: d.name, email: d.email, phone: d.phone, company: d.company, message: d.message }); // LD
   return { ok: true };
 }

@@ -70,7 +70,8 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/lender-desk", label: "Lender desk", icon: "bank", module: "finance", keywords: "loans funding" },
   // Growth
   { href: "/admin/leads", label: "Leads", icon: "briefcase", module: "leads", badge: "leads", keywords: "enquiries crm" },
-  { href: "/admin/documents", label: "Documents", icon: "filecheck", module: "documents", badge: "docs", keywords: "gst msme kyc review" },
+  { href: "/admin/enquiries", label: "Enquiries", icon: "briefcase", module: "leads", keywords: "enquiry engine offers picks partners anonymised professionals assign quota" },
+  { href: "/admin/documents", label: "Documents", icon: "filecheck", module: "documents", badge: "docs", keywords: "gst msme kyc review cases checklist renewals templates turnaround" },
   { href: "/admin/keywords", label: "Keywords", icon: "search", module: "keywords", keywords: "seo rank tracker clusters search terms cannibalisation" },
   { href: "/admin/ads", label: "Advertising", icon: "megaphone", module: "ads", keywords: "ads campaigns advertisers slots inventory wallet approvals sponsored" },
   { href: "/admin/visibility", label: "Visibility & reviews", icon: "megaphone", module: "ads", keywords: "ranking promotions highlights" },

@@ -1,5 +1,6 @@
 "use server";
 
+import { captureLeadSafe } from "@/features/leads/core"; // LD
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
@@ -54,12 +55,13 @@ export async function supportContactAction(_prev: FormState, fd: FormData): Prom
   const topic = field(fd, "topic");
   const order = field(fd, "order");
   const message = [topic && `Topic: ${topic}`, order && `Order: ${order}`, p.data.message].filter(Boolean).join("\n");
-  await exec("INSERT INTO partner_leads (name, email, phone, interest, message) VALUES (?, ?, ?, 'support', ?)", [
+  const ins = await exec("INSERT INTO partner_leads (name, email, phone, interest, message) VALUES (?, ?, ?, 'support', ?)", [
     p.data.name,
     p.data.email.toLowerCase(),
     p.data.phone || null,
     message,
   ]);
+  await captureLeadSafe({ source: "contact_form", sourceRef: `partner_leads:${ins.insertId}`, interest: "support", name: p.data.name, email: p.data.email, phone: p.data.phone, message }); // LD
   return { ok: true, message: "Got it — a real person will reply within 2 hours (9 am – 9 pm IST)." };
 }
 

@@ -18,3 +18,5 @@ ios/
 .DS_Store
 npm-debug.log*
 *.log
+storage/private/*
+!storage/private/.gitkeep

@@ -15,6 +15,8 @@ export type PaymentPurpose =
   | "subscription_cycle"
   | "promotion" // highlight / ad placement (refId = sky_promotions.id; handler creates sky_highlights)
   | "ad_wallet" // Sky Ads pre-paid wallet top-up (refId = sky_ad_topups.id; handler credits the wallet)
+  | "pro_plan" // professional partner plan (refId = sky_pro_plans.plan_key; price set by the server from the plan)
+  | "pro_credits" // extra enquiry credits for a professional (refId = sky_pro_credit_packs.pack_key)
   | "test_payment"; // ₹1 self-test from Admin → Support → Payments (does nothing when paid) // Business Engine plan for a billing cycle (refId = "<plan_id>:<monthly|halfyearly|yearly>")
 
 export type PayInput = {
