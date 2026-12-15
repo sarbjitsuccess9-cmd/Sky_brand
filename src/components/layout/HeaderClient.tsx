@@ -291,7 +291,9 @@ export function AccountMenu({ session }: { session: Session | null }) {
             ? [{ href: "/network", label: "My network", icon: LayoutDashboard }]
             : session.role === "franchise"
               ? [{ href: "/franchise", label: "Franchise desk", icon: LayoutDashboard }]
-              : [
+              : session.role === "pro"
+                ? [{ href: "/pro", label: "Partner desk", icon: LayoutDashboard }, { href: "/pro/leads", label: "Enquiries", icon: Package }]
+                : [
             { href: "/account", label: "My orders", icon: Package },
             { href: "/account/wishlist", label: "Wishlist", icon: Heart },
             { href: "/account/messages", label: "Messages", icon: MessageSquareText },
