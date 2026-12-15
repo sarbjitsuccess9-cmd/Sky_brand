@@ -63,3 +63,6 @@ Escalation rules (`staff/actions.ts`): nobody changes their own role/overrides/s
 - Original panel works on existing tables plus `db/migrations/001` and `003`; RB adds 080–081 (see above).
 
 - AU (workstream): Automation & AI lives in `/admin/automation`, see docs/modules/automation.md (module key `automation`, nav item in `modules.ts`, dashboard card in `widgets.ts`).
+
+## LD — Leads, enquiries, documentation
+Leads CRM, the enquiry engine and documentation management have their own docs: `leads.md` (CRM + the claim/assign contract for professional partners), `enquiries.md`, `docmgmt.md`. Nav: Leads, Enquiries, Documents (modules `leads`, `documents`).

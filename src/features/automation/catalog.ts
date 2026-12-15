@@ -29,6 +29,7 @@ export const EVENT_CATALOG: EventDef[] = [
   { type: "lead.assigned", label: "Lead given to staff", group: "Leads", sample: { leadId: 4, name: "Vikram", assignedStaff: 1, how: "rule" } },
   { type: "lead.sla_breached", label: "Lead waiting past its reply time", group: "Leads", sample: { leadId: 4, name: "Vikram", assignedStaff: 1 }, help: "Raised by the lead sweep." },
   { type: "enquiry.posted", label: "Enquiry posted (enquiry engine)", group: "Leads", sample: { enquiryId: 3, code: "ENQ-4K2P9", category: "gst", city: "Pune", offered: 4 } },
+  { type: "enquiry.offered", label: "Enquiry offered to a partner", group: "Leads", sample: { enquiryId: 3, code: "ENQ-4K2P9", partnerRole: "pro", partnerId: 7 } },
   { type: "enquiry.picked", label: "Partner picked an enquiry", group: "Leads", sample: { enquiryId: 3, code: "ENQ-4K2P9", partnerRole: "pro", partnerId: 7, userRole: "customer", userId: 12 } },
   { type: "enquiry.released", label: "Partner released an enquiry", group: "Leads", sample: { enquiryId: 3, code: "ENQ-4K2P9", partnerRole: "pro", partnerId: 7 } },
   { type: "document.case_created", label: "Document case opened", group: "Documents", sample: { caseId: 5, code: "DC-2K7M1", type: "GST registration", userRole: "entrepreneur", userId: 5 } },
