@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { exec, one, query } from "@/lib/db";
 import { field } from "@/lib/utils";
 import { audit } from "@/features/admin/audit";
@@ -19,7 +20,7 @@ export async function openDmAction(_p: ActionResult, fd: FormData): Promise<Acti
   const to = int(fd, "user_id");
   if (!to || to === g.uid || !g.org.nodes.get(to)?.active) return fail("Choose a colleague.");
   const id = await dmChannel(g.uid, to, g.uid);
-  return { ok: true, message: `/admin/team-chat?c=${id}`, ts: Date.now() };
+  redirect(`/admin/team-chat?c=${id}`);
 }
 export async function createGroupAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const g = await actor("desk", "edit");
@@ -30,7 +31,7 @@ export async function createGroupAction(_p: ActionResult, fd: FormData): Promise
   for (const u of new Set([g.uid, ...members])) await exec("INSERT IGNORE INTO sky_staff_channel_members (channel_id, user_id) VALUES (?,?)", [r.insertId, u]);
   await postStaff(r.insertId, null, `${g.name} created "${name}".`, "system");
   await audit({ action: "teamchat.group", module: "desk", targetType: "channel", targetId: r.insertId, detail: name });
-  return { ok: true, message: `/admin/team-chat?c=${r.insertId}`, ts: Date.now() };
+  redirect(`/admin/team-chat?c=${r.insertId}`);
 }
 export async function sendStaffMessage(channelId: number, body: string): Promise<{ ok: boolean; error?: string }> {
   const g = await actor("desk", "edit");

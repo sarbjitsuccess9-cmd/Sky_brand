@@ -148,10 +148,11 @@ async function awardBadges(period: string) {
   const badges = await query<{ badge_key: string; rule_type: string; rule_value: number }>("SELECT badge_key, rule_type, rule_value FROM sky_badges WHERE is_active = 1");
   const scores = await query<{ staff_id: number; score: number | null; metrics: string | null }>("SELECT staff_id, score, metrics FROM sky_agent_scores WHERE period = ? AND score IS NOT NULL ORDER BY score DESC", [period]);
   await exec("DELETE FROM sky_staff_badges WHERE period = ?", [period]);
+  const floor = (await settingNum("at_risk_score")) || 60;
   const award = (uid: number, key: string) => exec("INSERT IGNORE INTO sky_staff_badges (staff_id, badge_key, period) VALUES (?,?,?)", [uid, key, period]);
   for (const b of badges) {
     if (b.rule_type === "min_score") for (const s of scores) if (Number(s.score) >= Number(b.rule_value)) await award(s.staff_id, b.badge_key);
-    if (b.rule_type === "top_n") for (const s of scores.slice(0, Number(b.rule_value))) await award(s.staff_id, b.badge_key);
+    if (b.rule_type === "top_n") for (const s of scores.filter((x) => Number(x.score) >= floor).slice(0, Number(b.rule_value))) await award(s.staff_id, b.badge_key); // a top rank needs a passing score too
     if (b.rule_type === "min_csat" || b.rule_type === "min_reviews") {
       for (const s of scores) {
         const m = s.metrics ? (JSON.parse(s.metrics) as Record<string, MetricResult>).csat : null;

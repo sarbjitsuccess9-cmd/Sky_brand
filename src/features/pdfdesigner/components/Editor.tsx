@@ -4,16 +4,16 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
-  AlignCenterHorizontal, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, AlignCenterVertical, ArrowLeft, Circle, Copy, Download, FileDown, Hand, Image as ImageIcon,
-  Layers, Loader2, Minus, MousePointer2, Plus, Presentation, Redo2, Ruler, Settings2, Shapes, Square, Trash2, Type, Undo2, Wand2, ZoomIn, ZoomOut, Stamp, FileStack, Maximize, Copy as CopyIcon, X, SquareDashed,
+  AlignCenterHorizontal, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, AlignCenterVertical, ArrowLeft, Circle, Download, Hand, Image as ImageIcon,
+  Layers, Loader2, Minus, MousePointer2, Presentation, Redo2, Ruler, Settings2, Square, Type, Undo2, Wand2, ZoomIn, ZoomOut, Stamp, FileStack, Maximize, X, SquareDashed,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/Toast";
 import {
-  assetFileUrl, brandValues, docTokens, newImage, newPage, newShape, newText, uid, type AssetInfo, type Brand, type Doc, type El, type ElType, type ImageEl, type Limits, type LogoSlot, type Page, type TextEl,
+  docTokens, newImage, newPage, newShape, newText, type AssetInfo, type Brand, type Doc, type El, type Limits, type LogoSlot, type Page, type TextEl,
 } from "../types";
 import {
-  aabb, alignEls, angleTo, boxesIntersect, centerOf, clamp, distributeEls, handlePos, HANDLES, NO_GUIDES, normAngle, resizeBox, rotatePt, round2, snapMove, snapResize, unionBox, type AlignMode, type Guides, type Handle,
+  aabb, angleTo, boxesIntersect, centerOf, clamp, handlePos, HANDLES, NO_GUIDES, normAngle, resizeBox, round2, snapMove, snapResize, unionBox, type Guides, type Handle,
 } from "../lib/geometry";
 import { addEl, cloneEls, duplicatePage, insertPage, mapPage, movePage, patchEls, removeEls, removePage, reorder } from "../lib/ops";
 import { ensureFont, cssFamily } from "../lib/text";
@@ -705,7 +705,6 @@ export function Editor(props: EditorProps) {
   const editingEl = editing ? page.els.find((e) => e.id === editing && e.type === "text") as TextEl | undefined : undefined;
   const wPx = page.w * zoom;
   const hPx = page.h * zoom;
-  const isDeck = doc.kind === "presentation";
 
   // ---------- drop files on the canvas ----------
   const onDrop = (e: React.DragEvent) => {
@@ -784,7 +783,7 @@ export function Editor(props: EditorProps) {
     { id: "select", label: "Select", icon: <MousePointer2 className="size-4" />, active: tool === "select", run: () => setTool("select") },
     { id: "box", label: "Draw a box", icon: <SquareDashed className="size-4" />, active: tool === "box", run: () => setTool(tool === "box" ? "select" : "box") },
     { id: "text", label: "Text", icon: <Type className="size-4" />, run: () => addText() },
-    { id: "image", label: "Picture", icon: <ImageIcon className="size-4" />, run: () => openPicker() },
+    ...(props.uploadsEnabled ? [{ id: "image", label: "Picture", icon: <ImageIcon className="size-4" />, run: () => openPicker() }] : []),
     { id: "logo", label: "Logo", icon: <Stamp className="size-4" />, run: () => addLogo() },
     { id: "rect", label: "Box", icon: <Square className="size-4" />, run: () => addShape("rect") },
     { id: "ellipse", label: "Circle", icon: <Circle className="size-4" />, run: () => addShape("ellipse") },

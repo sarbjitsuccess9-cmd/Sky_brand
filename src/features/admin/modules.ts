@@ -34,6 +34,7 @@ export const ADMIN_MODULES: ModuleDef[] = [
   { key: "academy", label: "Degrees, courses & webinars", group: "Content" },
   { key: "tutorials", label: "Tutorials & guides", group: "Content" },
   { key: "ventures", label: "Future ventures & modern business systems", group: "Content" },
+  { key: "pdf", label: "PDF designer (starter templates, fonts, limits)", group: "Content" },
   { key: "support", label: "Live chat, callbacks & requests", group: "Support" },
   { key: "messages", label: "Messages & notifications", group: "Support" },
   { key: "market", label: "Sky market chart & trading insight", group: "Insight" },
@@ -100,6 +101,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/academy/courses", label: "Degrees & courses", icon: "grad", module: "academy", keywords: "academy certificates" },
   { href: "/admin/webinars", label: "Webinars", icon: "video", module: "academy", keywords: "events tickets" },
   { href: "/admin/tutorials", label: "Tutorials", icon: "book", module: "tutorials", keywords: "guides learning" },
+  { href: "/admin/pdf", label: "PDF designer", icon: "filecheck", module: "pdf", keywords: "pdf templates starter fonts limits brand kit catalogue price list certificate" },
   // Support
   { href: "/admin/support/desk", label: "Support desk", icon: "headset", module: "support", keywords: "agent console customer card canned replies" },
   { href: "/admin/support", label: "Support & payments", icon: "headset", module: "support", keywords: "chat callbacks requests payments" },

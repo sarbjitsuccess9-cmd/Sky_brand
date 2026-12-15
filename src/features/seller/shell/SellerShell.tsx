@@ -37,6 +37,7 @@ import {
   Users,
   X,
   Ellipsis,
+  FileText,
   type LucideIcon,
 } from "lucide-react";
 import { Mark } from "@/components/layout/Logo";
@@ -49,7 +50,7 @@ import { NotificationBell } from "@/features/notifications/components/Notificati
 import { SELLER_NAV, isActive, type NavItem } from "./nav";
 
 const ICONS: Record<string, LucideIcon> = {
-  LayoutDashboard, ShoppingBag, Package, Users, BarChart3, Boxes, Star, Undo2, Truck, Settings, Megaphone, Magnet, Sprout, Palette, ShieldCheck, Landmark, BadgePercent, Zap, Clapperboard, MessageSquareText, LifeBuoy, Headset,
+  LayoutDashboard, ShoppingBag, Package, Users, BarChart3, Boxes, Star, Undo2, Truck, Settings, Megaphone, Magnet, Sprout, Palette, ShieldCheck, Landmark, BadgePercent, Zap, Clapperboard, MessageSquareText, LifeBuoy, Headset, FileText,
 };
 
 export type ShellNotification = { id: number; kind: string; title: string; body: string | null; link: string | null; read_at: string | null; created_at: string };

@@ -74,8 +74,7 @@ export type TextEl = Base & {
   fill: string | null;
   pad: number;
 };
-export type ImageEl = Base & {
-  type: "image" | "logo";
+type PicBase = Base & {
   asset: number | null; // type "image": the picture; "logo" ignores it and uses `slot`
   slot: LogoSlot;
   fit: "contain" | "cover" | "stretch";
@@ -83,8 +82,11 @@ export type ImageEl = Base & {
   radius: number;
   adj: Adj;
 };
+export type ImageEl = PicBase & { type: "image" };
+export type LogoEl = PicBase & { type: "logo" };
+export type PicEl = ImageEl | LogoEl;
 export type ShapeEl = Base & { type: "rect" | "ellipse" | "line"; fill: string | null; stroke: string | null; strokeW: number; radius: number };
-export type El = TextEl | ImageEl | ShapeEl;
+export type El = TextEl | ImageEl | LogoEl | ShapeEl;
 export type ElType = El["type"];
 
 export type Page = {
@@ -126,8 +128,8 @@ export function newText(x: number, y: number, w = 260, h = 60, text = "Double-cl
     align: "left", lineHeight: 1.25, letterSpacing: 0, textTransform: "none", fit: "wrap", vAlign: "top", fill: null, pad: 0,
   };
 }
-export function newImage(type: "image" | "logo", x: number, y: number, w = 200, h = 140): ImageEl {
-  return { ...base(type, x, y, w, h), type, asset: null, slot: "logo", fit: "contain", shape: "rect", radius: 16, adj: { ...DEFAULT_ADJ } };
+export function newImage(type: "image" | "logo", x: number, y: number, w = 200, h = 140): PicEl {
+  return { ...base(type, x, y, w, h), type, asset: null, slot: "logo", fit: "contain", shape: "rect", radius: 16, adj: { ...DEFAULT_ADJ } } as PicEl;
 }
 export function newShape(type: "rect" | "ellipse" | "line", x: number, y: number, w = 200, h = 120): ShapeEl {
   return {

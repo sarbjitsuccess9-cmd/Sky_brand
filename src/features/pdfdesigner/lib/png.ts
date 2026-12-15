@@ -1,5 +1,5 @@
 // Draws one page onto a <canvas> (PNG download, list thumbnails). Same layout code as the editor and the PDF.
-import { brandValues, fillTokens, type Brand, type ImageEl, type Page, type ShapeEl, type TextEl } from "../types";
+import { brandValues, fillTokens, type Brand, type PicEl, type Page, type ShapeEl, type TextEl } from "../types";
 import { canvasMeasure, cssFont, ensureFont, layoutText } from "./text";
 import { loadAsset, processImage } from "./image";
 import { renderPdfPageCanvas } from "./pdfjs";
@@ -72,7 +72,7 @@ function drawText(ctx: CanvasRenderingContext2D, el: TextEl, text: string) {
   }
 }
 
-async function drawPicture(ctx: CanvasRenderingContext2D, el: ImageEl, brand: Brand) {
+async function drawPicture(ctx: CanvasRenderingContext2D, el: PicEl, brand: Brand) {
   const id = el.type === "logo" ? brand.logos[el.slot] : el.asset;
   if (!id) return;
   try {

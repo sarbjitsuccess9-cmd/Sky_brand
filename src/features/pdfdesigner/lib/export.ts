@@ -2,7 +2,7 @@
 // text is real selectable text (fonts embedded + subset), shapes are vector. Uses the same text layout as the editor.
 import { PDFDocument, StandardFonts, rgb, pushGraphicsState, popGraphicsState, concatTransformationMatrix, clip, endPath, moveTo, lineTo, appendBezierCurve, closePath, type PDFFont, type PDFImage, type PDFPage, type PDFEmbeddedPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
-import { brandValues, fillTokens, isPlainAdj, type Adj, type Brand, type Doc, type El, type ImageEl, type Page, type ShapeEl, type TextEl } from "../types";
+import { brandValues, fillTokens, isPlainAdj, type Adj, type Brand, type Doc, type El, type PicEl, type Page, type ShapeEl, type TextEl } from "../types";
 import { fontDef, fontFile, devaFile, type FontDef } from "./fontDefs";
 import { canvasMeasure, ensureFont, layoutText } from "./text";
 import { canvasHasAlpha, canvasToBytes, loadAsset, processImage } from "./image";
@@ -229,7 +229,7 @@ export async function exportPdf(doc: Doc, o: ExportOptions): Promise<Uint8Array>
     page.drawSvgPath(opsToSvg(ops), { x: 0, y: el.h, color: el.fill ? hex(el.fill) : undefined, borderColor: stroke, borderWidth: stroke ? el.strokeW : 0, opacity: el.opacity, borderOpacity: el.opacity });
   }
 
-  async function drawPicture(page: PDFPage, el: ImageEl, brand: Brand) {
+  async function drawPicture(page: PDFPage, el: PicEl, brand: Brand) {
     const id = el.type === "logo" ? brand.logos[el.slot] : el.asset;
     if (!id) return;
     const pic = await embedPicture(id, el.adj);

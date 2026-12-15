@@ -23,21 +23,25 @@ async function run(fn: (o: NonNullable<Awaited<ReturnType<typeof currentOwner>>>
   }
 }
 
-export const renameDesignAction = (id: number, title: string) =>
-  run(async (o) => { await renameTemplate(o, id, title); return { ok: true, message: "Renamed." }; });
+export async function renameDesignAction(id: number, title: string): Promise<PdResult> {
+  return run(async (o) => { await renameTemplate(o, id, title); return { ok: true, message: "Renamed." }; });
+}
 
-export const duplicateDesignAction = (id: number) =>
-  run(async (o) => { const nid = await duplicateTemplate(o, id); return { ok: true, message: "Copy created.", id: nid, href: `${basePath(o)}/${nid}` }; });
+export async function duplicateDesignAction(id: number): Promise<PdResult> {
+  return run(async (o) => { const nid = await duplicateTemplate(o, id); return { ok: true, message: "Copy created.", id: nid, href: `${basePath(o)}/${nid}` }; });
+}
 
-export const deleteDesignAction = (id: number) =>
-  run(async (o) => { await deleteTemplate(o, id); return { ok: true, message: "Design deleted." }; });
+export async function deleteDesignAction(id: number): Promise<PdResult> {
+  return run(async (o) => { await deleteTemplate(o, id); return { ok: true, message: "Design deleted." }; });
+}
 
-export const clearLogoAction = (slot: LogoSlot) =>
-  run(async (o) => {
+export async function clearLogoAction(slot: LogoSlot): Promise<PdResult> {
+  return run(async (o) => {
     if (!LOGO_SLOTS.some((s) => s.key === slot)) return { ok: false, error: "Unknown logo." };
     await assignBrandLogo(o, slot, null);
     return { ok: true, message: "Logo removed. Designs that use it now show an empty spot." };
   });
+}
 
 export async function saveBrandAction(_prev: PdResult, fd: FormData): Promise<PdResult> {
   const g = (k: string) => String(fd.get(k) ?? "").trim();

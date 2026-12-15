@@ -20,6 +20,7 @@ export const SELLER_NAV: NavItem[] = [
   { href: "/seller/leadgen", label: "Lead generator", icon: "Megaphone", group: "grow", keywords: "lead generation google seo domain ads facebook instagram youtube amazon impressions" },
   { href: "/seller/supply", label: "Supply network", icon: "Truck", group: "grow", keywords: "suppliers pipeline automation warehouse warehousing distributors" },
   { href: "/seller/growth", label: "Growth", icon: "Sprout", group: "grow", keywords: "tutorials tips events posts practices" },
+  { href: "/seller/pdf", label: "PDF designer", icon: "FileText", group: "grow", keywords: "pdf catalogue price list brochure certificate flyer letterhead brand kit logo templates slides" },
   { href: "/seller/design", label: "Design studio", icon: "Palette", group: "grow", keywords: "design product mockup" },
   { href: "/seller/funding", label: "Funding & loans", icon: "Landmark", group: "grow", keywords: "loan finance credit working capital lender" },
   { href: "/seller/sales", label: "Upcoming sales", icon: "BadgePercent", group: "grow", keywords: "sale festival deal opt in promotion" },

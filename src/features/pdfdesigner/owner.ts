@@ -25,3 +25,6 @@ export async function currentOwner(): Promise<PdOwner | null> {
 
 export const designerEnabled = () => flag("pdf_designer", true);
 export const basePath = (o: Pick<PdOwner, "panel">) => (o.panel === "engine" ? "/engine/pdf" : "/seller/pdf");
+
+export const ownerFromEngine = (me: { id: number; name: string; subscription_plan: string }): PdOwner => ({ role: "entrepreneur", id: me.id, tier: tierOfPlan(me.subscription_plan), panel: "engine", name: me.name });
+export const ownerFromSeller = (s: { id: number; name: string; role: "vendor" | "retailer" }): PdOwner => ({ role: s.role, id: s.id, tier: "seller", panel: "seller", name: s.name });

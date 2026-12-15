@@ -6,7 +6,7 @@ import {
   AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalSpaceBetween, AlignStartHorizontal, AlignStartVertical, AlignVerticalSpaceBetween, ArrowDownToLine, ArrowUpToLine, Bold, ChevronDown,
   ChevronUp, Copy, Italic, Lock, LockOpen, RotateCcw, Trash2, Underline, Upload, X, AlignLeft, AlignCenter, AlignRight,
 } from "lucide-react";
-import { BRAND_TOKENS, BRAND_TOKEN_LABEL, DEFAULT_ADJ, LOGO_SLOTS, PAGE_PRESETS, assetFileUrl, type Adj, type AssetInfo, type Brand, type Doc, type El, type ImageEl, type Limits, type LogoSlot, type Page, type ShapeEl, type TextEl } from "../types";
+import { BRAND_TOKENS, BRAND_TOKEN_LABEL, DEFAULT_ADJ, LOGO_SLOTS, PAGE_PRESETS, assetFileUrl, type Adj, type AssetInfo, type Brand, type Doc, type El, type PicEl, type Limits, type LogoSlot, type Page, type ShapeEl, type TextEl } from "../types";
 import { alignEls, distributeEls, type AlignMode } from "../lib/geometry";
 import { patchEls, reorder } from "../lib/ops";
 import { Btn, ColorField, IconBtn, NumField, Range, Row, Section, Seg, inputCls } from "./kit";
@@ -39,7 +39,7 @@ type Props = {
 };
 
 const isText = (e: El): e is TextEl => e.type === "text";
-const isPic = (e: El): e is ImageEl => e.type === "image" || e.type === "logo";
+const isPic = (e: El): e is PicEl => e.type === "image" || e.type === "logo";
 const isShape = (e: El): e is ShapeEl => e.type === "rect" || e.type === "ellipse" || e.type === "line";
 
 export function Inspector(p: Props) {
@@ -175,7 +175,7 @@ function TextPanel({ el, patch, fonts, swatches, tokens, onEditText }: Props & {
 }
 
 // ---------------------------------------------------------------- picture / logo
-function PicturePanel({ el, patch, brand, assets, swatches, pickPicture, choosePicture, replaceLogo, removeAsset, uploading, brandHref }: Props & { el: ImageEl }) {
+function PicturePanel({ el, patch, brand, assets, swatches, pickPicture, choosePicture, replaceLogo, removeAsset, uploading, brandHref }: Props & { el: PicEl }) {
   const adj = el.adj;
   const setAdj = (a: Partial<Adj>, key?: string) => patch({ adj: { ...adj, ...a } } as Partial<El>, key ? `adj-${key}` : undefined);
   const isLogo = el.type === "logo";

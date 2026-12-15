@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { brandValues, fillTokens, isPlainAdj, type Adj, type Brand, type El, type ImageEl, type Page, type ShapeEl, type TextEl } from "../types";
+import { brandValues, fillTokens, isPlainAdj, type Adj, type Brand, type El, type PicEl, type Page, type ShapeEl, type TextEl } from "../types";
 import { cssFamily, ensureFont, fontsVersion, layoutCached, onFontsLoaded } from "../lib/text";
 import { loadAsset, processImage } from "../lib/image";
 import { renderPdfPage } from "../lib/pdfjs";
@@ -79,7 +79,7 @@ function TextNode({ el, values, hideText, editing }: { el: TextEl; values: Recor
   );
 }
 
-function ImageNode({ el, brand, editing }: { el: ImageEl; brand: Brand; editing: boolean }) {
+function ImageNode({ el, brand, editing }: { el: PicEl; brand: Brand; editing: boolean }) {
   const id = el.type === "logo" ? brand.logos[el.slot] : el.asset;
   const pic = usePicture(id, el.adj);
   const clipId = `pdc-${el.id}`;

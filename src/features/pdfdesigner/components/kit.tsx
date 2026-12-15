@@ -138,7 +138,7 @@ export function ColorField({ value, onChange, label, swatches = [], allowNone }:
   );
 }
 
-export function Btn({ children, onClick, variant = "outline", disabled, className, type = "button", title }: { children: React.ReactNode; onClick?: () => void; variant?: "primary" | "outline" | "danger" | "ghost" | "dark"; disabled?: boolean; className?: string; type?: "button" | "submit"; title?: string }) {
+export function Btn({ children, onClick, variant = "outline", disabled, className, type = "button", title, ...rest }: { children: React.ReactNode; onClick?: () => void; variant?: "primary" | "outline" | "danger" | "ghost" | "dark"; disabled?: boolean; className?: string; type?: "button" | "submit"; title?: string; "data-testid"?: string }) {
   const v = {
     primary: "bg-brand text-white hover:bg-brand-600",
     dark: "bg-ink text-white hover:bg-night-3",
@@ -147,7 +147,7 @@ export function Btn({ children, onClick, variant = "outline", disabled, classNam
     ghost: "text-ink hover:bg-mist",
   }[variant];
   return (
-    <button type={type} title={title} onClick={onClick} disabled={disabled} className={cn("inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors disabled:pointer-events-none disabled:opacity-45", v, className)}>
+    <button type={type} title={title} onClick={onClick} disabled={disabled} {...rest} className={cn("inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors disabled:pointer-events-none disabled:opacity-45", v, className)}>
       {children}
     </button>
   );

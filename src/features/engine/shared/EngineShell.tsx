@@ -11,6 +11,7 @@ import {
   Building2,
   ExternalLink,
   FileCheck2,
+  FileText,
   Home,
   Lightbulb,
   Menu,
@@ -86,6 +87,7 @@ export function EngineShell({
         { href: "/engine/products", label: "Products", icon: Package },
         { href: "/engine/pricing", label: "Pricing", icon: Tag },
         { href: "/engine/storefront", label: "Storefront", icon: Paintbrush },
+        { href: "/engine/pdf", label: "PDF designer", icon: FileText },
       ],
     },
     {

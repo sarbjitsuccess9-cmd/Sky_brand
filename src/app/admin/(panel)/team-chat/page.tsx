@@ -9,7 +9,6 @@ import { loadOrg } from "@/features/staffv2/hierarchy";
 import { channelMessages, getThread, isMember, myChannels, notesFor } from "@/features/staffv2/work";
 import { addCaseNote, addFollowup, cancelScheduled, createGroupAction, openDmAction, queryEscalationsFor, raiseEscalation, respondEscalation, scheduleMessage, takeOverChat } from "@/features/staffv2/actions-work";
 import { ChannelView } from "@/features/staffv2/components/ChannelView";
-import { NavTo } from "@/features/staffv2/components/NavTo";
 import { area, Check, F, inp, sel } from "@/features/staffv2/components/ui";
 import { cannedReplies } from "@/features/support/server";
 import { timeAgo } from "@/lib/format";
@@ -47,7 +46,7 @@ async function Chat({ uid, org, c }: { uid: number; org: Org; c: number }) {
   const title = (ch: (typeof channels)[number]) => ch.name ?? (ch.others || "Conversation");
   return (
     <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
-      <div className="space-y-3">
+      <div className="min-w-0 space-y-3">
         <Panel title="Conversations" bodyClass="p-2">
           <ul className="space-y-1">
             {channels.map((ch) => (
@@ -63,12 +62,12 @@ async function Chat({ uid, org, c }: { uid: number; org: Org; c: number }) {
         </Panel>
         <Panel title="Message a colleague">
           <ActionForm action={openDmAction} className="flex gap-2" >
-            <NavTo />
-            <select name="user_id" required className={sel} aria-label="Colleague"><option value="">Choose…</option>{colleagues.map((n) => <option key={n.uid} value={n.uid}>{n.name} · {n.positionName ?? "—"}</option>)}</select>
+            
+            <select name="user_id" required className={`${sel} min-w-0 flex-1`} aria-label="Colleague"><option value="">Choose…</option>{colleagues.map((n) => <option key={n.uid} value={n.uid}>{n.name} · {n.positionName ?? "—"}</option>)}</select>
             <SubmitButton size="sm">Open</SubmitButton>
           </ActionForm>
           <details className="mt-3"><summary className="flex cursor-pointer list-none items-center gap-1 text-[13px] font-semibold text-brand marker:hidden"><Plus className="size-3.5" /> New group</summary>
-            <ActionForm action={createGroupAction} className="mt-2 space-y-2"><NavTo />
+            <ActionForm action={createGroupAction} className="mt-2 space-y-2">
               <input name="name" required placeholder="Group name" className={inp} />
               <div className="max-h-40 overflow-y-auto rounded-lg border border-line p-2">{colleagues.map((n) => <Check key={n.uid} name="members" value={String(n.uid)} label={n.name} />)}</div>
               <SubmitButton size="sm" variant="dark">Create</SubmitButton>
