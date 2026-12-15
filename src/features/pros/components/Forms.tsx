@@ -242,7 +242,7 @@ export function PayoutForm({ available, min }: { available: number; min: number 
     <ActionForm action={requestPayoutAction} resetOnSuccess className="grid gap-3 sm:grid-cols-2">
       <Field label={`Amount (₹, up to ${Math.floor(available).toLocaleString("en-IN")})`} htmlFor="po-amt" hint={`Smallest payout ₹${min.toLocaleString("en-IN")}`}><Input id="po-amt" name="amount" type="number" min={min} max={available} step="0.01" required /></Field>
       <Field label="UPI ID or bank account" htmlFor="po-dest" hint="Stored encrypted."><Input id="po-dest" name="destination" required autoComplete="off" placeholder="name@upi" /></Field>
-      <div><SubmitButton size="sm" disabled={available < min}>Request payout</SubmitButton></div>
+      <div><SubmitButton size="sm">Request payout</SubmitButton></div>
     </ActionForm>
   );
 }

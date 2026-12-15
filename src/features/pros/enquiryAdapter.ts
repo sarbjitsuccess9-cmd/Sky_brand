@@ -2,6 +2,8 @@ import "server-only";
 import type { PoolConnection } from "mysql2/promise";
 import { exec, one, query, transaction } from "@/lib/db";
 import { redactContacts } from "@/features/privacy/redact";
+import { notifyTemplate } from "@/features/notifications/notify";
+import { emitEvent } from "@/features/automation/emit";
 import { effectivePlan, getPro, getType, listPlans, parseJson, stagesOf } from "./queries";
 
 /**
@@ -141,7 +143,10 @@ export async function offerEligible(enquiryId: number): Promise<number> {
       [e.id, ROLE, p.partner_id, p.priority * 10 + p.rating, e.direct_role === ROLE ? "Asked for you by name" : `Matches ${p.partner_type}`, hours],
     );
     await exec("INSERT INTO sky_enquiry_events (enquiry_id, kind, actor_role, actor_id, detail) VALUES (?, 'offered', ?, ?, NULL)", [e.id, ROLE, p.partner_id]);
+    const d = await one<{ first_name: string; label: string | null }>("SELECT e.first_name, c.label FROM sky_enquiries e LEFT JOIN sky_enquiry_categories c ON c.cat_key = e.category WHERE e.id = ?", [e.id]);
+    await notifyTemplate("pro.lead_offered", { role: "pro", id: p.partner_id }, { category: d?.label ?? e.category, city: e.city ?? "your area", first_name: d?.first_name ?? "A client" }, { dedupe: `pro-offer:${e.id}:${p.partner_id}` });
   }
+  if (ranked.length) await emitEvent("enquiry.offered", { enquiryId: e.id, partners: ranked.length, category: e.category }, null);
   return ranked.length;
 }
 

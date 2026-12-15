@@ -94,7 +94,7 @@ export type Candidate = { partner: Partner; name: string; type: string; score: n
  * they take the category · they serve the city/state (empty list = anywhere) · rating ≥ minimum · below their open-case limit · credits left.
  * Score = plan priority ×10 + rating ×2 + city match 5 − load share ×5.
  */
-export async function eligiblePartners(e: Pick<EnqRow, "category" | "city" | "state" | "partner_role" | "direct_role" | "direct_id">, exclude: Partner[] = []): Promise<Candidate[]> {
+export async function eligiblePartners(e: Pick<EnqRow, "category" | "city" | "state" | "partner_role" | "direct_id">, exclude: Partner[] = []): Promise<Candidate[]> {
   const cat = await one<{ partner_types: string }>("SELECT partner_types FROM sky_enquiry_categories WHERE cat_key = ?", [e.category]);
   const types = csv(cat?.partner_types);
   const minRating = await setting("min_rating", 0);
