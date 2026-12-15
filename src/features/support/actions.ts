@@ -1,5 +1,6 @@
 "use server";
 
+import { afterChatClosed } from "@/features/staffv2/chatHooks";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { exec, one } from "@/lib/db";
@@ -304,6 +305,7 @@ export async function staffCloseAction(_p: StaffResult, fd: FormData): Promise<S
   const tag = String(fd.get("tag") ?? "");
   const done = await core.closeThread(tx, Number(fd.get("thread_id")), s.uid, String(fd.get("note") ?? "").trim() || null, TAGS.includes(tag) ? tag : null);
   revalidatePath("/admin/support");
+  if (done) void afterChatClosed(Number(fd.get("thread_id"))); // STF: ask the customer to rate the agent
   return done ? res(true, "Chat closed.") : res(false, "Already closed.");
 }
 

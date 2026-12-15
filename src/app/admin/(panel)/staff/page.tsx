@@ -1,3 +1,4 @@
+import { maskEmail, maskPhone } from "@/features/users360/roles";
 import Link from "next/link";
 import { Download, ShieldCheck, UserPlus } from "lucide-react";
 import { can, requirePermission } from "@/features/admin/access";
@@ -64,7 +65,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
               <td className={td}>
                 <Link href={`/admin/staff/${r.user_id}`} className="flex items-center gap-3">
                   <Avatar name={r.name || r.email} size={34} />
-                  <span className="min-w-0"><span className="block truncate font-semibold">{r.name || "—"}</span><span className="block truncate text-[12px] text-muted">{r.email}{r.mobile ? ` · ${r.mobile}` : ""}</span></span>
+                  <span className="min-w-0"><span className="block truncate font-semibold">{r.name || "—"}</span><span className="block truncate text-[12px] text-muted">{maskEmail(r.email)}{r.mobile ? ` · ${maskPhone(r.mobile)}` : ""}</span></span>
                 </Link>
               </td>
               <td className={td}>

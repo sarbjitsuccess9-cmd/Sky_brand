@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 const E = skin("engine");
 const STATUSES = ["new", "contacted", "qualified", "won", "lost"] as const;
 const TONE = { new: "brand", contacted: "warn", qualified: "brand", won: "ok", lost: "muted" } as const;
-const PLATFORM_NAME: Record<string, string> = { amazon_ads: "Amazon Ads", meta: "Facebook · Instagram · WhatsApp", google_ads: "YouTube & Google", seo: "Brand SEO", manual: "Added by you" };
+const PLATFORM_NAME: Record<string, string> = { amazon_ads: "Amazon Ads", meta: "Facebook · Instagram · WhatsApp", google_ads: "YouTube & Google", seo: "Brand SEO", sky: "Sent by Sky", manual: "Added by you" };
 const nameOf = (p: string) => PLATFORM_NAME[p] ?? AD_PLATFORMS.find((a) => a.slug === p)?.name ?? p.replace(/^\w/, (c) => c.toUpperCase());
 const num = (n: number) => n.toLocaleString("en-IN");
 

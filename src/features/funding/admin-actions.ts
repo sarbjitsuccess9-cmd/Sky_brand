@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
-import { requireRole } from "@/lib/session";
+import { requirePermission } from "@/features/admin/access";
 import { saveUpload, UploadError } from "@/lib/storage";
 import { field } from "@/lib/utils";
 import { formatINR, slugify } from "@/lib/format";
@@ -32,7 +32,7 @@ const MEMBER_TEXT: Partial<Record<LoanStatus, (a: { lender?: string; amount?: st
 
 /** Move an application through the pipeline, tag it, assign agent / lender and record the decision. */
 export async function updateApplicationAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const staff = await requireRole("admin");
+  const staff = await requirePermission("funding", "edit");
   const id = Number(field(fd, "id"));
   const a = await loadApp(id);
   if (!a) return res(false, "Application not found.");
@@ -97,7 +97,7 @@ export async function updateApplicationAction(_p: ActionResult, fd: FormData): P
 }
 
 export async function requestDocumentAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const staff = await requireRole("admin");
+  const staff = await requirePermission("funding", "edit");
   const a = await loadApp(Number(field(fd, "id")));
   if (!a) return res(false, "Application not found.");
   const title = z.string().trim().min(3).max(200).safeParse(field(fd, "title"));
@@ -117,7 +117,7 @@ export async function requestDocumentAction(_p: ActionResult, fd: FormData): Pro
 }
 
 export async function reviewDocumentAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const staff = await requireRole("admin");
+  const staff = await requirePermission("funding", "edit");
   const doc = await one<{ id: number; application_id: number; title: string }>("SELECT id, application_id, title FROM sky_loan_documents WHERE id = ?", [Number(field(fd, "doc_id"))]);
   const a = doc ? await loadApp(doc.application_id) : null;
   if (!doc || !a) return res(false, "Document not found.");
@@ -137,7 +137,7 @@ export async function reviewDocumentAction(_p: ActionResult, fd: FormData): Prom
 }
 
 export async function replyLoanMessageAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  const staff = await requireRole("admin");
+  const staff = await requirePermission("funding", "edit");
   const a = await loadApp(Number(field(fd, "id")));
   const body = field(fd, "body").slice(0, 2000);
   if (!a) return res(false, "Application not found.");
@@ -152,12 +152,12 @@ export async function replyLoanMessageAction(_p: ActionResult, fd: FormData): Pr
 }
 
 export async function markDeskReadAction(id: number): Promise<void> {
-  await requireRole("admin");
+  await requirePermission("funding", "edit");
   await exec("UPDATE sky_loan_messages SET staff_read_at = NOW() WHERE application_id = ? AND sender = 'member' AND staff_read_at IS NULL", [id]);
 }
 
 export async function shareLeadAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("funding", "edit");
   const appId = Number(field(fd, "application_id"));
   const lender = Number(field(fd, "lender_id")) || null;
   await exec("UPDATE sky_loan_leads SET shared_lender_id = ?, shared_at = ? WHERE application_id = ?", [lender, lender ? new Date().toISOString().slice(0, 19).replace("T", " ") : null, appId]);
@@ -176,7 +176,7 @@ const Lender = z.object({
 });
 
 export async function saveLenderAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("funding", "edit");
   const v = Lender.safeParse({ name: field(fd, "name"), contact_name: field(fd, "contact_name"), phone: field(fd, "phone"), email: field(fd, "email"), notes: field(fd, "notes") });
   if (!v.success) return res(false, v.error.issues[0]?.message ?? "Check the lender details.");
   const id = Number(field(fd, "id")) || 0;
@@ -204,7 +204,7 @@ export async function saveLenderAction(_p: ActionResult, fd: FormData): Promise<
 }
 
 export async function deleteLenderAction(fd: FormData): Promise<void> {
-  await requireRole("admin");
+  await requirePermission("funding", "edit");
   const id = Number(field(fd, "id"));
   const used = await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_loan_applications WHERE lender_id = ?", [id]);
   if (Number(used?.n ?? 0) > 0) await exec("UPDATE sky_lenders SET is_active = 0 WHERE id = ?", [id]);
@@ -225,7 +225,7 @@ const Product = z.object({
 });
 
 export async function saveProductAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
-  await requireRole("admin");
+  await requirePermission("funding", "edit");
   const raw = Object.fromEntries(["title", "blurb", "min_amount", "max_amount", "min_tenure", "max_tenure", "indicative_rate", "badge", "sort_order"].map((k) => [k, field(fd, k)]));
   const v = Product.safeParse(raw);
   if (!v.success) return res(false, v.error.issues[0]?.message ?? "Check the product details.");

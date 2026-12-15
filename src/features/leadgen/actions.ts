@@ -260,6 +260,8 @@ export async function updateLeadAction(_p: ActionResult, fd: FormData): Promise<
   if (!v.success) return fail("Choose a status.");
   const r = await exec("UPDATE leadgen_leads SET status = ?, notes = ? WHERE id = ? AND user_role = ? AND user_id = ?", [v.data.status, v.data.notes || null, v.data.id, m.role, m.id]);
   if (!r.affectedRows) return fail("Lead not found.");
+  const { noteStatusChange } = await import("./admin/core"); // Sky-sent leads: record conversions in the delivery log
+  await noteStatusChange({ role: m.role, id: m.id, name: m.name }, v.data.id, v.data.status).catch(() => undefined);
   refresh(m);
   return ok("Lead updated");
 }

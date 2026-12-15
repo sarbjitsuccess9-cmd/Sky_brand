@@ -13,16 +13,21 @@ import type { Member } from "../member";
 import { AdAccountCard, AgentStart, DomainPicker } from "./MarketingClient";
 import { LeadsPanel, PackGrid, RatingForm } from "./LeadsClient";
 import { PlatformGrid } from "./PlatformsClient";
+import { SkyLeads } from "./SkyLeadsClient";
+import { markSeen, skyLeadsEnabled, skyOffers, skyStats, skyWaiting } from "../sky/queries";
+import { one } from "@/lib/db";
 import { pill, skin, type Skin } from "./skin";
 
-type Tab = "start" | "ads" | "leads" | "packs" | "platforms";
+type Tab = "start" | "sky" | "ads" | "leads" | "packs" | "platforms";
 
 /** One page for both shells: /engine/leadgen (entrepreneurs) and /seller/leadgen (B2B & retail sellers). */
 export async function LeadgenPage({ member: m, tab: rawTab }: { member: Member; tab?: string }) {
   const s: Skin = m.surface;
   const S = skin(s);
   const access = await getAccess(m);
-  const tabs: [Tab, string][] = [["start", "Get leads"], ["ads", "Ad history"], ["leads", "Leads"], ["packs", "Buy leads"], ...(s === "seller" ? ([["platforms", "Platforms"]] as [Tab, string][]) : [])];
+  const skyOn = await skyLeadsEnabled();
+  const skyWait = skyOn ? await skyWaiting(m) : 0;
+  const tabs: [Tab, string][] = [["start", "Get leads"], ...(skyOn ? ([["sky", "Leads from Sky"]] as [Tab, string][]) : []), ["ads", "Ad history"], ["leads", "Leads"], ["packs", "Buy leads"], ...(s === "seller" ? ([["platforms", "Platforms"]] as [Tab, string][]) : [])];
   const tab: Tab = tabs.some(([k]) => k === rawTab) ? (rawTab as Tab) : "start";
   const phone = m.phone ?? "";
   const title = "Fill your pipeline with real leads";
@@ -37,11 +42,13 @@ export async function LeadgenPage({ member: m, tab: rawTab }: { member: Member; 
           <Link key={k} href={`${m.basePath}?tab=${k}`} className={cn("relative whitespace-nowrap px-4 py-2.5 text-[14px] font-semibold transition", tab === k ? S.accent : S.muted)}>
             {label}
             {k === "leads" && !access.unlocked && <Lock className="ml-1.5 inline size-3.5" />}
+            {k === "sky" && skyWait > 0 && <span className="ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-sale px-1.5 text-[11px] font-bold leading-5 text-white">{skyWait}</span>}
             {tab === k && <span className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-brand" />}
           </Link>
         ))}
       </nav>
       {tab === "start" && <StartTab m={m} s={s} unlocked={access.unlocked} phone={phone} />}
+      {tab === "sky" && <SkyTab m={m} s={s} />}
       {tab === "ads" && <AdsTab m={m} s={s} phone={phone} />}
       {tab === "leads" && <LeadsTab m={m} s={s} unlocked={access.unlocked} />}
       {tab === "packs" && <PacksTab m={m} s={s} access={access} />}
@@ -165,6 +172,16 @@ function ServiceList({ s, requests }: { s: Skin; requests: Awaited<ReturnType<ty
       </ul>
     </section>
   );
+}
+
+async function SkyTab({ m, s }: { m: Member; s: Skin }) {
+  const [offers, stats, paused] = await Promise.all([
+    skyOffers(m),
+    skyStats(m),
+    one<{ paused: number }>("SELECT paused FROM sky_lg_member_settings WHERE member_role = ? AND member_id = ?", [m.role, m.id]),
+  ]);
+  await markSeen(m);
+  return <SkyLeads skin={s} offers={offers} stats={stats} paused={Boolean(paused?.paused)} />;
 }
 
 async function AdsTab({ m, s, phone }: { m: Member; s: Skin; phone: string }) {

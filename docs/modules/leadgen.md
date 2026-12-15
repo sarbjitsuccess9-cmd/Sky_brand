@@ -29,3 +29,6 @@ Get leads (brand domain picker, Google / SEO / social "Start with an agent", you
 
 ## Staff side (not built here)
 Staff currently work these tables directly: add leads (`leadgen_leads`), set `sky_service_requests.status/assigned_agent/staff_notes`, extend `leadgen_accounts.free_until`, bump `credits_used`, import `ad_platform_stats` (source `agent`).
+
+## Admin-generated leads
+Sky staff can send leads to members in every plan (tab **Leads from Sky**): see `docs/modules/leadgen-admin.md`.

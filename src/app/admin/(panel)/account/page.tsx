@@ -10,20 +10,26 @@ import { ActionForm, SubmitButton } from "@/features/admin/components/ActionForm
 import { Badge } from "@/components/ui/Bits";
 import { Field, Input } from "@/components/ui/Form";
 import { timeAgo } from "@/lib/format";
+import { totpEnabled } from "@/features/staffv2/totp";
+import { TotpSetup } from "@/features/staffv2/components/TotpSetup";
 
 export const metadata = { title: "My account" };
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const s = await requireRole("admin", "/admin/account");
   const sp = await searchParams;
-  const [a, logins, prof] = await Promise.all([
+  const [a, logins, prof, hasTotp] = await Promise.all([
     getStaffAccess(),
     staffLogins(s.uid, 10),
     one<{ mobile: string | null }>("SELECT mobile FROM sky_staff_profiles WHERE user_id = ?", [s.uid]).catch(() => null),
+    totpEnabled(s.uid).catch(() => false),
   ]);
   return (
     <div>
       <PageHeader title="My account" description={`${s.email} · ${a?.roleName ?? "Staff"}`} />
+      {sp.twofa && !hasTotp && (
+        <p className="mb-4 flex items-center gap-2 rounded-xl border border-warn/30 bg-warn/5 px-3.5 py-2.5 text-[13px]"><ShieldAlert className="size-4 shrink-0 text-warn" /> Your position needs two-step sign-in. Set it up below to carry on.</p>
+      )}
       {(sp.reset || a?.mustReset) && (
         <p className="mb-4 flex items-center gap-2 rounded-xl border border-warn/30 bg-warn/5 px-3.5 py-2.5 text-[13px]"><ShieldAlert className="size-4 shrink-0 text-warn" /> An admin asked you to choose a new password before you carry on.</p>
       )}
@@ -35,6 +41,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <Field label="New password again" htmlFor="conf"><Input id="conf" name="confirm" type="password" autoComplete="new-password" required minLength={8} /></Field>
             <SubmitButton>Change password</SubmitButton>
           </ActionForm>
+        </Panel>
+        <Panel title="Two-step sign-in" action={<ShieldAlert className="size-4 text-faint" />}>
+          <TotpSetup enabled={hasTotp} />
         </Panel>
         <Panel title="My details">
           <ActionForm action={updateOwnProfile} className="space-y-3">

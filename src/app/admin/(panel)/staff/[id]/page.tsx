@@ -19,6 +19,8 @@ import { AuditTable } from "@/features/admin/components/AuditTable";
 import { Avatar, Badge } from "@/components/ui/Bits";
 import { Field, Input, Select, Textarea } from "@/components/ui/Form";
 import { formatDate, timeAgo } from "@/lib/format";
+import { maskEmail, maskPhone } from "@/features/users360/roles";
+import { audit as writeAudit } from "@/features/admin/audit";
 
 export const metadata = { title: "Staff member" };
 const TONE = { active: "ok", suspended: "sale", invited: "warn" } as const;
@@ -48,12 +50,15 @@ export default async function StaffDetail({ params, searchParams }: { params: Pr
   const viewable = ADMIN_MODULES.filter((m) => target.perms[m.key]?.view).length;
   const editableMods = ADMIN_MODULES.filter((m) => target.perms[m.key]?.edit).length;
 
+  const reveal = sp.reveal === "1" && (await can("staff", "export"));
+  if (reveal) await writeAudit({ action: "staff.pii_reveal", module: "staff", targetType: "staff", targetId: uid, detail: "Showed full e-mail and mobile" });
   const base = `/admin/staff/${uid}`;
   const tabs = [
     { key: "access", label: "Access", href: `${base}?tab=access` },
     { key: "profile", label: "Profile", href: `${base}?tab=profile` },
     { key: "logins", label: "Sign-ins", href: `${base}?tab=logins`, count: stats.logins },
     { key: "audit", label: "Activity", href: `${base}?tab=audit`, count: stats.actions },
+    { key: "org", label: "Position & hours", href: "/admin/positions?tab=people" },
   ];
 
   const invite = sp.invite ? `${env.appUrl}/admin/invite/${sp.invite}` : null;
@@ -63,8 +68,8 @@ export default async function StaffDetail({ params, searchParams }: { params: Pr
       <PageHeader
         eyebrow="Staff"
         title={t.name || t.email}
-        description={`${t.is_owner ? "Owner" : (t.role_name ?? "No role")} · ${t.email}${t.mobile ? ` · ${t.mobile}` : ""}`}
-        actions={<Link href="/admin/staff" className="inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-[13px] font-semibold hover:border-ink">All staff</Link>}
+        description={`${t.is_owner ? "Owner" : (t.role_name ?? "No role")} · ${reveal ? t.email : maskEmail(t.email)}${t.mobile ? ` · ${reveal ? t.mobile : maskPhone(t.mobile)}` : ""}`}
+        actions={<span className="flex flex-wrap gap-2">{!reveal && (await can("staff", "export")) && <Link href={`${base}?reveal=1`} className="inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-[13px] font-semibold hover:border-ink">Show full details (logged)</Link>}<Link href="/admin/staff" className="inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-[13px] font-semibold hover:border-ink">All staff</Link></span>}
       />
 
       {invite && (

@@ -22,7 +22,7 @@ existing **mvogms MySQL schema**. Don't read the whole repo — use the map belo
 | MLM — Sky's own network (binary 1:1) | `/network/*`, `/admin/mlm` | `src/features/mlm` | docs/modules/mlm.md |
 | MLM member experience (profile, ID card, videos/ads, loader) | `/network/profile`, `/admin/mlm-media` | `src/features/mlm/profile`, `media` | docs/modules/mlm-member.md |
 | MLM business builder (brands run their own plan) | `/engine/mlm`, `/m/[slug]`, `/admin/mlm-programs` | `src/features/mlmbiz` | docs/modules/mlmbiz.md |
-| Lead generator, platform connections, ad tracker | `/engine/leadgen`, `/seller/leadgen`, `/engine/growth` | `src/features/leadgen` | docs/modules/leadgen.md |
+| Lead generator, platform connections, ad tracker | `/engine/leadgen`, `/seller/leadgen`, `/engine/growth` | `src/features/leadgen` | docs/modules/leadgen.md (+ leadgen-admin.md: admin lead batches) |
 | Supply network, pipelines, automation, warehousing | `/engine/supply`, `/seller/supply`, `/warehousing` | `src/features/supply` | docs/modules/supply.md |
 | Funding & loans (every panel) + lender desk | `/*/funding`, `/admin/lender-desk` | `src/features/funding` | docs/modules/funding.md |
 | Setup gate, merchant gateways, upcoming sales | `/engine/setup`, `/engine/gateways`, `/sales` | `src/features/engine/setup`, `gateways`, `sales` | docs/modules/setup-gateways-sales.md |

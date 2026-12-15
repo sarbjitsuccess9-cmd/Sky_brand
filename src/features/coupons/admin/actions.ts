@@ -33,41 +33,42 @@ const dt = (v: string): string | null => {
 const list = (fd: FormData, k: string) => fd.getAll(k).map((v) => String(v).trim()).filter(Boolean);
 const PLAN_KEYS = ["starter", "spark", "ignite", "ascend", "summit", "titan", "empire", "growth", "accelerator", "enterprise"];
 
-type Parsed = { error: string } | { error?: undefined; v: Record<string, unknown>; id: number };
+type Parsed = { ok: false; error: string } | { ok: true; v: Record<string, unknown>; id: number };
 
 function parseCoupon(fd: FormData, codeOverride?: string): Parsed {
   const kind = field(fd, "kind") as CouponKind;
-  if (!KINDS.includes(kind)) return { error: "Choose what the coupon does." };
+  if (!KINDS.includes(kind)) return { ok: false, error: "Choose what the coupon does." };
   const title = field(fd, "title").slice(0, 160);
-  if (!title) return { error: "Give the coupon a short name (people see it)." };
+  if (!title) return { ok: false, error: "Give the coupon a short name (people see it)." };
   const code = codeOverride ?? normCode(field(fd, "code"));
-  if (!code || code.length < 3) return { error: "The code needs at least 3 letters or numbers." };
+  if (!code || code.length < 3) return { ok: false, error: "The code needs at least 3 letters or numbers." };
   const value = num(fd, "value");
-  if (value === null || Number.isNaN(value) || value < 0) return { error: kind === "percent" ? "Enter the percent off." : kind === "flat" ? "Enter the rupees off." : kind === "free_days" ? "Enter the number of free days." : "Value must be a number (use 0 for upgrades)." };
-  if (kind === "percent" && (value <= 0 || value > 100)) return { error: "Percent must be between 1 and 100." };
-  if (kind === "flat" && value <= 0) return { error: "Flat discount must be more than 0." };
-  if (kind === "free_days" && (!Number.isInteger(value) || value < 1 || value > 730)) return { error: "Free days: a whole number from 1 to 730." };
+  if (value === null || Number.isNaN(value) || value < 0) return { ok: false, error: kind === "percent" ? "Enter the percent off." : kind === "flat" ? "Enter the rupees off." : kind === "free_days" ? "Enter the number of free days." : "Value must be a number (use 0 for upgrades)." };
+  if (kind === "percent" && (value <= 0 || value > 100)) return { ok: false, error: "Percent must be between 1 and 100." };
+  if (kind === "flat" && value <= 0) return { ok: false, error: "Flat discount must be more than 0." };
+  if (kind === "free_days" && (!Number.isInteger(value) || value < 1 || value > 730)) return { ok: false, error: "Free days: a whole number from 1 to 730." };
   const upgrade = field(fd, "upgrade_plan");
-  if (kind === "upgrade" && !PLAN_KEYS.includes(upgrade)) return { error: "Choose the plan the buyer gets for free." };
+  if (kind === "upgrade" && !PLAN_KEYS.includes(upgrade)) return { ok: false, error: "Choose the plan the buyer gets for free." };
   const scopes = list(fd, "scopes").filter((s) => (SCOPES as readonly string[]).includes(s));
-  if (!scopes.length) return { error: "Tick at least one place the coupon works." };
-  if ((kind === "free_days" || kind === "upgrade") && scopes.some((s) => s !== "plan_purchase" && s !== "renewal")) return { error: "Free days and upgrades only work on plan purchases and renewals." };
+  if (!scopes.length) return { ok: false, error: "Tick at least one place the coupon works." };
+  if ((kind === "free_days" || kind === "upgrade") && scopes.some((s) => s !== "plan_purchase" && s !== "renewal")) return { ok: false, error: "Free days and upgrades only work on plan purchases and renewals." };
   const maxD = num(fd, "max_discount");
   const minA = num(fd, "min_amount") ?? 0;
   const usage = num(fd, "usage_limit");
   const per = num(fd, "per_user_limit") ?? 1;
-  if ([maxD, minA, usage, per].some((n) => n !== null && Number.isNaN(n))) return { error: "Limits must be numbers." };
-  if ((maxD ?? 0) < 0 || minA < 0 || (usage ?? 1) < 1 || per < 0 || !Number.isInteger(per)) return { error: "Limits can't be negative (usage limit at least 1; per-person 0 = no limit)." };
+  if ([maxD, minA, usage, per].some((n) => n !== null && Number.isNaN(n))) return { ok: false, error: "Limits must be numbers." };
+  if ((maxD ?? 0) < 0 || minA < 0 || (usage ?? 1) < 1 || per < 0 || !Number.isInteger(per)) return { ok: false, error: "Limits can't be negative (usage limit at least 1; per-person 0 = no limit)." };
   const starts = dt(field(fd, "starts_at"));
   const expires = dt(field(fd, "expires_at"));
-  if (starts && expires && expires <= starts) return { error: "The end must be after the start." };
+  if (starts && expires && expires <= starts) return { ok: false, error: "The end must be after the start." };
   const ownerRole = field(fd, "owner_role");
   const ownerId = num(fd, "owner_id");
   const ownerPct = num(fd, "owner_percent");
-  if (ownerRole && (!ownerId || Number.isNaN(ownerId))) return { error: "Referral coupons need the owner's id." };
-  if (ownerPct != null && (Number.isNaN(ownerPct) || ownerPct < 0 || ownerPct > 50)) return { error: "Commission must be between 0 and 50 percent." };
+  if (ownerRole && (!ownerId || Number.isNaN(ownerId))) return { ok: false, error: "Referral coupons need the owner's id." };
+  if (ownerPct != null && (Number.isNaN(ownerPct) || ownerPct < 0 || ownerPct > 50)) return { ok: false, error: "Commission must be between 0 and 50 percent." };
   const status = field(fd, "status");
   return {
+    ok: true,
     id: Number(field(fd, "id")) || 0,
     v: {
       code, title, description: field(fd, "description").slice(0, 500) || null, kind, value, max_discount: kind === "percent" ? maxD : null, min_amount: minA,
@@ -87,7 +88,7 @@ const COLS = ["code", "title", "description", "kind", "value", "max_discount", "
 export async function saveCouponAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const s = await requirePermission("coupons", "edit");
   const p = parseCoupon(fd);
-  if (p.error) return fail(p.error);
+  if (!p.ok) return fail(p.error);
   const v = p.v;
   const dup = await one<{ id: number }>("SELECT id FROM sky_coupons WHERE code = ? AND id <> ? AND deleted_at IS NULL", [v.code, p.id]);
   if (dup) return fail(`The code ${v.code} already exists. Codes are unique.`);
@@ -114,14 +115,14 @@ export async function bulkGenerateAction(_p: ActionResult, fd: FormData): Promis
   const name = field(fd, "batch_name").slice(0, 120) || `${prefix || "Batch"} × ${count}`;
   // Validate the shared settings once, with a placeholder code.
   const probe = parseCoupon(fd, `${prefix || "X"}TEST`);
-  if (probe.error) return fail(probe.error);
+  if (!probe.ok) return fail(probe.error);
   const batch = await exec("INSERT INTO sky_coupon_batches (name, prefix, quantity, created_by) VALUES (?,?,?,?)", [name, prefix || null, count, s.uid]);
   let made = 0;
   for (let i = 0; i < count * 3 && made < count; i++) {
     const code = `${prefix ? `${prefix}-` : ""}${randCode(7)}`;
     const p = parseCoupon(fd, code);
-    if (p.error) return fail(p.error);
-    const v = { ...p.v, title: String(p.v.title) };
+    if (!p.ok) return fail(p.error);
+    const v = p.v;
     const r = await exec(`INSERT IGNORE INTO sky_coupons (${COLS.join(", ")}, batch_id, created_by) VALUES (${COLS.map(() => "?").join(", ")}, ?, ?)`, [...COLS.map((c) => v[c]), batch.insertId, s.uid]);
     if (r.affectedRows) made++;
   }
@@ -371,9 +372,4 @@ export async function runExpiryNowAction(_p: ActionResult, fd: FormData): Promis
   const r = await runPlanExpiry({ only });
   await audit({ action: "plan.expiry.run", module: "plans", detail: `${only ? `account ${only}: ` : ""}${runSummary(r)}` });
   return ok(runSummary(r));
-}
-
-/** Used by queries to find the entrepreneur for a grant form: returns plan choices. */
-export async function salePlans() {
-  return query<{ plan_id: string; plan_name: string }>("SELECT s.plan_id, s.plan_name FROM subscription_plans s JOIN sky_plan_details d ON d.plan_id = s.plan_id WHERE s.plan_type = 'eb_vendor' AND s.is_active = 1 ORDER BY d.sort_order");
 }

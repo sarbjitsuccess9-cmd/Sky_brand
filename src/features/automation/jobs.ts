@@ -3,6 +3,7 @@ import { exec, one, query } from "@/lib/db";
 import { emitEvent } from "./emit";
 import { resumeScheduled, retryStuckEvents } from "./engine";
 import { retryDueDeliveries } from "./webhooks";
+import { STAFF_JOBS } from "@/features/staffv2/jobs";
 
 /**
  * SCHEDULER. Jobs are rows in sky_jobs (label, interval, on/off) bound to a handler below by `job_key`.
@@ -19,6 +20,7 @@ const alreadyEmitted = async (type: string, key: string, id: number, withinDays 
 };
 
 export const JOB_HANDLERS: Record<string, JobFn> = {
+  ...STAFF_JOBS, // staff v2: scheduled messages, SLA sweep, score refresh, audit seals, retention
   "events.retry": async () => `${await retryStuckEvents()} stuck event(s) re-run`,
   "webhooks.retry": async () => `${await retryDueDeliveries()} webhook delivery retries`,
   "automation.resume": async () => `${await resumeScheduled()} paused rule(s) resumed`,
@@ -102,6 +104,7 @@ export const JOB_HANDLERS: Record<string, JobFn> = {
     const { runPlanExpiry, runSummary } = await import("@/features/coupons/expiry");
     return runSummary(await runPlanExpiry());
   },
+  "leadgen.batches": async () => (await import("@/features/leadgen/admin/core")).runBatchSweep(), // LG
   "notifications.sweep": async () => {
     const { runNotificationSweep } = await import("@/features/notifications/sweep");
     const r = await runNotificationSweep();
