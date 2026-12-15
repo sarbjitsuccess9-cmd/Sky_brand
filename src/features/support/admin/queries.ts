@@ -1,9 +1,10 @@
 import "server-only";
 import { query } from "@/lib/db";
+import { activeStaffSql } from "@/features/admin/staff/legacy";
 
 // Admin → Support: requests, staff roles, contact options, reports. Reads only; writes are in ./actions.ts.
 export type StaffUser = { id: number; name: string };
-export const staffUsers = () => query<StaffUser>("SELECT id, TRIM(CONCAT_WS(' ', firstname, lastname)) AS name FROM users WHERE user_type = 'admin' AND status = 1 ORDER BY firstname, id");
+export const staffUsers = () => query<StaffUser>(`SELECT id, TRIM(CONCAT_WS(' ', firstname, lastname)) AS name FROM users WHERE ${activeStaffSql("")} ORDER BY firstname, id`);
 
 export type AdminRequest = {
   id: number; option_key: string | null; label: string | null; kind: string; topic: string; role_key: string; requester_role: string | null; requester_id: number | null;

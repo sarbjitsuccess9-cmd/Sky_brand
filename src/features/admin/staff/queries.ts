@@ -1,6 +1,7 @@
 import "server-only";
 import { one, query } from "@/lib/db";
 import { ADMIN_MODULES } from "../modules";
+import { staffRowSql } from "../staff/legacy";
 
 export type RoleRow = { id: number; role_key: string; name: string; description: string | null; is_system: number; is_all: number; members: number; modules: number };
 export async function listRoles(): Promise<RoleRow[]> {
@@ -34,7 +35,7 @@ export type StaffRow = {
 };
 export type StaffFilters = { q?: string; status?: string; role?: number };
 export async function listStaff(f: StaffFilters): Promise<StaffRow[]> {
-  const w = ["u.user_type = 'admin'"];
+  const w = [staffRowSql("u")];
   const p: unknown[] = [];
   if (f.q) {
     w.push("(u.firstname LIKE ? OR u.lastname LIKE ? OR CONCAT(u.firstname,' ',u.lastname) LIKE ? OR u.email LIKE ? OR s.mobile LIKE ? OR CAST(u.id AS CHAR) = ?)");
@@ -62,7 +63,7 @@ export async function getStaff(uid: number): Promise<{ staff: StaffDetail; overr
             COALESCE(s.last_login_at, u.last_login) AS last_login_at, s.last_login_ip, u.date_added AS created_at, 0 AS overrides,
             s.notes, s.suspended_reason, s.suspended_at, s.invite_expires_at, s.invited_by, s.created_by, s.user_id IS NOT NULL AS has_profile, s.password_changed_at
      FROM users u LEFT JOIN sky_staff_profiles s ON s.user_id = u.id LEFT JOIN sky_admin_roles r ON r.id = s.role_id
-     WHERE u.id = ? AND u.user_type = 'admin'`,
+     WHERE u.id = ? AND ${staffRowSql("u")}`,
     [uid],
   );
   if (!staff) return null;
@@ -90,7 +91,7 @@ export async function staffStats(uid: number) {
 }
 
 export async function listStaffOptions(): Promise<{ id: number; name: string }[]> {
-  return query<{ id: number; name: string }>("SELECT id, TRIM(CONCAT(firstname,' ',lastname)) AS name FROM users WHERE user_type = 'admin' ORDER BY firstname, id");
+  return query<{ id: number; name: string }>(`SELECT id, TRIM(CONCAT(firstname,' ',lastname)) AS name FROM users WHERE ${staffRowSql("")} ORDER BY firstname, id`);
 }
 
 export const MODULE_KEYS = ADMIN_MODULES.map((m) => m.key);

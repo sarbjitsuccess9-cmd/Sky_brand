@@ -2,6 +2,7 @@ import "server-only";
 import { one, query } from "@/lib/db";
 import { deliver, type DeliverResult, type NotifyInput, type NotifyTarget } from "./core";
 import { renderTemplate } from "./templates";
+import { activeStaffSql } from "@/features/admin/staff/legacy";
 
 /**
  * NOTIFICATION CONTRACT — one call tells any user of any panel (customer, entrepreneur, vendor, retailer, network, franchise, pro, admin):
@@ -48,7 +49,7 @@ export async function notifyTemplate(key: string, to: NotifyTarget | NotifyTarge
 
 /** All active Sky staff (optionally only those whose role can see a module — wired by RB's access layer later). */
 export async function staffTargets(): Promise<NotifyTarget[]> {
-  const rows = await query<{ id: number }>("SELECT id FROM users WHERE user_type = 'admin' AND status = 1").catch(() => []);
+  const rows = await query<{ id: number }>(`SELECT id FROM users WHERE ${activeStaffSql("")}`).catch(() => []);
   return rows.map((r) => ({ role: "admin", id: r.id }));
 }
 /** Tell the Sky team (e.g. a new enquiry, an offline payment to confirm). */

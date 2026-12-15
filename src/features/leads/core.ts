@@ -3,6 +3,7 @@ import { exec, one, query } from "@/lib/db";
 import { flag } from "@/features/admin/flags";
 import { emitEvent } from "@/features/automation/emit";
 import { notify, notifyStaff } from "@/features/notifications/notify";
+import { activeStaffSql } from "@/features/admin/staff/legacy";
 
 /**
  * LEADS CRM ENGINE — one place every lead enters through.
@@ -115,7 +116,7 @@ export async function pickOwner(l: { source_key: string; interest: string | null
     if (r.match_city && !list(r.match_city).includes(lc(l.city))) continue;
     if (r.min_score != null && l.score < r.min_score) continue;
     if (r.staff_id) {
-      const ok = await one("SELECT id FROM users WHERE id = ? AND user_type = 'admin' AND status = 1", [r.staff_id]);
+      const ok = await one(`SELECT id FROM users WHERE id = ? AND ${activeStaffSql("")}`, [r.staff_id]);
       if (ok && !exclude.includes(r.staff_id)) return { staffId: r.staff_id, rule: r.label };
       continue;
     }
@@ -125,7 +126,7 @@ export async function pickOwner(l: { source_key: string; interest: string | null
          (SELECT COUNT(*) FROM sky_leads x WHERE x.owner_staff_id = a.staff_id AND x.stage_key IN (SELECT stage_key FROM sky_lead_stages WHERE kind = 'open')) AS open_n,
          (SELECT MAX(x.assigned_at) FROM sky_leads x WHERE x.owner_staff_id = a.staff_id) AS last_at
        FROM staff_role_assignments a
-       JOIN users u ON u.id = a.staff_id AND u.user_type = 'admin' AND u.status = 1
+       JOIN users u ON u.id = a.staff_id AND ${activeStaffSql("u")}
        LEFT JOIN sky_staff_profiles p ON p.user_id = u.id
        WHERE a.role_key = ? AND a.is_active = 1 AND (p.status IS NULL OR p.status = 'active')`,
       [r.role_key],

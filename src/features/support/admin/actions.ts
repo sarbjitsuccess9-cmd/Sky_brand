@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/session";
 import { assignRequest, claimRequest, drainRequests, logRequestEvent, setRequestStatus } from "../requests-core";
 import { tx } from "../server";
 import type { ActionResult } from "@/features/admin/types";
+import { staffRowSql } from "@/features/admin/staff/legacy";
 
 const guard = () => requireRole("admin");
 const res = (ok: boolean, message: string): ActionResult => ({ ok, message, ts: Date.now() });
@@ -38,7 +39,7 @@ export async function assignRoleAction(_p: ActionResult, fd: FormData): Promise<
   const v = Assign.safeParse(Object.fromEntries(fd));
   if (!v.success) return res(false, "Pick a staff member and a role; chats at once must be 1–50.");
   const d = v.data;
-  if (!(await one("SELECT id FROM users WHERE id = ? AND user_type = 'admin'", [d.staff_id]))) return res(false, "That staff member doesn't exist.");
+  if (!(await one(`SELECT id FROM users WHERE id = ? AND ${staffRowSql("")}`, [d.staff_id]))) return res(false, "That staff member doesn't exist.");
   if (!(await one("SELECT role_key FROM sky_staff_roles WHERE role_key = ?", [d.role_key]))) return res(false, "That role doesn't exist.");
   const days = fd.getAll("days").map(Number).filter((n) => n >= 1 && n <= 7).join(",") || "1,2,3,4,5,6,7";
   await exec(

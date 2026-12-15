@@ -13,7 +13,7 @@ import { USER_TYPES, homeFor, inSentence, parseRole, userType, type PublicRole }
 import { sendMail } from "./mail";
 import { findResetToken, sha256 } from "./reset";
 import { findByEmail, findForLogin, getAccount, setPassword, touchLogin, type Account } from "@/features/accounts/registry";
-import { recordStaffLogin, staffLoginGate } from "@/features/admin/staff/login";
+import { authenticateStaff, recordStaffLogin, requestMeta } from "@/features/admin/staff/login";
 import { createCustomer } from "@/features/accounts/customers";
 import { activeProgramFor } from "@/features/programs/lookup";
 import { alreadyRegistered } from "@/features/programs/programs";
@@ -254,32 +254,23 @@ export async function resetPasswordAction(_prev: AuthState, fd: FormData): Promi
 
 /* ── Staff ────────────────────────────────────────────────────────────────────────────── */
 
-/** Sky Brand staff login (users table, user_type = admin). */
+/** Sky Brand staff login. The `users` table is the staff table; old PHP rows have odd user_type spellings, a 0/1 or text status and md5 passwords —
+ *  src/features/admin/staff/legacy.ts + login.ts know all of that, so this action only does the session. */
 export async function adminLoginAction(_prev: AuthState, fd: FormData): Promise<AuthState> {
   const login = field(fd, "email").toLowerCase();
   const password = field(fd, "password");
+  const code = field(fd, "code");
   if (!login || !password) return { error: "Enter your email and password.", fields: { email: login } };
   if (!allow(`admin-login:${await clientIp()}`, 15, 10 * MINUTE)) return { error: "Too many attempts. Try again in a few minutes.", fields: { email: login } };
-  // `users` is the staff table. Old PHP rows may carry other user_type spellings and a 0/1 or text status, so accept those.
-  const u = await one<{ id: number; firstname: string; lastname: string; email: string; password: string; status: number }>(
-    `SELECT id, firstname, lastname, email, password,
-            IF(status = 1 OR LOWER(COALESCE(is_active,'')) IN ('1','yes','active','true','y'), 1, 0) AS status
-       FROM users WHERE (LOWER(email) = ? OR LOWER(username) = ?) ORDER BY (user_type = 'admin') DESC, id LIMIT 1`,
-    [login, login],
-  );
-  const v = u ? await verifyPassword(password, u.password) : { ok: false, needsRehash: false };
-  if (!u || !v.ok || u.status !== 1) {
-    await recordStaffLogin(u?.id ?? null, login, false, !u ? "unknown_user" : !v.ok ? "bad_password" : "inactive");
-    return { error: "Those staff credentials are not valid.", fields: { email: login } };
+  const { ip } = await requestMeta();
+  const r = await authenticateStaff(login, password, code, ip);
+  if (!r.ok) {
+    if (r.reason !== "code_required") await recordStaffLogin(r.uid, login, false, r.reason);
+    return { error: r.needCode && r.reason === "code_required" ? undefined : r.message, fields: { email: login, ...(r.needCode ? { needCode: "1" } : {}) } };
   }
-  const gate = await staffLoginGate(u.id);
-  if (!gate.ok) {
-    await recordStaffLogin(u.id, login, false, gate.reason);
-    return { error: gate.message, fields: { email: login } };
-  }
-  if (v.needsRehash) await exec("UPDATE users SET password = ? WHERE id = ?", [await hashPassword(password), u.id]);
-  await exec("UPDATE users SET last_login = NOW() WHERE id = ?", [u.id]);
-  await recordStaffLogin(u.id, login, true, "ok");
-  await createSession({ uid: u.id, role: "admin", name: `${u.firstname} ${u.lastname}`.trim(), email: u.email });
+  if (r.needsRehash) await exec("UPDATE users SET password = ? WHERE id = ?", [await hashPassword(password), r.user.id]);
+  await exec("UPDATE users SET last_login = NOW() WHERE id = ?", [r.user.id]);
+  await recordStaffLogin(r.user.id, login, true, "ok");
+  await createSession({ uid: r.user.id, role: "admin", name: r.user.name, email: r.user.email });
   redirect(safeNext(field(fd, "next"), "/admin"));
 }

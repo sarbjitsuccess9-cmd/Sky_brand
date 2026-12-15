@@ -15,6 +15,7 @@ import { audit, auditAs } from "../audit";
 import { ACTIONS, ADMIN_MODULES, type Action } from "../modules";
 import { getStaffAccess, hasPerm, type StaffAccess } from "../rbac";
 import type { ActionResult } from "../types";
+import { activeStaffSql, staffRowSql } from "./legacy";
 
 const ok = (message: string): ActionResult => {
   revalidatePath("/admin", "layout");
@@ -42,7 +43,7 @@ type TargetRow = { user_id: number; is_owner: number; role_id: number | null; is
 async function target(uid: number): Promise<TargetRow | null> {
   return one<TargetRow>(
     `SELECT u.id AS user_id, COALESCE(p.is_owner, 1) AS is_owner, p.role_id, r.is_all, TRIM(CONCAT(u.firstname,' ',u.lastname)) AS name, u.email, COALESCE(p.status,'active') AS status
-     FROM users u LEFT JOIN sky_staff_profiles p ON p.user_id = u.id LEFT JOIN sky_admin_roles r ON r.id = p.role_id WHERE u.id = ? AND u.user_type = 'admin'`,
+     FROM users u LEFT JOIN sky_staff_profiles p ON p.user_id = u.id LEFT JOIN sky_admin_roles r ON r.id = p.role_id WHERE u.id = ? AND ${staffRowSql("u")}`,
     [uid],
   );
 }
@@ -305,7 +306,7 @@ export async function deleteStaff(_p: ActionResult, fd: FormData): Promise<Actio
   await transaction(async (conn) => {
     await exec("DELETE FROM sky_staff_overrides WHERE user_id = ?", [uid], conn);
     await exec("DELETE FROM sky_staff_profiles WHERE user_id = ?", [uid], conn);
-    await exec("DELETE FROM users WHERE id = ? AND user_type = 'admin'", [uid], conn);
+    await exec(`DELETE FROM users WHERE id = ? AND ${staffRowSql("")}`, [uid], conn);
   });
   await audit({ action: "staff.delete", module: "staff", targetType: "staff", targetId: uid, detail: `Deleted ${t.name} <${t.email}>` });
   revalidatePath("/admin", "layout");
@@ -399,7 +400,7 @@ export async function changeOwnPassword(_p: ActionResult, fd: FormData): Promise
   if (pw !== field(fd, "confirm")) return fail("The two new passwords don't match.");
   const e = validPassword(pw);
   if (e) return fail(e);
-  const u = await one<{ password: string }>("SELECT password FROM users WHERE id = ? AND user_type = 'admin'", [s.uid]);
+  const u = await one<{ password: string }>(`SELECT password FROM users WHERE id = ? AND ${staffRowSql("")}`, [s.uid]);
   if (!u || !(await verifyPassword(cur, u.password)).ok) return fail("Your current password isn't right.");
   if (cur === pw) return fail("Pick a password you haven't used just now.");
   await exec("UPDATE users SET password = ? WHERE id = ?", [await hashPassword(pw), s.uid]);
@@ -445,7 +446,7 @@ export async function acceptInvite(_p: ActionResult, fd: FormData): Promise<Acti
   const p = await one<{ user_id: number; email: string; name: string; role_name: string | null }>(
     `SELECT p.user_id, u.email, TRIM(CONCAT(u.firstname,' ',u.lastname)) AS name, r.name AS role_name
      FROM sky_staff_profiles p JOIN users u ON u.id = p.user_id LEFT JOIN sky_admin_roles r ON r.id = p.role_id
-     WHERE p.invite_hash = ? AND p.invite_expires_at > NOW() AND p.status = 'invited' AND u.user_type = 'admin' AND u.status = 1`,
+     WHERE p.invite_hash = ? AND p.invite_expires_at > NOW() AND p.status = 'invited' AND ${activeStaffSql("u")}`,
     [sha256(token)],
   );
   if (!p) return fail("This invite link has expired or was already used. Ask for a new one.");

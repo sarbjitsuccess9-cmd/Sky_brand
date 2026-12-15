@@ -8,6 +8,7 @@ import { autoReplyToChat, draftForRequest, suggestChatReply } from "./ai/chat";
 import { aiClassify, aiStatus } from "./ai";
 import { render, safeJson, getPath, type EventCtx } from "./conditions";
 import { eventEnvelope, sendToEndpoint } from "./webhooks";
+import { activeStaffSql } from "@/features/admin/staff/legacy";
 
 /**
  * ACTION REGISTRY — each action type in catalog.ts (ACTION_SCHEMAS, shown in the builder) has its implementation here.
@@ -125,7 +126,7 @@ async function staffPool(roleKey: string): Promise<number[]> {
   const sql = roleKey
     ? `SELECT DISTINCT a.staff_id AS id FROM staff_role_assignments a JOIN users u ON u.id = a.staff_id AND u.status = 1
        LEFT JOIN sky_staff_profiles sp ON sp.user_id = u.id WHERE a.is_active = 1 AND a.role_key = ? AND COALESCE(sp.status,'active') = 'active' ORDER BY a.staff_id`
-    : `SELECT u.id FROM users u LEFT JOIN sky_staff_profiles sp ON sp.user_id = u.id WHERE u.user_type = 'admin' AND u.status = 1 AND COALESCE(sp.status,'active') = 'active' ORDER BY u.id`;
+    : `SELECT u.id FROM users u LEFT JOIN sky_staff_profiles sp ON sp.user_id = u.id WHERE ${activeStaffSql("u")} AND COALESCE(sp.status,'active') = 'active' ORDER BY u.id`;
   return (await query<{ id: number }>(sql, roleKey ? [roleKey] : []).catch(() => [])).map((r) => r.id);
 }
 

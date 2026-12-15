@@ -1,6 +1,7 @@
 import "server-only";
 import { one, query } from "@/lib/db";
 import { AUDIENCE_ROLES, type SegmentFilter } from "./types";
+import { activeStaffSql } from "@/features/admin/staff/legacy";
 
 // Who can a broadcast reach? One definition per member table (id, active rule, optional state / plan / last-sign-in columns).
 type Def = { table: string; active: string; state?: string; plan?: string; last?: string };
@@ -12,7 +13,7 @@ const DEFS: Record<string, Def> = {
   network: { table: "m_vendor_list", active: "is_active = 1 AND is_blocked = 0", state: "state", last: "last_login_at" },
   franchise: { table: "f_distributor_list", active: "is_active = 1", state: "outlet_state", plan: "subscription_plan", last: "last_login_at" },
   pro: { table: "sky_pros", active: "status IN ('pending','verified') AND deleted_at IS NULL", state: "state", plan: "plan_key", last: "last_login_at" },
-  admin: { table: "users", active: "user_type = 'admin' AND status = 1", last: "last_login" },
+  admin: { table: "users", active: `${activeStaffSql("")}`, last: "last_login" },
 };
 
 export const cleanSegment = (s: Partial<SegmentFilter> | null | undefined): SegmentFilter => ({

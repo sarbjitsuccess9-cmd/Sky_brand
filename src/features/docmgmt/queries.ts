@@ -1,6 +1,7 @@
 import "server-only";
 import { one, query } from "@/lib/db";
 import type { CaseRow } from "./types";
+import { activeStaffSql } from "@/features/admin/staff/legacy";
 
 const COLS = `c.id, c.code, c.type_id, t.code AS type_code, t.name AS type_name, t.category, c.client_role, c.client_id,
   COALESCE(eb.business_name, eb.name, TRIM(CONCAT(cl.firstname,' ',cl.lastname))) AS client_name, c.title, c.status, c.priority, c.assignee_kind, c.assignee_id,
@@ -61,7 +62,7 @@ export async function caseCounts() {
   return { byStatus: m, overdue: Number(x?.overdue ?? 0), unassigned: Number(x?.unassigned ?? 0), renew: Number(x?.renew ?? 0) };
 }
 
-export const listStaff = () => query<{ id: number; name: string }>("SELECT id, TRIM(CONCAT(firstname, ' ', lastname)) AS name FROM users WHERE user_type = 'admin' AND status = 1 ORDER BY firstname, id");
+export const listStaff = () => query<{ id: number; name: string }>(`SELECT id, TRIM(CONCAT(firstname, ' ', lastname)) AS name FROM users WHERE ${activeStaffSql("")} ORDER BY firstname, id`);
 export const listPros = () => query<{ id: number; name: string }>("SELECT id, name FROM sky_pros ORDER BY name LIMIT 300").catch(() => []);
 
 /* ── Types, checklist, templates ───────────────────────────────────────────────────────────── */

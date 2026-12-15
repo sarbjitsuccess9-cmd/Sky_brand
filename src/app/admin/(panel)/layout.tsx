@@ -14,6 +14,7 @@ import { ADMIN_MODULES, ADMIN_NAV, MODULE_GROUPS, routeModule } from "@/features
 import { getStaffAccess, hasPerm } from "@/features/admin/rbac";
 import { Avatar } from "@/components/ui/Bits";
 import { StaffHeartbeat } from "@/features/support/components/StaffConsole";
+import { ShiftWatch } from "@/features/staffv2/components/ShiftWatch";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Sky Admin" }, robots: { index: false } };
 
@@ -25,7 +26,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!access) redirect("/admin/login");
   const path = (await headers()).get("x-sky-path") ?? "/admin";
   if (access.status !== "active") redirect(`/admin/login?blocked=${access.status}`);
+  if (access.gate && !access.gate.ok) redirect(`/admin/signed-out?why=${access.gate.reason}`); // STF: login hours, holidays, leave, network rules
   if (access.mustReset && !path.startsWith("/admin/account")) redirect("/admin/account?reset=1");
+  if (access.gate?.ok && access.gate.twofa === "overdue" && !path.startsWith("/admin/account")) redirect("/admin/account?twofa=1");
   const mod = routeModule(path);
   if (mod && !hasPerm(access, mod, "view")) redirect(`/admin/forbidden?module=${encodeURIComponent(mod)}&need=view`);
 
@@ -96,6 +99,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </header>
           <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 py-5 pb-safe sm:px-6">
             <Breadcrumbs />
+            <ShiftWatch gate={access.gate?.ok ? { restricted: access.gate.restricted, minutesLeft: access.gate.minutesLeft, twofa: access.gate.twofa, twofaDaysLeft: access.gate.twofaDaysLeft } : null} breakGlass={!!access.breakGlass} />
             <ReadOnlyBanner rules={readOnly} />
             {children}
           </main>

@@ -3,6 +3,7 @@ import { cache } from "react";
 import { query, one } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { ACTIONS, ADMIN_MODULES, ALL_PERMS, NO_PERMS, type Action, type PermSet } from "./modules";
+import { evaluateGate, requestMeta, type Gate } from "@/features/staffv2/gate";
 
 /**
  * Resolves what the signed-in staff member may do. Order of precedence:
@@ -25,6 +26,10 @@ export type StaffAccess = {
   /** true = no profile row (pre-RBAC admin) → treated as owner */
   legacy: boolean;
   perms: Record<string, PermSet>;
+  /** STF: break-glass owner access is active (reason recorded, expires) */
+  breakGlass?: boolean;
+  /** STF: login-hours / network / 2-step state for THIS request (only set by getStaffAccess) */
+  gate?: Gate;
 };
 
 export type RawPerm = { module: string; can_view: number | null; can_edit: number | null; can_delete: number | null; can_export: number | null };
@@ -64,22 +69,33 @@ const legacyAccess = (s: { uid: number; name: string; email: string }): StaffAcc
 /** Load by user id (no session needed — used by the staff screens to preview someone else's effective access). */
 export async function loadAccessFor(uid: number, s: { name: string; email: string }): Promise<StaffAccess> {
   try {
-    const p = await one<{ role_id: number | null; is_owner: number; status: "active" | "suspended" | "invited"; must_reset: number; role_name: string | null; is_all: number | null }>(
-      `SELECT p.role_id, p.is_owner, p.status, p.must_reset, r.name AS role_name, r.is_all
-       FROM sky_staff_profiles p LEFT JOIN sky_admin_roles r ON r.id = p.role_id WHERE p.user_id = ?`,
-      [uid],
-    );
-    if (!p) return legacyAccess({ uid, ...s });
-    const [rolePerms, overrides] = await Promise.all([
+    const sel = () =>
+      one<{ role_id: number | null; is_owner: number; status: "active" | "suspended" | "invited"; must_reset: number; role_name: string | null; is_all: number | null }>(
+        `SELECT p.role_id, p.is_owner, p.status, p.must_reset, r.name AS role_name, r.is_all
+         FROM sky_staff_profiles p LEFT JOIN sky_admin_roles r ON r.id = p.role_id WHERE p.user_id = ?`,
+        [uid],
+      );
+    let p = await sel();
+    if (!p) {
+      // STF: an older account with no staff profile. Administrators keep owner-level access (as before RBAC); any other user_type
+      // gets a least-privilege profile created now instead of silently inheriting full access.
+      const { ensureStaffProfile } = await import("@/features/staffv2/profileSync");
+      const made = await ensureStaffProfile(uid);
+      if (made?.created) p = await sel();
+      if (!p) return legacyAccess({ uid, ...s });
+    }
+    const [rolePerms, overrides, bg] = await Promise.all([
       p.role_id ? query<RawPerm>("SELECT module, can_view, can_edit, can_delete, can_export FROM sky_admin_role_perms WHERE role_id = ?", [p.role_id]) : Promise.resolve([]),
       query<RawPerm>("SELECT module, can_view, can_edit, can_delete, can_export FROM sky_staff_overrides WHERE user_id = ?", [uid]),
+      one("SELECT id FROM sky_break_glass WHERE user_id = ? AND ended_at IS NULL AND expires_at > NOW()", [uid]).catch(() => null),
     ]);
     const isOwner = p.is_owner === 1;
-    const isAll = p.is_all === 1;
+    const breakGlass = !!bg && p.status === "active";
+    const isAll = p.is_all === 1 || breakGlass;
     return {
       uid, name: s.name, email: s.email, roleId: p.role_id, roleName: isOwner && !p.role_name ? "Owner" : (p.role_name ?? "No role"),
-      isAll, isOwner, status: p.status, mustReset: p.must_reset === 1, legacy: false,
-      perms: mergePerms({ isAll, isOwner, rolePerms, overrides }),
+      isAll, isOwner, status: p.status, mustReset: p.must_reset === 1, legacy: false, breakGlass,
+      perms: mergePerms({ isAll, isOwner: isOwner || breakGlass, rolePerms, overrides }),
     };
   } catch {
     // tables not migrated yet: behave exactly like before RBAC
@@ -91,7 +107,10 @@ export async function loadAccessFor(uid: number, s: { name: string; email: strin
 export const getStaffAccess = cache(async (): Promise<StaffAccess | null> => {
   const s = await getSession();
   if (!s || s.role !== "admin") return null;
-  return loadAccessFor(s.uid, s);
+  const a = await loadAccessFor(s.uid, s);
+  // STF: login hours, holidays, leave, network rules and 2-step state are checked on every request, so a 30-day cookie cannot outlive a shift.
+  if (!a.legacy && a.status === "active") a.gate = await evaluateGate(s.uid, (await requestMeta()).ip).catch(() => undefined);
+  return a;
 });
 
 export function hasPerm(a: StaffAccess, module: string, action: Action): boolean {

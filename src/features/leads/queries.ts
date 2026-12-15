@@ -2,12 +2,13 @@ import "server-only";
 import { one, query } from "@/lib/db";
 import { scoreOf, scoringRules } from "./core";
 import type { LeadFilters, LeadRow, Source, Stage } from "./types";
+import { activeStaffSql } from "@/features/admin/staff/legacy";
 
 /* Reads for Admin → Leads. Every statement is parameterised; `where()` is the single place the filters become SQL. */
 
 export const listStages = () => query<Stage>("SELECT stage_key, label, color, kind, sort_order, is_active FROM sky_lead_stages ORDER BY sort_order, stage_key");
 export const listSources = () => query<Source>("SELECT source_key, label, sla_minutes, default_role_key, monthly_cost, is_active, sort_order FROM sky_lead_sources ORDER BY sort_order, source_key");
-export const listStaff = () => query<{ id: number; name: string }>("SELECT id, TRIM(CONCAT(firstname, ' ', lastname)) AS name FROM users WHERE user_type = 'admin' AND status = 1 ORDER BY firstname, id");
+export const listStaff = () => query<{ id: number; name: string }>(`SELECT id, TRIM(CONCAT(firstname, ' ', lastname)) AS name FROM users WHERE ${activeStaffSql("")} ORDER BY firstname, id`);
 
 const OPEN = "stage_key IN (SELECT stage_key FROM sky_lead_stages WHERE kind = 'open')";
 

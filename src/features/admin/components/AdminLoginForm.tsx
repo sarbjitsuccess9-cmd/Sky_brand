@@ -17,6 +17,11 @@ export function AdminLoginForm({ next }: { next?: string }) {
       <Field label="Password" htmlFor="admin-password">
         <Input id="admin-password" name="password" type="password" autoComplete="current-password" required />
       </Field>
+      {state?.fields?.needCode && (
+        <Field label="2-step code" htmlFor="admin-code" hint="The 6-digit code from your authenticator app, or a recovery code.">
+          <Input id="admin-code" name="code" inputMode="numeric" autoComplete="one-time-code" autoFocus required placeholder="123 456" />
+        </Field>
+      )}
       <Button type="submit" size="lg" className="w-full" disabled={pending} arrow>
         {pending ? "Checking…" : "Enter the console"}
       </Button>

@@ -7,6 +7,7 @@ export type ModuleDef = { key: string; label: string; group: string };
 
 export const ADMIN_MODULES: ModuleDef[] = [
   { key: "dashboard", label: "Dashboard & insights", group: "Overview" },
+  { key: "desk", label: "My desk, team chat & notices", group: "Overview" },
   { key: "users360", label: "User 360 / support console", group: "People" },
   { key: "entrepreneurs", label: "Entrepreneurs", group: "People" },
   { key: "customers", label: "Customers", group: "People" },
@@ -15,10 +16,14 @@ export const ADMIN_MODULES: ModuleDef[] = [
   { key: "pros", label: "Professional partners (CA, lawyer, documenter…)", group: "People" },
   { key: "experts", label: "Experts & consultants", group: "People" },
   { key: "staff", label: "Staff, roles & permissions", group: "People" },
+  { key: "positions", label: "Positions, staff types & accountability", group: "People" },
+  { key: "offices", label: "Companies, offices & GST", group: "People" },
+  { key: "scoring", label: "Staff scoring & reviews", group: "People" },
   { key: "orders", label: "Orders & returns", group: "Commerce" },
   { key: "products", label: "Products, categories & inventory", group: "Commerce" },
   { key: "plans", label: "Plans, trials & billing", group: "Commerce" },
   { key: "finance", label: "Books: billing, returns, ITR, balance sheet", group: "Commerce" },
+  { key: "funding", label: "Funding & loans (lender desk)", group: "Commerce" },
   { key: "leads", label: "Leads & enquiries", group: "Growth" },
   { key: "documents", label: "Documentation management", group: "Growth" },
   { key: "keywords", label: "Keyword management", group: "Growth" },
@@ -34,6 +39,7 @@ export const ADMIN_MODULES: ModuleDef[] = [
   { key: "automation", label: "Automation, AI & webhooks", group: "System" },
   { key: "settings", label: "Settings & feature switches", group: "System" },
   { key: "audit", label: "Audit log", group: "System" },
+  { key: "backups", label: "Retention & backups", group: "System" },
 ];
 
 export const MODULE_GROUPS = [...new Set(ADMIN_MODULES.map((m) => m.group))];
@@ -45,6 +51,8 @@ export type NavItem = { href: string; label: string; icon: string; module: strin
 /** Every sidebar link. Each one is shown only when the signed-in staff member can view its `module`; groups come from ADMIN_MODULES. */
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Overview", icon: "dashboard", module: "dashboard", keywords: "home dashboard kpi" },
+  { href: "/admin/desk", label: "My desk", icon: "staff", module: "desk", keywords: "my queue score team followups notices position layout" },
+  { href: "/admin/team-chat", label: "Team chat", icon: "message", module: "desk", keywords: "staff internal channels escalations handoff recorded" },
   { href: "/admin/insights", label: "Trading insights", icon: "dashboard", module: "dashboard", keywords: "charts gmv orders signups cohorts funnel" },
   { href: "/admin/market", label: "Sky market", icon: "chart", module: "market", keywords: "activity index chart heat map ticker candlestick switch users panels" },
   // People
@@ -63,6 +71,11 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/influencers", label: "Influencers", icon: "video", module: "influencers", keywords: "creators campaigns" },
   { href: "/admin/staff", label: "Staff", icon: "staff", module: "staff", keywords: "team people access permissions invite" },
   { href: "/admin/roles", label: "Roles & permissions", icon: "roles", module: "staff", keywords: "rbac matrix" },
+  { href: "/admin/positions", label: "Positions & staff types", icon: "network", module: "positions", keywords: "ladder hierarchy reports to escalation accountability probation demotion loan agent documentation customer care" },
+  { href: "/admin/staff-hours", label: "Login hours", icon: "calendar", module: "staff", keywords: "shift timing holidays ip allow list roster leave passes" },
+  { href: "/admin/staff-hr", label: "Staff lifecycle", icon: "filecheck", module: "staff", keywords: "onboarding kyc training quiz access review notices attendance leave 2fa break glass" },
+  { href: "/admin/scoring", label: "Scoring & reviews", icon: "chart", module: "scoring", keywords: "score leaderboard csat badges targets qa review weights monthly report" },
+  { href: "/admin/offices", label: "Companies & offices", icon: "boxes", module: "offices", keywords: "gst gstin company branch org chart timeline invoice series" },
   // Commerce
   { href: "/admin/orders", label: "Orders", icon: "cart", module: "orders", badge: "orders", keywords: "shipping fulfilment" },
   { href: "/admin/products", label: "Products", icon: "package", module: "products", keywords: "catalog inventory stock" },
@@ -71,7 +84,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/sales", label: "Upcoming sales", icon: "percent", module: "products", keywords: "offers discounts" },
   { href: "/admin/plans", label: "Plans & trial", icon: "tags", module: "plans", keywords: "pricing subscription spark ignite" },
   { href: "/admin/invoices", label: "Invoices", icon: "receipt", module: "finance", keywords: "billing gst" },
-  { href: "/admin/lender-desk", label: "Lender desk", icon: "bank", module: "finance", keywords: "loans funding" },
+  { href: "/admin/lender-desk", label: "Lender desk", icon: "bank", module: "funding", keywords: "loans funding applications agent" },
   // Growth
   { href: "/admin/leads", label: "Leads", icon: "briefcase", module: "leads", badge: "leads", keywords: "enquiries crm" },
   { href: "/admin/enquiries", label: "Enquiries", icon: "briefcase", module: "leads", keywords: "enquiry engine offers picks partners anonymised professionals assign quota" },
@@ -98,6 +111,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/automation", label: "Automation & AI", icon: "bolt", module: "automation", keywords: "rules webhooks ai assistant scheduler jobs events triggers workflow when then" },
   { href: "/admin/flags", label: "Feature switches", icon: "flag", module: "settings", keywords: "flags toggles beta" },
   { href: "/admin/audit", label: "Audit log", icon: "audit", module: "audit", keywords: "history who did what" },
+  { href: "/admin/backups", label: "Retention & backups", icon: "settings", module: "backups", keywords: "purge delete 30 days backup download restore viewer dry run" },
 ];
 
 /** Routes that are not in the sidebar (yet) but belong to a module — used by the route guard and breadcrumbs. */

@@ -1,6 +1,7 @@
 import "server-only";
 import { query } from "@/lib/db";
 import { hasPerm, type StaffAccess } from "./rbac";
+import { staffRowSql } from "./staff/legacy";
 
 /**
  * Global admin search (command palette): people of every type by id / e-mail / mobile / name / business, plus orders by code.
@@ -69,7 +70,7 @@ export async function searchEverything(raw: string, a: StaffAccess): Promise<Per
     jobs.push(
       query<{ id: number; name: string; email: string; mobile: string | null }>(
         `SELECT u.id, TRIM(CONCAT(u.firstname,' ',u.lastname)) AS name, u.email, s.mobile FROM users u LEFT JOIN sky_staff_profiles s ON s.user_id = u.id
-         WHERE u.user_type = 'admin' AND (u.id = ? OR CONCAT(u.firstname,' ',u.lastname) LIKE ? OR u.email LIKE ? OR REPLACE(s.mobile,' ','') LIKE ?) ORDER BY u.id LIMIT 3`,
+         WHERE ${staffRowSql("u")} AND (u.id = ? OR CONCAT(u.firstname,' ',u.lastname) LIKE ? OR u.email LIKE ? OR REPLACE(s.mobile,' ','') LIKE ?) ORDER BY u.id LIMIT 3`,
         [numeric, like, like, mobLike],
       ).then((r) => r.map((x) => ({ kind: "person" as const, role: "admin", id: x.id, title: x.name, sub: [x.email, x.mobile].filter(Boolean).join(" · "), badge: "Staff", href: `/admin/staff/${x.id}` }))),
     );

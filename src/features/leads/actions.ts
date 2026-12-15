@@ -9,6 +9,7 @@ import { parseCsvObjects } from "@/features/keywords/csv";
 import { field } from "@/lib/utils";
 import { assignLead, autoAssign, captureLead, cleanTag, logActivity, moveLead, rescoreLead, runLeadSweep, staffName, syncLegacyLeads } from "./core";
 import { ACTIVITY_KINDS, FILTER_KEYS, type LeadFilters } from "./types";
+import { activeStaffSql } from "@/features/admin/staff/legacy";
 
 // Admin → Leads. Every action: requirePermission("leads", …) first, validate, write, audit, revalidate, return a toast message.
 const MODULE = "leads";
@@ -95,7 +96,7 @@ export async function assignLeadAction(_p: ActionResult, fd: FormData): Promise<
     return who ? done(`Given to ${await staffName(who)}`) : res(false, "No staff member matches the assignment rules right now.");
   }
   const staff = to === "me" ? s.uid : /^\d+$/.test(to) ? Number(to) : null;
-  if (staff && !(await one("SELECT id FROM users WHERE id = ? AND user_type = 'admin' AND status = 1", [staff]))) return res(false, "Pick an active staff member.");
+  if (staff && !(await one(`SELECT id FROM users WHERE id = ? AND ${activeStaffSql("")}`, [staff]))) return res(false, "Pick an active staff member.");
   await assignLead(id, staff, s.uid);
   await log("lead.assign", id, staff ? `→ ${await staffName(staff)}` : "unassigned");
   return done(staff ? `Assigned to ${await staffName(staff)}` : "Owner removed");
@@ -228,7 +229,7 @@ export async function bulkLeadsAction(_p: ActionResult, fd: FormData): Promise<A
   }
   if (op === "assign") {
     const staff = arg === "none" ? null : Number(arg);
-    if (staff && !(await one("SELECT id FROM users WHERE id = ? AND user_type = 'admin' AND status = 1", [staff]))) return res(false, "Pick an active staff member.");
+    if (staff && !(await one(`SELECT id FROM users WHERE id = ? AND ${activeStaffSql("")}`, [staff]))) return res(false, "Pick an active staff member.");
     if (arg === "auto") {
       for (const id of ids) {
         await exec("UPDATE sky_leads SET owner_staff_id = NULL WHERE id = ?", [id]);

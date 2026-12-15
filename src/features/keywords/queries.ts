@@ -1,6 +1,7 @@
 import "server-only";
 import { one, query } from "@/lib/db";
 import { normTerm, type KeywordRow, type KwStatus, type RankRow, type TargetRow } from "./types";
+import { activeStaffSql } from "@/features/admin/staff/legacy";
 
 // Keyword bank reads. Writes live in actions.ts. Docs: docs/modules/keywords-ads.md
 
@@ -159,7 +160,7 @@ export async function mineSearches(days = 30, limit = 100): Promise<{ rows: Mine
   return { rows, total: Number(total?.n ?? 0), zeroShare: total?.n ? Math.round((Number(total.z) / Number(total.n)) * 100) : 0 };
 }
 
-export const listStaffOptions = () => query<{ id: number; name: string }>("SELECT id, TRIM(CONCAT(firstname, ' ', lastname)) AS name FROM users WHERE user_type = 'admin' AND status = 1 ORDER BY firstname LIMIT 200");
+export const listStaffOptions = () => query<{ id: number; name: string }>(`SELECT id, TRIM(CONCAT(firstname, ' ', lastname)) AS name FROM users WHERE ${activeStaffSql("")} ORDER BY firstname LIMIT 200`);
 
 /** Average position of tracked keywords per day (overview chart). */
 export async function rankTrend(days = 90) {

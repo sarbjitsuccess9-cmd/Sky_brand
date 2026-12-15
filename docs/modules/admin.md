@@ -66,3 +66,6 @@ Escalation rules (`staff/actions.ts`): nobody changes their own role/overrides/s
 
 ## LD — Leads, enquiries, documentation
 Leads CRM, the enquiry engine and documentation management have their own docs: `leads.md` (CRM + the claim/assign contract for professional partners), `enquiries.md`, `docmgmt.md`. Nav: Leads, Enquiries, Documents (modules `leads`, `documents`).
+
+## KA — Keywords + Advertising
+`/admin/keywords` (module `keywords`) and `/admin/ads` (module `ads`) are in the nav (`modules.ts`); the missing `/admin/notifications` (module `messages`) item was added. Full spec, tables, serving contract and wiring: [keywords-ads.md](keywords-ads.md).

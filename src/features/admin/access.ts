@@ -26,6 +26,7 @@ export async function requirePermission(module: string, action: Action = "view")
   const a = await getStaffAccess();
   if (!a) return s;
   if (a.status !== "active") redirect(`/admin/login?blocked=${a.status}`);
+  if (a.gate && !a.gate.ok) redirect(`/admin/signed-out?why=${a.gate.reason}`); // outside login hours / holiday / leave / network (STF)
   if (a.mustReset) redirect("/admin/account?reset=1");
   if (!hasPerm(a, module, action)) redirect(`/admin/forbidden?module=${encodeURIComponent(module)}&need=${action}`);
   return s;

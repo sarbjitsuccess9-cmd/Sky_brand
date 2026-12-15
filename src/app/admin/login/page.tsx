@@ -5,8 +5,16 @@ import { getSession } from "@/lib/session";
 import { Wordmark } from "@/components/layout/Logo";
 import { getStaffAccess } from "@/features/admin/rbac";
 import { AdminLoginForm } from "@/features/admin/components/AdminLoginForm";
+import { LOGIN_REASONS } from "@/features/admin/staff/legacy";
 
 export const metadata: Metadata = { title: "Staff sign in", robots: { index: false } };
+
+/** Why the console sent someone back here (?blocked=…): suspended / invite pending (RB) and the shift, holiday, leave and network rules (STF). */
+function blockedMessage(b: string): string | null {
+  const key = b === "invited" ? "invite_pending" : b === "shift_end" ? "outside_hours" : b;
+  const r = LOGIN_REASONS[key];
+  return r && r.message ? (b === "shift_end" ? `Your shift has ended, so you were signed out. ${r.message}` : r.message) : null;
+}
 
 export default async function AdminLoginPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -35,10 +43,8 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
               <p className="text-sm text-muted">Orders, entrepreneurs, documents and content.</p>
             </div>
           </div>
-          {(blocked === "suspended" || blocked === "invited") && (
-            <p role="alert" className="mb-4 rounded-xl border border-warn/30 bg-warn/5 px-4 py-3 text-sm">
-              {blocked === "suspended" ? "This staff account is suspended. Please speak to an Owner." : "Open the invite link you were sent to choose your password first."}
-            </p>
+          {blocked && (blockedMessage(blocked) ?? null) && (
+            <p role="alert" className="mb-4 rounded-xl border border-warn/30 bg-warn/5 px-4 py-3 text-sm">{blockedMessage(blocked)}</p>
           )}
           <AdminLoginForm next={sp.next} />
           {process.env.NODE_ENV !== "production" && (
