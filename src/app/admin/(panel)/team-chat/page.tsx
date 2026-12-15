@@ -146,7 +146,7 @@ async function Escalations({ uid, org }: { uid: number; org: Org }) {
 async function Case({ uid, org, thread }: { uid: number; org: Org; thread: number }) {
   const mine = await query<{ id: number; name: string | null; topic: string | null; status: string; last_message_at: string | null }>("SELECT id, name, topic, status, last_message_at FROM sky_chat_threads WHERE assigned_admin = ? AND status <> 'closed' ORDER BY last_message_at DESC LIMIT 20", [uid]).catch(() => []);
   const t = thread ? await getThread(thread) : null;
-  const notes = t ? await notesFor({ role: t.member_role, id: t.member_id, guest: t.guest_token }) : [];
+  const notes = t ? await notesFor({ role: t.member_role, id: t.member_id, guest: t.guest_token, thread: t.id }) : [];
   const scheduled = t ? await query<{ id: number; body: string; send_at: string; status: string }>("SELECT id, body, send_at, status FROM sky_scheduled_messages WHERE thread_id = ? ORDER BY id DESC LIMIT 10", [t.id]) : [];
   const canned = await cannedReplies().catch(() => []);
   const me = org.nodes.get(uid);

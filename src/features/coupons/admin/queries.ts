@@ -222,7 +222,7 @@ export async function reportData(days: number) {
      WHERE c.deleted_at IS NULL AND (c.campaign IS NOT NULL OR r.n IS NOT NULL) GROUP BY c.campaign, c.variant ORDER BY redeemed DESC LIMIT 30`,
   );
   const fraud = await query<{ who: string; n: number; failed: number }>(`SELECT COALESCE(CONCAT(user_role,' #',user_id), CONCAT('ip ', ip)) AS who, COUNT(*) AS n, SUM(1 - ok) AS failed FROM sky_coupon_attempts WHERE created_at >= ${since} GROUP BY who HAVING failed >= 3 ORDER BY failed DESC LIMIT 10`);
-  const owners = await query<{ owner_role: string; owner_id: number; n: number; commission: number; code: string }>(`SELECT owner_role, owner_id, COUNT(*) AS n, SUM(commission) AS commission, MIN(c.code) AS code FROM sky_coupon_redemptions r JOIN sky_coupons c ON c.id = r.coupon_id WHERE r.status = 'applied' AND r.owner_id IS NOT NULL AND r.applied_at >= ${since} GROUP BY owner_role, owner_id ORDER BY commission DESC LIMIT 10`);
+  const owners = await query<{ owner_role: string; owner_id: number; n: number; commission: number; code: string }>(`SELECT r.owner_role, r.owner_id, COUNT(*) AS n, SUM(r.commission) AS commission, MIN(c.code) AS code FROM sky_coupon_redemptions r JOIN sky_coupons c ON c.id = r.coupon_id WHERE r.status = 'applied' AND r.owner_id IS NOT NULL AND r.applied_at >= ${since} GROUP BY r.owner_role, r.owner_id ORDER BY commission DESC LIMIT 10`);
   const active = Number((await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_coupons WHERE deleted_at IS NULL AND status = 'active'"))?.n ?? 0);
   return { totals, attempts, daily, byCoupon, byScope, ab, fraud, owners, active };
 }

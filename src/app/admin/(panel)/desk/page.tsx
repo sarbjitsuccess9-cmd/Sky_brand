@@ -132,13 +132,13 @@ export default async function DeskPage() {
 
         {has("org") && (
           <Panel title="Where I sit">
-            <ol className="space-y-1 text-[13px]">{[...org.chainUp(s.uid)].reverse().map((u) => <li key={u} className="text-muted">↑ {org.nodes.get(u)?.name} · {org.nodes.get(u)?.positionName}</li>)}
+            <ol className="space-y-1 text-[13px]">{[...org.chainUp(s.uid)].reverse().map((u) => <li key={u} className="text-muted">↑ {[org.nodes.get(u)?.name, org.nodes.get(u)?.positionName].filter(Boolean).join(" · ")}</li>)}
               <li className="font-semibold">{s.name} · {pos?.name ?? "Owner"}</li>
-              {org.reports(s.uid).map((u) => <li key={u} className="pl-4 text-muted">↳ {org.nodes.get(u)?.name} · {org.nodes.get(u)?.positionName}</li>)}</ol>
+              {org.reports(s.uid).map((u) => <li key={u} className="pl-4 text-muted">↳ {[org.nodes.get(u)?.name, org.nodes.get(u)?.positionName].filter(Boolean).join(" · ")}</li>)}</ol>
           </Panel>
         )}
 
-        {has("queue") && (
+        {has("queue") && (wantChats || queues.some((q) => ["requests", "leads", "documents", "verification"].includes(q))) && (
           <Panel title="My queue" className="lg:col-span-2" bodyClass="space-y-4">
             {wantChats && (
               <div><h3 className="mb-1 text-[12px] font-semibold uppercase tracking-wider text-faint">Chats</h3>

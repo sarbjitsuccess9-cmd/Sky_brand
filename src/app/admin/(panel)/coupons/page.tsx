@@ -8,7 +8,7 @@ import { PAGE, listCoupons } from "@/features/coupons/admin/queries";
 import { CouponTabs } from "@/features/coupons/admin/CouponTabs";
 import { SCOPES, SCOPE_LABEL, describeCoupon, csv } from "@/features/coupons/types";
 import { formatINR } from "@/lib/format";
-import { one } from "@/lib/db";
+import { one, query } from "@/lib/db";
 
 export const metadata = { title: "Coupons" };
 const TONE = { active: "ok", paused: "warn", archived: "muted" } as const;
@@ -23,6 +23,7 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
     can("coupons", "export"),
     one<{ active: number; used: number; given: number; auto: number }>("SELECT (SELECT COUNT(*) FROM sky_coupons WHERE deleted_at IS NULL AND status='active') AS active, (SELECT COUNT(*) FROM sky_coupon_redemptions WHERE status='applied') AS used, (SELECT COALESCE(SUM(discount),0) FROM sky_coupon_redemptions WHERE status='applied') AS given, (SELECT COUNT(*) FROM sky_coupons WHERE deleted_at IS NULL AND status='active' AND auto_apply=1) AS auto"),
   ]);
+  const batches = await query<{ id: number; label: string; n: number }>("SELECT b.id, b.name AS label, (SELECT COUNT(*) FROM sky_coupons c WHERE c.batch_id = b.id AND c.deleted_at IS NULL) AS n FROM sky_coupon_batches b ORDER BY b.id DESC LIMIT 8");
   const qs = new URLSearchParams(Object.entries({ q: sp.q, status: sp.status, scope: sp.scope, batch: sp.batch }).filter(([, v]) => v) as [string, string][]).toString();
   return (
     <div>
@@ -43,6 +44,17 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
         <StatCard label="Discount given" value={formatINR(stats?.given ?? 0)} tone="warn" />
       </div>
       <CouponTabs active="coupons" />
+      {batches.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-[13px]">
+          <span className="font-semibold text-muted">Bulk batches</span>
+          {batches.map((b) => (
+            <span key={b.id} className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 ${String(b.id) === sp.batch ? "border-ink bg-ink text-white" : "border-line bg-white"}`}>
+              <Link href={`/admin/coupons?batch=${b.id}`} className="font-medium">{b.label} · {b.n}</Link>
+              {canExport && <Link href={`/admin/coupons/export?batch=${b.id}`} aria-label={`Download batch ${b.label} as CSV`} className="opacity-70 hover:opacity-100"><Download className="size-3" /></Link>}
+            </span>
+          ))}
+        </div>
+      )}
       <form className="mb-3 flex flex-wrap items-center gap-2">
         <input name="q" defaultValue={sp.q} placeholder="Code, name or campaign…" className={`${filterInput} w-full sm:w-64`} />
         <AutoSubmitSelect name="status" defaultValue={sp.status ?? ""} aria-label="Status"><option value="">Any status</option><option value="active">Active</option><option value="paused">Paused</option><option value="archived">Archived</option></AutoSubmitSelect>

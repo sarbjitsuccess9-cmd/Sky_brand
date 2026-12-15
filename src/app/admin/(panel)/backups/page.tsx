@@ -56,7 +56,7 @@ async function Retention({ canEdit, canDelete }: { canEdit: boolean; canDelete: 
                   <input type="hidden" name="class_key" value={c.key} />
                   <F label="Keep for (days)" className="w-28"><input name="days" type="number" min={7} defaultValue={p.days} className={inp} /></F>
                   <Check name="enabled" label="Clean up automatically" defaultChecked={p.enabled} />
-                  <Check name="backup_first" label="Back up first" defaultChecked />
+                  <Check name="backup_first" label="Back up first" defaultChecked={p.backupFirst} />
                   <SubmitButton size="sm" variant="outline">Save</SubmitButton>
                 </ActionForm>
               )}

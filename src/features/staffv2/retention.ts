@@ -60,7 +60,7 @@ const condOf = (t: Target, days: number | null) => [days === null ? "" : `${iden
 export type ClassRow = { class_key: string; days: number; enabled: number; backup_first: number; last_run_at: string | null; last_rows: number | null };
 export const classRows = () => query<ClassRow>("SELECT class_key, days, enabled, backup_first, last_run_at, last_rows FROM sky_retention_classes").catch(() => []);
 
-export type Preview = { key: string; label: string; days: number; enabled: boolean; rows: number; oldest: string | null; tables: { table: string; rows: number; oldest: string | null; missing?: boolean }[] };
+export type Preview = { key: string; label: string; days: number; enabled: boolean; backupFirst: boolean; rows: number; oldest: string | null; tables: { table: string; rows: number; oldest: string | null; missing?: boolean }[] };
 /** What a purge would remove right now. Read-only. */
 export async function previewRetention(): Promise<Preview[]> {
   const cfg = new Map((await classRows()).map((r) => [r.class_key, r]));
@@ -74,7 +74,7 @@ export async function previewRetention(): Promise<Preview[]> {
       tables.push({ table: t.table, rows: Number(r?.n ?? 0), oldest: r?.o ? String(r.o) : null });
     }
     const dates = tables.map((t) => t.oldest).filter(Boolean).sort();
-    out.push({ key: c.key, label: c.label, days, enabled: cfg.get(c.key)?.enabled === 1, rows: tables.reduce((a, t) => a + t.rows, 0), oldest: dates[0] ?? null, tables });
+    out.push({ key: c.key, label: c.label, days, enabled: cfg.get(c.key)?.enabled === 1, backupFirst: cfg.get(c.key)?.backup_first !== 0, rows: tables.reduce((a, t) => a + t.rows, 0), oldest: dates[0] ?? null, tables });
   }
   return out;
 }

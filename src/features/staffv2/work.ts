@@ -46,12 +46,14 @@ export async function isMember(channelId: number, uid: number) {
 
 export type Note = { id: number; body: string; tags: string | null; pinned: number; staff_name: string | null; created_at: string; src: "case" | "user"; subject: string | null };
 /** Everything the next agent should know about this customer: notes from every earlier conversation plus the User 360 notes. */
-export async function notesFor(who: { role: string | null; id: number | null; guest: string | null }): Promise<Note[]> {
+export async function notesFor(who: { role: string | null; id: number | null; guest: string | null; thread?: number }): Promise<Note[]> {
   const a = who.id && who.role
     ? await query<Note>("SELECT id, body, tags, pinned, staff_name, created_at, 'case' AS src, CONCAT(subject_type, ' #', COALESCE(subject_id,'')) AS subject FROM sky_case_notes WHERE member_role = ? AND member_id = ? ORDER BY pinned DESC, id DESC LIMIT 40", [who.role, who.id])
     : who.guest ? await query<Note>("SELECT id, body, tags, pinned, staff_name, created_at, 'case' AS src, CONCAT(subject_type, ' #', COALESCE(subject_id,'')) AS subject FROM sky_case_notes WHERE guest_token = ? ORDER BY pinned DESC, id DESC LIMIT 40", [who.guest]) : [];
   const b = who.id && who.role ? await query<Note>("SELECT id, body, NULL AS tags, pinned, staff_name, created_at, 'user' AS src, NULL AS subject FROM sky_user_notes WHERE user_role = ? AND user_id = ? AND kind = 'note' ORDER BY id DESC LIMIT 20", [who.role, who.id]).catch(() => []) : [];
-  return [...a, ...b].sort((x, y) => Number(y.pinned) - Number(x.pinned) || String(y.created_at).localeCompare(String(x.created_at)));
+  const c = who.thread ? await query<Note>("SELECT id, body, tags, pinned, staff_name, created_at, 'case' AS src, CONCAT(subject_type, ' #', COALESCE(subject_id,'')) AS subject FROM sky_case_notes WHERE subject_type = 'chat_thread' AND subject_id = ? ORDER BY pinned DESC, id DESC LIMIT 40", [String(who.thread)]) : [];
+  const seen = new Set(a.map((n) => n.id));
+  return [...a, ...c.filter((n) => !seen.has(n.id)), ...b].sort((x, y) => Number(y.pinned) - Number(x.pinned) || String(y.created_at).localeCompare(String(x.created_at)));
 }
 
 type Th = { id: number; topic: string | null; team: string | null; member_role: string | null; member_id: number | null; guest_token: string | null; name: string | null; status: string; assigned_admin: number | null; context: string | null };

@@ -69,3 +69,5 @@ Leads CRM, the enquiry engine and documentation management have their own docs: 
 
 ## KA — Keywords + Advertising
 `/admin/keywords` (module `keywords`) and `/admin/ads` (module `ads`) are in the nav (`modules.ts`); the missing `/admin/notifications` (module `messages`) item was added. Full spec, tables, serving contract and wiring: [keywords-ads.md](keywords-ads.md).
+
+> **Staff v2** (login hours, position ladder, staff types, recorded staff chat, scoring, retention/backups, offices/GST, HR & security): see `staff-v2.md`. Staff rows are recognised only through `src/features/admin/staff/legacy.ts`.

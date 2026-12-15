@@ -5,6 +5,7 @@ import { placeholderResponse, readPublicFile } from "@/lib/legacyFiles";
 // Serves files saved by lib/storage.ts; falls back to the old PHP project's uploads/ folder.
 export async function GET(_req: Request, ctx: { params: Promise<{ path: string[] }> }) {
   const parts = (await ctx.params).path;
+  if (parts[0] === "pdfdesigner") return new Response("Not found", { status: 404 }); // PDF designer files are owner-only: /api/pdfdesigner/assets/:id/file
   return (
     (await readPublicFile(uploadRoot(), parts)) ??
     (await readPublicFile(env.legacyPublicDir, ["uploads", ...parts])) ??

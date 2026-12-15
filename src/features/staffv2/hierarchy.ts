@@ -43,7 +43,7 @@ export async function loadOrg(): Promise<OrgGraph> {
     if (n) {
       if (n.reportsTo && nodes.get(n.reportsTo)?.active && n.reportsTo !== uid) out = n.reportsTo;
       else if (n.rank > 0) {
-        const higher = live.filter((x) => x.uid !== uid && x.rank < n.rank && x.rank > 0 && (!n.officeId || x.officeId === n.officeId));
+        const higher = n.rank >= 99 ? [] : live.filter((x) => x.uid !== uid && x.rank < n.rank && x.rank > 0 && (!n.officeId || x.officeId === n.officeId));
         const best = higher.sort((a, b) => b.rank - a.rank)[0];
         out = best?.uid ?? owners.find((o) => o.uid !== uid)?.uid ?? null;
       }

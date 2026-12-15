@@ -36,7 +36,7 @@ export const STAFF_JOBS: Record<string, () => Promise<string>> = {
     const mins = Math.max(1, await settingNum("sla_chat_first_min"));
     const late = await query<{ id: number; assigned_admin: number }>(
       `SELECT t.id, t.assigned_admin FROM sky_chat_threads t WHERE t.status = 'assigned' AND t.assigned_admin IS NOT NULL AND t.first_staff_reply_at IS NULL AND t.assigned_at < DATE_SUB(NOW(), INTERVAL ? MINUTE)
-       AND NOT EXISTS (SELECT 1 FROM sky_escalations e WHERE e.subject_type = 'chat_thread' AND e.subject_id = CAST(t.id AS CHAR) AND e.auto_raised = 1) LIMIT 30`, [mins]);
+       AND NOT EXISTS (SELECT 1 FROM sky_escalations e WHERE e.subject_type = 'chat_thread' AND CAST(e.subject_id AS UNSIGNED) = t.id AND e.auto_raised = 1) LIMIT 30`, [mins]);
     if (!late.length) return "no chat is past its first-reply time";
     const org = await loadOrg();
     let n = 0;

@@ -30,6 +30,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (access.mustReset && !path.startsWith("/admin/account")) redirect("/admin/account?reset=1");
   if (access.gate?.ok && access.gate.twofa === "overdue" && !path.startsWith("/admin/account")) redirect("/admin/account?twofa=1");
   const mod = routeModule(path);
+  // STF: people whose role has no dashboard (loan agents, documentation…) start on their own desk instead of a "forbidden" page
+  if (path === "/admin" && !hasPerm(access, "dashboard", "view") && hasPerm(access, "desk", "view")) redirect("/admin/desk");
   if (mod && !hasPerm(access, mod, "view")) redirect(`/admin/forbidden?module=${encodeURIComponent(mod)}&need=view`);
 
   const can = (m: string, a: "view" | "edit" | "delete" | "export" = "view") => hasPerm(access, m, a);
