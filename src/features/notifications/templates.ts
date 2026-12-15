@@ -48,6 +48,20 @@ export const TEMPLATE_DEFAULTS: TemplateDef[] = [
   T("ad.topup", "payments", "Ad wallet topped up", "{{amount}} added to your ad wallet. Receipt {{receipt}}.", "{{link}}", "A wallet top-up is paid.", ["amount", "receipt", "link"]),
   T("ad.refund", "payments", "Ad wallet refund {{status}}", "{{detail}}", "{{link}}", "Staff decide a refund of unused wallet balance.", ["status", "detail", "link"]),
   T("ad.fraud", "general", "Ad flagged: {{name}}", "{{detail}}", "/admin/ads?tab=fraud", "Suspicious ad activity is detected (sent to staff).", ["name", "detail"]),
+  // Professional partners (PR)
+  T("pro.applied", "documents", "New partner application: {{name}}", "{{type}} in {{city}} wants to join. Check the papers and verify them.", "/admin/pros?tab=applications", "A professional applies (sent to staff).", ["name", "type", "city"]),
+  T("pro.verified", "documents", "You're verified, {{name}}", "Your profile is live and you can pick enquiries now.", "/pro/leads", "Staff verify a professional.", ["name"]),
+  T("pro.rejected", "documents", "About your partner application", "{{reason}} You can fix this and write to us at /support.", "/pro/profile", "Staff do not approve a professional.", ["reason"]),
+  T("pro.suspended", "account", "Your partner account is paused", "{{reason}}", "/pro", "Staff pause a professional.", ["reason"]),
+  T("pro.lead_offered", "leads", "New {{category}} enquiry in {{city}}", "{{first_name}} needs help. Pick it to start the chat.", "/pro/leads", "An enquiry is offered to a professional.", ["category", "city", "first_name"]),
+  T("pro.lead_picked", "leads", "You picked {{first_name}}'s enquiry", "Say hello in the recorded chat. {{credits}} credit(s) used.", "{{link}}", "A professional picks an enquiry.", ["first_name", "credits", "link"]),
+  T("pro.client_matched", "leads", "{{pro}} will help with your enquiry", "Your professional picked it up. You can chat here — everything is recorded to keep you safe.", "{{link}}", "A professional picks a client's enquiry.", ["pro", "link"]),
+  T("pro.plan_active", "plans", "{{plan}} plan is active", "{{detail}}", "/pro/plan", "A partner plan or credit pack is paid.", ["plan", "detail"]),
+  T("pro.review", "reviews", "New {{rating}}-star review", "{{preview}}", "/pro/reviews", "A client reviews a professional.", ["rating", "preview"]),
+  T("pro.payout", "payments", "Payout {{status}}", "{{detail}}", "/pro/earnings", "Staff decide a payout request.", ["status", "detail"]),
+  T("pro.payout_request", "payments", "Payout request: {{name}}", "{{amount}} requested.", "/admin/pros?tab=payouts", "A professional asks for a payout (sent to staff).", ["name", "amount"]),
+  T("pro.complaint", "general", "Complaint about {{name}}", "{{detail}}", "/admin/pros?tab=complaints", "A complaint is filed about a professional (sent to staff).", ["name", "detail"]),
+  T("pro.deliverable", "documents", "{{pro}} shared a document", "{{title}} is ready to download.", "{{link}}", "A professional uploads a deliverable for a client.", ["pro", "title", "link"]),
 ];
 export const templateDef = (key: string) => TEMPLATE_DEFAULTS.find((t) => t.key === key) ?? null;
 

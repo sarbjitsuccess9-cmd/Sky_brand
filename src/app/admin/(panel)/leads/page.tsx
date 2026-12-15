@@ -65,7 +65,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   );
 }
 
-async function PipelineTab({ tab, sp, filters, active, me, canEdit, canDelete, qs }: { tab: string; sp: Record<string, string | undefined>; filters: LeadFilters; active: Record<string, string>; me: number; canEdit: boolean; canDelete: boolean; qs: (e: Record<string, string>) => string }) {
+async function PipelineTab({ tab, sp, filters, active, me, canEdit, canDelete }: { tab: string; sp: Record<string, string | undefined>; filters: LeadFilters; active: Record<string, string>; me: number; canEdit: boolean; canDelete: boolean }) {
   const [stages, sources, staff, opts, views] = await Promise.all([listStages(), listSources(), listStaff(), filterOptions(), leadViews(me)]);
   const srcMap = Object.fromEntries(sources.map((x) => [x.source_key, x.label]));
   const page = Math.max(1, Number(sp.page) || 1);

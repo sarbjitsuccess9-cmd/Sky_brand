@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdSlot } from "@/features/ads/components/AdSlot";
 import { AlertTriangle, Boxes, IndianRupee, MessageSquareReply, Plus, ShoppingBag, Star, Undo2 } from "lucide-react";
 import { formatINR } from "@/lib/format";
 import { getSeller } from "@/features/seller/identity";
@@ -63,6 +64,7 @@ export default async function SellerOverview() {
           </>
         }
       />
+      <AdSlot slot="panel_seller" className="mb-5" />
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label="Revenue · 30 days" value={formatINR(totals.rev)} delta={totals.revDelta} hint="vs last 30 days" icon={<IndianRupee className="size-5" />} spark={weekly} />

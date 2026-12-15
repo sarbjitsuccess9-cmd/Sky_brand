@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdSlot } from "@/features/ads/components/AdSlot";
 import {
   ArrowRight,
   BadgeCheck,
@@ -135,6 +136,7 @@ export default async function EngineDashboard() {
 
   return (
     <div className="space-y-5">
+      <AdSlot slot="panel_engine" />
       {/* Journey hero */}
       <Reveal y={10}>
         <HeroShell image="/media/banners/banner-workspace-glow.jpg">

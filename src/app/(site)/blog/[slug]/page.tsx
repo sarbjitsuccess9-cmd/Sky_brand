@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { keywordsForPath } from "@/features/keywords/seo";
 import { AdSlot } from "@/features/ads/components/AdSlot";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const img = p.hero_image || p.poster;
   return buildMetadata({
     title: p.title, description: p.summary || p.title, path: p.canonical_url?.startsWith("/") ? p.canonical_url : `/blog/${p.slug}`,
-    image: img ? resolveImage(img) : undefined, type: p.type === "vlog" ? "video.other" : "article", keywords: [p.primary_keyword ?? "", ...p.tags].filter(Boolean),
+    image: img ? resolveImage(img) : undefined, type: p.type === "vlog" ? "video.other" : "article", keywords: [p.primary_keyword ?? "", ...p.tags, ...(await keywordsForPath(`/blog/${p.slug}`))].filter(Boolean),
     publishedTime: p.published_at ?? undefined, modifiedTime: p.updated_at ?? p.published_at ?? undefined, kicker: p.category,
   });
 }

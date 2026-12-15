@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS sky_pros (
   city           VARCHAR(80)  NULL,
   state          VARCHAR(80)  NULL,
   pincode        VARCHAR(10)  NULL,
+  service_area   ENUM('city','state','india') NOT NULL DEFAULT 'india',   -- where they take clients: own city, own state or anywhere (online)
   categories     VARCHAR(255) NOT NULL DEFAULT '',  -- enquiry categories they take (sky_enquiry_categories.cat_key, comma list); empty = all of their type's
   services_text  TEXT NULL,
   languages      VARCHAR(200) NULL,

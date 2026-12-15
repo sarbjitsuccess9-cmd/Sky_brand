@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdSlot } from "@/features/ads/components/AdSlot";
 import { ArrowRight, GitFork, MapPin, ShoppingBag, Sparkles, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/session";
 import { env } from "@/lib/env";
@@ -24,6 +25,7 @@ export default async function NetworkHome() {
 
   return (
     <div className="space-y-5">
+      <AdSlot slot="panel_network" />
       <section className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#0d1b46] via-[#0a1230] to-[#060a14] p-6 sm:p-8">
         <div aria-hidden className="absolute -right-24 -top-24 size-80 rounded-full bg-glow/20 blur-[90px]" />
         <div className="relative grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-end">

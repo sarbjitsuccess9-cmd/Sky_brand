@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdSlot } from "@/features/ads/components/AdSlot";
 import Link from "next/link";
 import { ChevronRight, Package, ShoppingBag, Truck, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/session";
@@ -19,6 +20,7 @@ export default async function AccountPage() {
 
   return (
     <div className="space-y-8">
+      <AdSlot slot="panel_account" />
       <section className="relative overflow-hidden rounded-3xl bg-night p-6 text-white sm:p-8">
         <Img src={media.hero.shopping} alt="" className="absolute inset-0 size-full opacity-25" />
         <div className="absolute inset-0 bg-gradient-to-r from-night via-night/85 to-transparent" />
