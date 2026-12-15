@@ -2,38 +2,11 @@ import "server-only";
 import { exec, one, query } from "@/lib/db";
 import { emitEvent } from "@/features/automation/emit";
 import { notify, notifyStaff, notifyTemplate } from "@/features/notifications/notify";
-import { openBusinessThread, isChatRole } from "@/features/messaging/service";
 import { addExtraCredits, upsertPartner } from "./enquiryAdapter";
 import { getPlan, getPro, type Pro } from "./queries";
 import type { ProStatus } from "./types";
 
 /** Everything that happens around a pick, a verification or a payment — kept out of the actions so admin and payment handlers share it. */
-
-export async function afterPick(proId: number, caseId: number): Promise<{ threadId: number | null }> {
-  const c = await one<{ id: number; code: string; enquiry_id: number | null; first_name: string; client_role: string | null; client_id: number | null; credits: number; category: string | null }>(
-    "SELECT id, code, enquiry_id, first_name, client_role, client_id, credits, category FROM sky_pro_cases WHERE id = ? AND pro_id = ?", [caseId, proId]);
-  const pro = await getPro(proId);
-  if (!c || !pro) return { threadId: null };
-  let threadId: number | null = null;
-  // Contact opens only now, and only through the recorded chat (src/features/privacy). Guests (no account) are reached by Sky staff.
-  if (c.client_role && c.client_id && isChatRole(c.client_role)) {
-    const t = await openBusinessThread({ me: { role: "pro", id: proId }, target: { role: c.client_role, id: c.client_id }, contextType: "enquiry", contextRef: c.code, contextLabel: `Enquiry ${c.code} · ${pro.business_name || pro.name}` });
-    if (t.ok) threadId = t.threadId;
-  }
-  if (threadId) {
-    await exec("UPDATE sky_pro_cases SET thread_id = ? WHERE id = ?", [threadId, caseId]);
-    if (c.enquiry_id) {
-      await exec("UPDATE sky_enquiries SET thread_id = COALESCE(thread_id, ?) WHERE id = ?", [threadId, c.enquiry_id]);
-      await exec("UPDATE sky_enquiry_picks SET thread_id = ? WHERE enquiry_id = ? AND partner_role = 'pro' AND partner_id = ?", [threadId, c.enquiry_id, proId]);
-    }
-  }
-  await notifyTemplate("pro.lead_picked", { role: "pro", id: proId }, { first_name: c.first_name, credits: c.credits, link: `/pro/cases/${caseId}` });
-  if (c.client_role && c.client_id) {
-    await notifyTemplate("pro.client_matched", { role: c.client_role, id: c.client_id }, { pro: pro.business_name || pro.name, link: threadId ? `/${c.client_role === "entrepreneur" ? "engine" : "account"}/messages?t=${threadId}` : "/account" });
-  }
-  await emitEvent("enquiry.picked", { enquiryId: c.enquiry_id, caseId, proId, category: c.category, ownerRole: c.client_role, ownerId: c.client_id }, { role: "pro", id: proId });
-  return { threadId };
-}
 
 /** Staff decision on a professional (verify / reject / suspend / back to pending). Caller audits. */
 export async function setProStatus(proId: number, status: ProStatus, reason: string | null, staffId: number | null): Promise<boolean> {

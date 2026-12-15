@@ -336,7 +336,12 @@ export async function referralToEnquiryAction(_p: ActionResult, fd: FormData): P
   const c = await one<{ first_name: string; city: string | null; state: string | null; client_role: string | null; client_id: number | null; need_text: string | null; code: string }>("SELECT first_name, city, state, client_role, client_id, need_text, code FROM sky_pro_cases WHERE id = ?", [r.case_id]);
   if (!c) return fail("Case not found.");
   const cat = r.category ?? (await one<{ cat_key: string }>("SELECT cat_key FROM sky_enquiry_categories WHERE FIND_IN_SET(?, partner_types) AND is_active = 1 ORDER BY sort_order LIMIT 1", [r.to_type]))?.cat_key ?? "other";
-  const e = await createEnquiry({ category: cat, need: `${r.note ?? "Suggested by your professional."} (Follow-up to ${c.code})`, firstName: c.first_name, city: c.city, state: c.state, ownerRole: c.client_role, ownerId: c.client_id, source: "pro_referral", sourceRef: `case:${c.code}` });
+  let e: { id: number; code: string };
+  try {
+    e = await createEnquiry({ category: cat, need: `${r.note ?? "Suggested by your professional."} (Follow-up to ${c.code})`, firstName: c.first_name, city: c.city, state: c.state, ownerRole: c.client_role, ownerId: c.client_id, source: "pro_referral", sourceRef: `case:${c.code}` });
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : "Couldn't open the enquiry.");
+  }
   await exec("UPDATE sky_pro_referrals SET status = 'enquiry_created', enquiry_id = ? WHERE id = ?", [e.id, r.id]);
   await audit({ action: "pro.referral_enquiry", module: "pros", targetType: "referral", targetId: r.id, detail: `Enquiry ${e.code}` });
   reload();

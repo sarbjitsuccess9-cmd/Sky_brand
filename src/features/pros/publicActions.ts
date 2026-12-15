@@ -40,12 +40,16 @@ export async function askProAction(_p: PublicState, fd: FormData): Promise<Publi
   const s = await getSession();
   const owner = s && ["customer", "entrepreneur", "vendor", "retailer", "network", "franchise"].includes(s.role) ? { role: s.role, id: s.uid } : null;
   if (!owner && !v.data.phone && !v.data.email) return { error: "Add a phone number or e-mail so Sky can reach you. The professional never sees it." };
-  const e = await createEnquiry({
-    category: v.data.category, need: v.data.need, firstName: v.data.name, fullName: v.data.name, phone: v.data.phone || null, email: v.data.email || null,
-    city: v.data.city || null, state: v.data.state || null, budgetBand: v.data.budget || null, urgency: v.data.urgency || null,
-    ownerRole: owner?.role ?? null, ownerId: owner?.id ?? null, source: "pro", sourceRef: pro ? `pro:${pro.public_code}` : null, directProId: pro?.id ?? null,
-  });
-  await notifyStaff({ topic: "leads", title: `New enquiry ${e.code}`, body: `${v.data.name} · ${v.data.category.replace(/_/g, " ")}${pro ? ` · asked for ${pro.public_code}` : ""}`, link: "/admin/leads" });
+  let e: { id: number; code: string };
+  try {
+    e = await createEnquiry({
+      category: v.data.category, need: v.data.need, firstName: v.data.name, fullName: v.data.name, phone: v.data.phone || null, email: v.data.email || null,
+      city: v.data.city || null, state: v.data.state || null, budgetBand: v.data.budget || null, urgency: v.data.urgency || null,
+      ownerRole: owner?.role ?? null, ownerId: owner?.id ?? null, source: "pro_enquiry", sourceRef: pro ? `pro:${pro.public_code}` : null, directProId: pro?.id ?? null,
+    });
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "We couldn't send that. Please try again." };
+  }
   return { ok: true, message: `Thank you, ${v.data.name.split(" ")[0]}. We've passed your enquiry (${e.code}) to ${pro ? "them" : "professionals who fit"}. They only see your first name and what you need until they pick it up — then a recorded chat opens.` };
 }
 

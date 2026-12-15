@@ -8,7 +8,7 @@ import { useToast } from "@/components/ui/Toast";
 import { PayButton } from "@/features/payments/components/PayButton";
 import { cn } from "@/lib/utils";
 import { cancelTopupAction, createTopupAction, requestRefundAction, saveMyBillingAction, setMyCampaignStatusAction } from "../portal-actions";
-import { skinClass, type Skin } from "./CampaignForm";
+import { skinClass, type Skin } from "./skin";
 import type { CampaignStatus } from "../types";
 
 const inr = (n: number) => `₹${Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;

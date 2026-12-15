@@ -21,6 +21,7 @@ import {
   type ActionResult,
 } from "./types";
 import { emitEvent } from "@/features/automation/emit"; // AU
+import { mirrorRegistration } from "@/features/docmgmt/core"; // LD
 
 // Every action: requirePermission(module, action) first (src/features/admin/access.ts), validate, write, revalidate the panel, return a toast message.
 
@@ -144,6 +145,7 @@ export async function updateRegistration(_p: ActionResult, fd: FormData): Promis
     false,
   );
   await notifyDocumentStatus(doc.user_id, doc.type_name, verb ?? "was updated", `${number ? `Registration number: ${number}. ` : ""}${notes}`.trim());
+  await mirrorRegistration(id, { kind: "staff", id: s.uid }); // LD: keep the documentation case in step
   await audit({ action: "document.review", module: "documents", targetType: "registration", targetId: id, detail: `${doc.type_name} marked ${status}${number ? ` (no. ${number})` : ""}`, after: { status } });
   return ok(`${doc.type_name} marked ${status}. The entrepreneur has been notified.`);
 }

@@ -112,7 +112,7 @@ export type EnquiryRow = { id: number; name: string; business: string; email: st
 export const listEnquiries = (status?: string, limit = 100) => query<EnquiryRow>(`SELECT * FROM sky_ad_enquiries ${status ? "WHERE status = ?" : ""} ORDER BY FIELD(status, 'new', 'contacted', 'converted', 'closed'), id DESC LIMIT ?`, status ? [status, limit] : [limit]);
 export const reviewLog = (campaignId: number) =>
   query<{ id: number; staff_id: number | null; staff_name: string | null; action: string; note: string | null; checklist: string | null; created_at: string }>(
-    "SELECT l.id, l.staff_id, u.name AS staff_name, l.action, l.note, l.checklist, l.created_at FROM sky_ad_review_log l LEFT JOIN users u ON u.id = l.staff_id WHERE l.campaign_id = ? ORDER BY l.id DESC LIMIT 40",
+    "SELECT l.id, l.staff_id, TRIM(CONCAT(u.firstname, ' ', u.lastname)) AS staff_name, l.action, l.note, l.checklist, l.created_at FROM sky_ad_review_log l LEFT JOIN users u ON u.id = l.staff_id WHERE l.campaign_id = ? ORDER BY l.id DESC LIMIT 40",
     [campaignId],
   );
 

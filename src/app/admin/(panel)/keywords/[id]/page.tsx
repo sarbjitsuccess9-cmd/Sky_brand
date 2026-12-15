@@ -49,7 +49,7 @@ export default async function KeywordPage({ params }: { params: Promise<{ id: st
         </div>
         <div className="space-y-4">
           <Panel title="Details">
-            {canEdit ? <div className="[&>form]:grid-cols-1 sm:[&>form]:grid-cols-2 lg:[&>form]:grid-cols-1"><KeywordForm k={k} clusters={clusters.map((c) => ({ id: c.id, name: c.name }))} staff={staff} /></div> : <p className="text-[13px] text-muted">{k.notes ?? "No notes."}</p>}
+            {canEdit ? <KeywordForm k={k} clusters={clusters.map((c) => ({ id: c.id, name: c.name }))} staff={staff} compact /> : <p className="text-[13px] text-muted">{k.notes ?? "No notes."}</p>}
           </Panel>
           {canDelete && <DeleteKeywordForm id={k.id} />}
         </div>

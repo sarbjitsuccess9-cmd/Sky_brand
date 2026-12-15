@@ -11,7 +11,6 @@ import { notifyStaff, notifyTemplate } from "@/features/notifications/notify";
 import { encryptSensitive } from "@/features/funding/crypto";
 import type { ActionResult } from "@/features/admin/types";
 import { declineOffer, getOffer, pickEnquiry, releaseEnquiry, upsertPartner } from "./enquiryAdapter";
-import { afterPick } from "./lifecycle";
 import { getCase } from "./cases";
 import { balanceOf } from "./money";
 import { getPro, getType, stagesOf, type Pro } from "./queries";
@@ -129,7 +128,7 @@ export async function pickEnquiryAction(_p: ActionResult, fd: FormData): Promise
   const enquiryId = Number(field(fd, "enquiry_id"));
   const r = await pickEnquiry(pro.id, enquiryId);
   if (!r.ok) return fail(r.error);
-  const { threadId } = await afterPick(pro.id, r.caseId);
+  const threadId = r.threadId;
   refresh();
   return { ok: true, message: threadId ? "It's yours. The recorded chat with the client is open." : "It's yours. Sky will connect you with the client — open the case to start.", ts: Date.now() };
 }

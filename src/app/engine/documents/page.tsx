@@ -10,6 +10,10 @@ import { CallbackButton, LiveChatButton } from "@/features/support/components/Su
 import { Reveal } from "@/components/motion/Motion";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { clientCases, clientStartable } from "@/features/docmgmt/queries"; // LD
+import { syncRegistrations } from "@/features/docmgmt/core"; // LD
+import { CaseCard } from "@/features/docmgmt/components/CaseTracker"; // LD
+import { StartCase } from "@/features/docmgmt/components/ClientForms"; // LD
 
 export const metadata = { title: "Documents" };
 
@@ -17,7 +21,8 @@ const ESSENTIAL = ["GST", "UDYAM", "TM"];
 
 export default async function DocumentsPage() {
   const { me } = await getEngine();
-  const [types, filings, p] = await Promise.all([listRegTypes(), listFilings(me.id), getBrandProfile(me.id)]);
+  await syncRegistrations().catch(() => 0); // LD
+  const [types, filings, p, cases, startable] = await Promise.all([listRegTypes(), listFilings(me.id), getBrandProfile(me.id), clientCases("entrepreneur", me.id), clientStartable(me.id)]); // LD
   const aadhaar = p?.aadhaar_number ? `XXXX XXXX ${p.aadhaar_number.slice(-4)}` : "";
   const kyc = {
     gstin: p?.gstin ?? "",
@@ -84,6 +89,18 @@ export default async function DocumentsPage() {
           </div>
         </HeroShell>
       </Reveal>
+
+      {(cases.length > 0 || startable.length > 0) && ( // LD: step tracker for every filing, checklist uploads, and repeat filings
+        <Panel title="Where your filings stand" description="Follow every step, send the papers we need, and download your certificates here.">
+          {cases.length > 0 && <div className="grid gap-3 lg:grid-cols-2 [&>*]:min-w-0">{cases.map((c) => <CaseCard key={c.id} c={c} />)}</div>}
+          {startable.length > 0 && (
+            <div className={cases.length > 0 ? "mt-5 border-t border-line pt-4" : ""}>
+              <p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-faint">Need something filed?</p>
+              <div className="flex flex-wrap gap-2">{startable.map((t) => <StartCase key={t.code} code={t.code} name={t.name} />)}</div>
+            </div>
+          )}
+        </Panel>
+      )}
 
       <DocumentsBoard types={types} filings={filings} kyc={kyc} />
 

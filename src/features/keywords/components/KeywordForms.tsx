@@ -42,9 +42,9 @@ export function RankDelta({ last, prev }: { last: number | null; prev: number | 
 /* ── Add / edit one keyword ─────────────────────────────────────────────────────────── */
 export function KeywordForm({ k, clusters, staff, compact }: { k?: KeywordRow; clusters: Opt[]; staff: Opt[]; compact?: boolean }) {
   return (
-    <ActionForm action={saveKeywordAction} resetOnSuccess={!k} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <ActionForm action={saveKeywordAction} resetOnSuccess={!k} className={compact ? "grid grid-cols-2 gap-3" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4"}>
       {k && <input type="hidden" name="id" value={k.id} />}
-      <label className={cn(label, "sm:col-span-2")}>
+      <label className={cn(label, compact ? "col-span-2" : "sm:col-span-2")}>
         Keyword or phrase
         <input name="term" required minLength={2} maxLength={160} defaultValue={k?.term} placeholder="e.g. gst registration for small business" className={cn(input, "mt-1")} />
       </label>
@@ -92,13 +92,13 @@ export function KeywordForm({ k, clusters, staff, compact }: { k?: KeywordRow; c
         Language
         <input name="language" defaultValue={k?.language ?? "en"} maxLength={10} className={cn(input, "mt-1")} />
       </label>
-      {!compact && (
-        <label className={cn(label, "sm:col-span-2 lg:col-span-4")}>
+      {(
+        <label className={cn(label, compact ? "col-span-2" : "sm:col-span-2 lg:col-span-4")}>
           Notes
           <textarea name="notes" rows={2} defaultValue={k?.notes ?? ""} placeholder="What should the page say? Who is the competitor? Anything the writer should know." className={cn(input, "mt-1 h-auto py-2")} />
         </label>
       )}
-      <div className="sm:col-span-2 lg:col-span-4">
+      <div className={compact ? "col-span-2" : "sm:col-span-2 lg:col-span-4"}>
         <SubmitButton>{k ? "Save keyword" : "Add to the bank"}</SubmitButton>
       </div>
     </ActionForm>

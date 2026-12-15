@@ -2,21 +2,21 @@ import "server-only";
 import type { PoolConnection } from "mysql2/promise";
 import { exec, one, query, transaction } from "@/lib/db";
 import { redactContacts } from "@/features/privacy/redact";
+import * as engine from "@/features/enquiries";
+import { getAccount } from "@/features/accounts/registry";
+import type { PublicRole } from "@/features/auth/userTypes";
 import { notifyTemplate } from "@/features/notifications/notify";
-import { emitEvent } from "@/features/automation/emit";
 import { effectivePlan, getPro, getType, listPlans, parseJson, stagesOf } from "./queries";
 
 /**
- * ADAPTER between the partner network and the enquiry engine (workstream LD: sky_enquiries / _offers / _picks / _quota / _partners).
+ * ADAPTER between the partner network and LD's enquiry engine (src/features/enquiries · sky_enquiries / _offers / _picks / _quota / _partners).
  *
- * TODO(LD): LD documents a stable API in src/features/enquiries (`createEnquiry`, `offerTo`, `pick`, `release`, `listFor(partner)`) and
- * docs/modules/enquiries.md. That module did not exist when this was written, so everything below talks to LD's tables (migration 087)
- * directly with the same rules (eligibility, one pick = category.pick_credits, quota per month, refund window). When LD's functions land,
- * replace the bodies of `offerEligible`, `pickEnquiry`, `releaseEnquiry` and `listOffers` with calls to them and delete the SQL here.
- * Nothing else in src/features/pros touches the enquiry tables. Partner role in the engine is always "pro".
+ * Writes go through LD's public API: createEnquiry (anonymise + CRM lead + auto-offer), pick, release, decline. This file adds what is specific to
+ * professionals: the partner row (who may be offered what), monthly credits that follow the plan, the privacy-safe offer cards, and the case that opens
+ * on a pick. Cases are created by `syncPickedCases`, which also catches enquiries that STAFF assigned from the enquiry desk (no hook needed).
  *
- * PRIVACY: a professional only ever receives first name + need + city/state + budget band + urgency. full_name / phone / email /
- * details never leave this file — the SELECTs below name their columns on purpose.
+ * PRIVACY: a professional only ever receives first name + need + city/state + budget band + urgency. full_name / phone / email / details never leave
+ * this file — the SELECTs below name their columns on purpose.
  */
 const ROLE = "pro";
 const period = () => new Date().toISOString().slice(0, 7);
@@ -25,12 +25,6 @@ export type OfferCard = {
   enquiry_id: number; code: string; category: string; category_label: string; need_text: string; first_name: string; city: string | null; state: string | null;
   budget_band: string | null; urgency: string | null; credits: number; offered_at: string; expires_at: string | null; state_of_offer: string; direct: boolean;
 };
-
-async function engineSetting(key: string, fallback: number): Promise<number> {
-  const r = await one<{ setting_value: string }>("SELECT setting_value FROM sky_enquiry_settings WHERE setting_key = ?", [key]);
-  const n = Number(r?.setting_value);
-  return r && Number.isFinite(n) ? n : fallback;
-}
 
 /* ── Partner row the engine reads to decide who may see an enquiry ───────────────────── */
 export async function upsertPartner(proId: number): Promise<void> {
@@ -108,144 +102,93 @@ export async function countOffers(proId: number): Promise<number> {
     `SELECT COUNT(*) AS n FROM sky_enquiry_offers o JOIN sky_enquiries e ON e.id = o.enquiry_id
      WHERE o.partner_role = ? AND o.partner_id = ? AND o.state IN ('offered','viewed') AND e.status = 'open' AND (o.expires_at IS NULL OR o.expires_at > NOW())`, [ROLE, proId]))?.n ?? 0;
 }
+
 export async function declineOffer(proId: number, enquiryId: number): Promise<void> {
-  await exec("UPDATE sky_enquiry_offers SET state = 'declined', decided_at = NOW() WHERE enquiry_id = ? AND partner_role = ? AND partner_id = ? AND state IN ('offered','viewed')", [enquiryId, ROLE, proId]);
-  await exec("INSERT INTO sky_enquiry_events (enquiry_id, kind, actor_role, actor_id, detail) VALUES (?, 'declined', ?, ?, NULL)", [enquiryId, ROLE, proId]);
+  await engine.decline({ role: ROLE, id: proId }, enquiryId);
 }
 
-/** Who may see this enquiry: active verified partner of an allowed type, in the area, under their open-case limit. Offers the best `offer_to` of them. */
-export async function offerEligible(enquiryId: number): Promise<number> {
-  const e = await one<{ id: number; category: string; city: string | null; state: string | null; direct_role: string | null; direct_id: number | null; partner_role: string }>(
-    "SELECT id, category, city, state, direct_role, direct_id, partner_role FROM sky_enquiries WHERE id = ? AND status = 'open'", [enquiryId]);
-  if (!e || e.partner_role !== ROLE) return 0;
-  const cat = await one<{ partner_types: string }>("SELECT partner_types FROM sky_enquiry_categories WHERE cat_key = ?", [e.category]);
-  const types = (cat?.partner_types ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  const hours = await engineSetting("offer_hours", 48);
-  const minRating = await engineSetting("min_rating", 0);
-  const take = e.direct_role === ROLE && e.direct_id ? 1 : await engineSetting("offer_to", 5);
-  const lc = (s: string | null) => (s ?? "").trim().toLowerCase();
-  const partners = await query<{ partner_id: number; categories: string; states: string; cities: string; priority: number; rating: number; open_n: number; max_open: number; partner_type: string }>(
-    `SELECT ep.partner_id, ep.categories, ep.states, ep.cities, COALESCE(q.priority, 0) AS priority, ep.rating, ep.max_open, ep.partner_type,
-       (SELECT COUNT(*) FROM sky_pro_cases c WHERE c.pro_id = ep.partner_id AND c.status = 'open') AS open_n
-     FROM sky_enquiry_partners ep LEFT JOIN sky_enquiry_plan_quota q ON q.plan_key = ep.plan_key WHERE ep.partner_role = ? AND ep.is_active = 1`, [ROLE]);
-  const ranked = partners
-    .filter((p) => (e.direct_role === ROLE ? p.partner_id === e.direct_id : true))
-    .filter((p) => !types.length || types.includes(p.partner_type))
-    .filter((p) => !p.categories || p.categories.split(",").includes(e.category))
-    .filter((p) => !p.states || p.states.split(",").includes(lc(e.state)))
-    .filter((p) => !p.cities || p.cities.split(",").includes(lc(e.city)))
-    .filter((p) => p.rating >= minRating && p.open_n < p.max_open)
-    .sort((a, b) => b.priority - a.priority || b.rating - a.rating || a.open_n - b.open_n)
-    .slice(0, take);
-  for (const p of ranked) {
-    await exec(
-      `INSERT IGNORE INTO sky_enquiry_offers (enquiry_id, partner_role, partner_id, score, reason, expires_at) VALUES (?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? HOUR))`,
-      [e.id, ROLE, p.partner_id, p.priority * 10 + p.rating, e.direct_role === ROLE ? "Asked for you by name" : `Matches ${p.partner_type}`, hours],
-    );
-    await exec("INSERT INTO sky_enquiry_events (enquiry_id, kind, actor_role, actor_id, detail) VALUES (?, 'offered', ?, ?, NULL)", [e.id, ROLE, p.partner_id]);
-    const d = await one<{ first_name: string; label: string | null }>("SELECT e.first_name, c.label FROM sky_enquiries e LEFT JOIN sky_enquiry_categories c ON c.cat_key = e.category WHERE e.id = ?", [e.id]);
-    await notifyTemplate("pro.lead_offered", { role: "pro", id: p.partner_id }, { category: d?.label ?? e.category, city: e.city ?? "your area", first_name: d?.first_name ?? "A client" }, { dedupe: `pro-offer:${e.id}:${p.partner_id}` });
-  }
-  if (ranked.length) await emitEvent("enquiry.offered", { enquiryId: e.id, partners: ranked.length, category: e.category }, null);
-  return ranked.length;
-}
-
-/** Create an anonymised enquiry (profile-card "Ask this professional" and staff-approved referrals). Contact details never go into need_text. */
+/** Create an anonymised enquiry (profile-card "Ask this professional" and staff-approved referrals) through the engine. Contact details never reach the professional. */
 export async function createEnquiry(i: {
   category: string; need: string; firstName: string; fullName?: string | null; phone?: string | null; email?: string | null; city?: string | null; state?: string | null;
   budgetBand?: string | null; urgency?: string | null; ownerRole?: string | null; ownerId?: number | null; source?: string; sourceRef?: string | null; directProId?: number | null;
 }): Promise<{ id: number; code: string }> {
-  const need = redactContacts(i.need.trim()).text.slice(0, 1500);
-  const code = `ENQ${Date.now().toString(36).toUpperCase().slice(-6)}${Math.floor(Math.random() * 90 + 10)}`;
-  const days = await engineSetting("enquiry_days", 7);
-  const r = await exec(
-    `INSERT INTO sky_enquiries (code, source_key, source_ref, category, need_text, first_name, full_name, phone, email, owner_role, owner_id, city, state, budget_band, urgency,
-       partner_role, direct_role, direct_id, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pro', ?, ?, DATE_ADD(NOW(), INTERVAL ? DAY))`,
-    [code, i.source ?? "pro", i.sourceRef ?? null, i.category, need, i.firstName.trim().split(/\s+/)[0]!.slice(0, 60), i.fullName ?? null, i.phone ?? null, i.email ?? null, i.ownerRole ?? null, i.ownerId ?? null,
-      i.city ?? null, i.state ?? null, i.budgetBand ?? null, i.urgency ?? null, i.directProId ? ROLE : null, i.directProId ?? null, days],
-  );
-  await exec("INSERT INTO sky_enquiry_events (enquiry_id, kind, actor_role, actor_id, detail) VALUES (?, 'created', ?, ?, ?)", [r.insertId, i.ownerRole ?? null, i.ownerId ?? null, i.source ?? "pro"]);
-  await offerEligible(r.insertId);
-  return { id: r.insertId, code };
+  let email = i.email ?? null;
+  if (!i.phone && !email && i.ownerRole && i.ownerId) {
+    try { email = (await getAccount(i.ownerRole as PublicRole, i.ownerId))?.email ?? null; } catch { /* guests and unknown roles have no account */ }
+  }
+  const r = await engine.createEnquiry({
+    source: i.source ?? "pro_enquiry", sourceRef: i.sourceRef ?? null, category: i.category, need: i.need, name: i.fullName || i.firstName, phone: i.phone ?? null, email,
+    owner: i.ownerRole && i.ownerId ? { role: i.ownerRole, id: i.ownerId } : null, city: i.city ?? null, state: i.state ?? null, budgetBand: i.budgetBand ?? null, urgency: i.urgency ?? null,
+    partnerRole: ROLE, directTo: i.directProId ? { role: ROLE, id: i.directProId } : null,
+  });
+  if (!r.ok) throw new Error(r.error);
+  return { id: r.id, code: r.code };
 }
 
 /* ── Pick / release ──────────────────────────────────────────────────────────────────── */
-export type PickResult = { ok: true; caseId: number; enquiryId: number; credits: number } | { ok: false; error: string };
+export type PickResult = { ok: true; caseId: number; enquiryId: number; credits: number; threadId: number | null } | { ok: false; error: string };
 
 export async function pickEnquiry(proId: number, enquiryId: number): Promise<PickResult> {
   const pro = await getPro(proId);
   if (!pro) return { ok: false, error: "We couldn't find your account." };
   if (pro.status !== "verified") return { ok: false, error: "You can pick enquiries once Sky has verified your profile." };
   if (!pro.accepting) return { ok: false, error: "You've switched new enquiries off. Turn them back on in your profile." };
-  const type = await getType(pro.type_key);
   const plan = await effectivePlan(pro);
+  const open = (await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_pro_cases WHERE pro_id = ? AND status = 'open'", [proId]))?.n ?? 0;
+  if (open >= Math.min(pro.max_open, plan?.max_open ?? pro.max_open)) return { ok: false, error: `You already carry ${open} open cases — close one first or move to a bigger plan.` };
+  await creditsFor(proId); // brings this month's quota in line with the current plan before the engine charges credits
+  const r = await engine.pick(enquiryId, { role: ROLE, id: proId });
+  if (!r.ok) return { ok: false, error: r.error };
+  const caseId = await ensureCase(proId, enquiryId);
+  if (!caseId) return { ok: false, error: "It's yours, but the case couldn't be opened — refresh and open it from My cases." };
+  return { ok: true, caseId, enquiryId, credits: r.credits, threadId: r.threadId };
+}
+
+/** The case for an enquiry this professional holds (created once; checklist comes from the professional type). Returns the case id. */
+export async function ensureCase(proId: number, enquiryId: number): Promise<number | null> {
+  const have = await one<{ id: number }>("SELECT id FROM sky_pro_cases WHERE pro_id = ? AND enquiry_id = ?", [proId, enquiryId]);
+  if (have) return have.id;
+  const pro = await getPro(proId);
+  const e = await one<{ id: number; code: string; category: string; need_text: string; first_name: string; city: string | null; state: string | null; owner_role: string | null; owner_id: number | null }>(
+    "SELECT id, code, category, need_text, first_name, city, state, owner_role, owner_id FROM sky_enquiries WHERE id = ?", [enquiryId]);
+  const pk = await one<{ credits: number; thread_id: number | null }>("SELECT credits, thread_id FROM sky_enquiry_picks WHERE enquiry_id = ? AND partner_role = ? AND partner_id = ? AND state = 'active'", [enquiryId, ROLE, proId]);
+  if (!pro || !e || !pk) return null;
+  const type = await getType(pro.type_key);
+  const stages = stagesOf(type);
+  const ccode = `PC${Date.now().toString(36).toUpperCase().slice(-5)}${enquiryId}`;
+  let caseId = 0;
   try {
-    return await transaction<PickResult>(async (conn) => {
-      const e = await one<{ id: number; code: string; category: string; need_text: string; first_name: string; city: string | null; state: string | null; owner_role: string | null; owner_id: number | null; status: string; max_picks: number; picks_count: number }>(
-        "SELECT id, code, category, need_text, first_name, city, state, owner_role, owner_id, status, max_picks, picks_count FROM sky_enquiries WHERE id = ? FOR UPDATE", [enquiryId], conn);
-      if (!e) return { ok: false, error: "That enquiry isn't there any more." };
-      const offer = await one<{ state: string; expires_at: string | null }>("SELECT state, expires_at FROM sky_enquiry_offers WHERE enquiry_id = ? AND partner_role = ? AND partner_id = ? FOR UPDATE", [enquiryId, ROLE, proId], conn);
-      if (!offer || !["offered", "viewed"].includes(offer.state)) return { ok: false, error: "This enquiry wasn't offered to you." };
-      if (offer.expires_at && new Date(offer.expires_at.replace(" ", "T")).getTime() < Date.now()) return { ok: false, error: "This offer has expired." };
-      if (e.status !== "open" || e.picks_count >= e.max_picks) return { ok: false, error: "Someone else just picked this one." };
-      const open = (await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_pro_cases WHERE pro_id = ? AND status = 'open'", [proId], conn))?.n ?? 0;
-      if (open >= Math.min(pro.max_open, plan?.max_open ?? pro.max_open)) return { ok: false, error: `You already carry ${open} open cases — close one first or move to a bigger plan.` };
-      const cat = await one<{ pick_credits: number }>("SELECT pick_credits FROM sky_enquiry_categories WHERE cat_key = ?", [e.category], conn);
-      const credits = cat?.pick_credits ?? 1;
-      const c = await creditsFor(proId, conn);
-      if (c.left < credits) return { ok: false, error: `This one needs ${credits} credit${credits > 1 ? "s" : ""} and you have ${c.left}. Buy a credit pack or upgrade your plan.` };
-
-      await exec("INSERT INTO sky_enquiry_picks (enquiry_id, partner_role, partner_id, credits, period) VALUES (?, ?, ?, ?, ?)", [enquiryId, ROLE, proId, credits, c.period], conn);
-      await exec("UPDATE sky_enquiry_quota SET used = used + ? WHERE partner_role = ? AND partner_id = ? AND period = ?", [credits, ROLE, proId, c.period], conn);
-      await exec("UPDATE sky_enquiry_offers SET state = 'picked', decided_at = NOW() WHERE enquiry_id = ? AND partner_role = ? AND partner_id = ?", [enquiryId, ROLE, proId], conn);
-      const full = e.picks_count + 1 >= e.max_picks;
-      await exec(
-        `UPDATE sky_enquiries SET picks_count = picks_count + 1, status = ?, assigned_role = COALESCE(assigned_role, ?), assigned_id = COALESCE(assigned_id, ?), assigned_at = COALESCE(assigned_at, NOW()) WHERE id = ?`,
-        [full ? "assigned" : "open", ROLE, proId, enquiryId], conn);
-      if (full) await exec("UPDATE sky_enquiry_offers SET state = 'expired', decided_at = NOW() WHERE enquiry_id = ? AND state IN ('offered','viewed')", [enquiryId], conn);
-      await exec("INSERT INTO sky_enquiry_events (enquiry_id, kind, actor_role, actor_id, detail) VALUES (?, 'picked', ?, ?, ?)", [enquiryId, ROLE, proId, `${credits} credit(s)`], conn);
-
-      const stages = stagesOf(type);
-      const ccode = `PC${Date.now().toString(36).toUpperCase().slice(-5)}${enquiryId}`;
+    caseId = await transaction(async (conn) => {
       const r = await exec(
-        `INSERT INTO sky_pro_cases (code, pro_id, type_key, enquiry_id, category, title, first_name, need_text, city, state, client_role, client_id, stage, credits)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [ccode, proId, pro.type_key, enquiryId, e.category, `${e.first_name}'s ${e.category.replace(/_/g, " ")} enquiry`.slice(0, 160), e.first_name, e.need_text, e.city, e.state, e.owner_role, e.owner_id, stages[0]!.key, credits], conn);
+        `INSERT INTO sky_pro_cases (code, pro_id, type_key, enquiry_id, category, title, first_name, need_text, city, state, client_role, client_id, stage, credits, thread_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [ccode, proId, pro.type_key, enquiryId, e.category, `${e.first_name}'s ${e.category.replace(/_/g, " ")} enquiry`.slice(0, 160), e.first_name, redactContacts(e.need_text).text, e.city, e.state, e.owner_role, e.owner_id, stages[0]!.key, pk.credits, pk.thread_id], conn);
       const lists = parseJson<Record<string, string[]>>(type?.checklists, {});
-      const tasks = [...(lists["*"] ?? []), ...(lists[e.category] ?? [])];
       let n = 0;
-      for (const t of tasks) await exec("INSERT INTO sky_pro_case_tasks (case_id, label, sort_order) VALUES (?, ?, ?)", [r.insertId, t, n++], conn);
-      return { ok: true, caseId: r.insertId, enquiryId, credits };
+      for (const t of [...(lists["*"] ?? []), ...(lists[e.category] ?? [])]) await exec("INSERT INTO sky_pro_case_tasks (case_id, label, sort_order) VALUES (?, ?, ?)", [r.insertId, t, n++], conn);
+      return r.insertId;
     });
-  } catch (err) {
-    if ((err as { code?: string }).code === "ER_DUP_ENTRY") return { ok: false, error: "You've already picked this enquiry." };
-    throw err;
+  } catch {
+    return (await one<{ id: number }>("SELECT id FROM sky_pro_cases WHERE pro_id = ? AND enquiry_id = ?", [proId, enquiryId]))?.id ?? null; // raced with another request
   }
+  await notifyTemplate("pro.lead_picked", { role: "pro", id: proId }, { first_name: e.first_name, credits: pk.credits, link: `/pro/cases/${caseId}` });
+  return caseId;
+}
+
+/** Opens a case for every enquiry this professional holds but has no case for yet (e.g. staff assigned it from the enquiry desk). Cheap; called on each panel request. */
+export async function syncPickedCases(proId: number): Promise<void> {
+  const rows = await query<{ enquiry_id: number }>(
+    `SELECT k.enquiry_id FROM sky_enquiry_picks k WHERE k.partner_role = ? AND k.partner_id = ? AND k.state = 'active'
+       AND NOT EXISTS (SELECT 1 FROM sky_pro_cases c WHERE c.pro_id = k.partner_id AND c.enquiry_id = k.enquiry_id) LIMIT 20`, [ROLE, proId]);
+  for (const r of rows) await ensureCase(proId, r.enquiry_id);
 }
 
 export async function releaseEnquiry(proId: number, caseId: number, reason: string): Promise<{ ok: boolean; error?: string; refunded?: boolean }> {
-  const c = await one<{ id: number; enquiry_id: number | null; status: string; credits: number }>("SELECT id, enquiry_id, status, credits FROM sky_pro_cases WHERE id = ? AND pro_id = ?", [caseId, proId]);
+  const c = await one<{ id: number; enquiry_id: number | null; status: string }>("SELECT id, enquiry_id, status FROM sky_pro_cases WHERE id = ? AND pro_id = ?", [caseId, proId]);
   if (!c || !c.enquiry_id) return { ok: false, error: "Case not found." };
   if (c.status !== "open") return { ok: false, error: "Only open cases can be handed back." };
-  const pick = await one<{ id: number; picked_at: string; period: string; credits: number }>("SELECT id, picked_at, period, credits FROM sky_enquiry_picks WHERE enquiry_id = ? AND partner_role = ? AND partner_id = ? AND state = 'active'", [c.enquiry_id, ROLE, proId]);
-  const refundOn = (await engineSetting("release_refund", 1)) === 1;
-  const hours = await engineSetting("refund_hours", 24);
-  const within = pick ? Date.now() - new Date(pick.picked_at.replace(" ", "T")).getTime() < hours * 3_600_000 : false;
-  const refund = Boolean(pick && refundOn && within);
-  await transaction(async (conn) => {
-    if (pick) {
-      await exec("UPDATE sky_enquiry_picks SET state = 'released', released_at = NOW(), release_reason = ?, refunded = ? WHERE id = ?", [reason.slice(0, 200), refund ? 1 : 0, pick.id], conn);
-      if (refund) await exec("UPDATE sky_enquiry_quota SET used = GREATEST(0, used - ?) WHERE partner_role = ? AND partner_id = ? AND period = ?", [pick.credits, ROLE, proId, pick.period], conn);
-    }
-    await exec("UPDATE sky_pro_cases SET status = 'released', closed_at = NOW() WHERE id = ?", [caseId], conn);
-    await exec("UPDATE sky_enquiry_offers SET state = 'withdrawn', decided_at = NOW() WHERE enquiry_id = ? AND partner_role = ? AND partner_id = ?", [c.enquiry_id, ROLE, proId], conn);
-    await exec(
-      `UPDATE sky_enquiries SET picks_count = GREATEST(0, picks_count - 1), status = 'open',
-         assigned_role = IF(assigned_id = ? AND assigned_role = ?, NULL, assigned_role), assigned_id = IF(assigned_id = ? AND assigned_role = ?, NULL, assigned_id) WHERE id = ? AND status IN ('open','assigned')`,
-      [proId, ROLE, proId, ROLE, c.enquiry_id], conn);
-    await exec("UPDATE sky_enquiry_offers SET state = 'offered' WHERE enquiry_id = ? AND state = 'expired' AND (expires_at IS NULL OR expires_at > NOW())", [c.enquiry_id], conn);
-    await exec("INSERT INTO sky_enquiry_events (enquiry_id, kind, actor_role, actor_id, detail) VALUES (?, 'released', ?, ?, ?)", [c.enquiry_id, ROLE, proId, reason.slice(0, 200)], conn);
-  });
-  return { ok: true, refunded: refund };
+  const r = await engine.release(c.enquiry_id, { role: ROLE, id: proId }, reason.slice(0, 200));
+  if (!r.ok) return { ok: false, error: r.error };
+  await exec("UPDATE sky_pro_cases SET status = 'released', closed_at = NOW() WHERE id = ?", [caseId]);
+  return { ok: true, refunded: r.refunded };
 }
-

@@ -39,7 +39,7 @@ const RANK_JOIN = `
   LEFT JOIN sky_keyword_ranks pp ON pp.id = (SELECT r.id FROM sky_keyword_ranks r WHERE r.keyword_id = k.id AND r.tracked_on < COALESCE(lp.tracked_on, '1970-01-01') AND r.engine = lp.engine ORDER BY r.tracked_on DESC, r.id DESC LIMIT 1)`;
 
 const COLS = `k.id, k.term, k.language, k.intent, k.difficulty, k.priority, k.monthly_volume, k.status, k.cluster_id, c.name AS cluster_name, k.notes,
-  k.owner_staff_id, u.name AS owner_name, k.source, k.updated_at,
+  k.owner_staff_id, TRIM(CONCAT(u.firstname, ' ', u.lastname)) AS owner_name, k.source, k.updated_at,
   (SELECT COUNT(*) FROM sky_keyword_targets t WHERE t.keyword_id = k.id) AS targets,
   (SELECT COUNT(*) FROM sky_keyword_targets t WHERE t.keyword_id = k.id AND t.is_primary = 1) AS primary_targets,
   lp.position AS last_pos, pp.position AS prev_pos, lp.tracked_on AS last_tracked`;
@@ -159,7 +159,7 @@ export async function mineSearches(days = 30, limit = 100): Promise<{ rows: Mine
   return { rows, total: Number(total?.n ?? 0), zeroShare: total?.n ? Math.round((Number(total.z) / Number(total.n)) * 100) : 0 };
 }
 
-export const listStaffOptions = () => query<{ id: number; name: string }>("SELECT id, name FROM users WHERE user_type = 'admin' AND status = 1 ORDER BY name LIMIT 200");
+export const listStaffOptions = () => query<{ id: number; name: string }>("SELECT id, TRIM(CONCAT(firstname, ' ', lastname)) AS name FROM users WHERE user_type = 'admin' AND status = 1 ORDER BY firstname LIMIT 200");
 
 /** Average position of tracked keywords per day (overview chart). */
 export async function rankTrend(days = 90) {

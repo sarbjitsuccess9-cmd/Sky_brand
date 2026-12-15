@@ -6,6 +6,7 @@ import { saveUpload, UploadError } from "@/lib/storage";
 import { field } from "@/lib/utils";
 import { engineUid, fail, ok, type ActionResult } from "../shared/context";
 import { emitEvent } from "@/features/automation/emit"; // AU
+import { mirrorRegistration } from "@/features/docmgmt/core"; // LD
 
 export async function applyRegistrationAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   const uid = await engineUid();
@@ -31,6 +32,7 @@ export async function applyRegistrationAction(_prev: ActionResult, fd: FormData)
   await exec("INSERT INTO eb_messages (user_id, sender, body) VALUES (?, 'user', ?)", [uid, `I've started my ${type.name}${number ? ` (${number})` : ""}. Please review.`]);
   const reg = await one<{ id: number }>("SELECT MAX(id) AS id FROM user_registrations WHERE user_id = ? AND registration_type_id = ?", [uid, typeId]);
   await emitEvent("document.submitted", { registrationId: reg?.id ?? null, type: type.name, userRole: "entrepreneur", userId: uid }, { role: "entrepreneur", id: uid }); // AU
+  if (reg?.id) await mirrorRegistration(reg.id, { kind: "client", id: uid }); // LD: the filing becomes a case with a checklist
   revalidatePath("/engine", "layout");
   return ok(`${type.name} submitted — your advisor will review it within one working day`);
 }

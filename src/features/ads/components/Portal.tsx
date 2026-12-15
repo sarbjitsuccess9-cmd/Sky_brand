@@ -12,7 +12,8 @@ import { ensureAdvertiser, listLedger, receiptNumber, walletSummary } from "../c
 import { campaignsOf, getCampaign, listRefunds, listSlots, listTopups, series } from "../queries";
 import { getAdSettings } from "../settings";
 import { ctr, MODEL_LABEL, STATUS_LABEL, type CampaignRow } from "../types";
-import { CampaignForm, skinClass, type Skin } from "./CampaignForm";
+import { CampaignForm } from "./CampaignForm";
+import { skinClass, type Skin } from "./skin";
 import { BillingForm, CampaignActions, RefundForm, TopupBox } from "./PortalForms";
 import { saveMyCampaignAction } from "../portal-actions";
 

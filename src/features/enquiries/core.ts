@@ -306,7 +306,7 @@ export async function pick(enquiryId: number, p: Partner, opts: { force?: boolea
   const outcome = await transaction(async (conn) => {
     const e = await one<EnqRow>("SELECT * FROM sky_enquiries WHERE id = ? FOR UPDATE", [enquiryId], conn);
     if (!e) return { ok: false as const, error: "Enquiry not found." };
-    if (e.status !== "open" || e.picks_count >= e.max_picks) return { ok: false as const, error: "Someone else already picked this enquiry." };
+    if (e.status !== "open" || e.picks_count >= e.max_picks) return { ok: false as const, error: e.status === "closed" || e.status === "expired" || e.status === "cancelled" ? "This enquiry is closed." : "Someone else already picked this enquiry." };
     if (e.partner_role !== p.role) return { ok: false as const, error: "This enquiry isn't for your kind of account." };
     const part = await one<{ is_active: number; max_open: number }>("SELECT is_active, max_open FROM sky_enquiry_partners WHERE partner_role = ? AND partner_id = ?", [p.role, p.id], conn);
     if (!part || !part.is_active) return { ok: false as const, error: "Your profile isn't active for enquiries." };

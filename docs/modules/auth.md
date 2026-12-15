@@ -10,6 +10,7 @@ One sign-in page for six account types (staff stay on `/admin/login`). Each type
 | `retailer` | b_vendor_list | vendor_retail/ | email, mobile, user_id | `/seller` |
 | `network` | m_vendor_list | distributor/ | email, mobile, member ID | `/network` |
 | `franchise` | f_distributor_list | franchise/ | email, mobile, user_id | `/franchise` |
+| `pro` | sky_pros | pro/ | email, mobile, public_code (PRO1001) | `/pro` (details: docs/modules/pros.md) |
 | `admin` | users (user_type admin) | admin/ | email, username | `/admin` |
 
 ## Routes
