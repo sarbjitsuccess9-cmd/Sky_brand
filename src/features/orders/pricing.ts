@@ -3,6 +3,8 @@ import type { PoolConnection } from "mysql2/promise";
 import { query } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { toNumber } from "@/lib/format";
+import { getSession } from "@/lib/session"; // PX
+import { shopCoupons } from "@/features/coupons/core"; // PX
 import { CHANNEL_JOIN, CHANNEL_SQL, moqOf, SELLER_ID_SQL, SELLER_JOINS, SELLER_LIVE_SQL, SELLER_NAME_SQL, SELLER_ROLE_SQL, type Channel, type SellerRole } from "@/features/catalog/channels";
 
 // The single place that turns a cart (ids + quantities) into money, using live MySQL prices and stock.
@@ -65,6 +67,8 @@ export type PricedCart = {
   coupon: string | null;
   couponDiscount: number;
   couponError?: string;
+  /** sky_coupons ids applied (PX) — recorded as redemptions inside the order transaction. */
+  couponIds?: number[];
   shipping: number;
   freeShippingOver: number; // site rule (sky parcel) — used by the "add ₹x for free delivery" bar
   freeShippingLeft: number; // how much more the sky parcel needs for free delivery (0 = free / no sky parcel)
@@ -308,15 +312,26 @@ export async function priceCart(items: CartInput, couponCode?: string | null, co
   let couponDiscount = 0;
   let couponError: string | undefined;
   const code = (couponCode ?? "").trim().toUpperCase();
-  if (code) {
-    const c = COUPONS[code];
-    if (!c) couponError = "That code isn't valid. Try SKYFIRST for 10% off your first order.";
-    else if (subtotal < c.minSubtotal) couponError = `Add items worth ₹${c.minSubtotal} to use this code.`;
+  let couponIds: number[] | undefined;
+  const builtIn = code ? COUPONS[code] : undefined;
+  if (builtIn) {
+    if (subtotal < builtIn.minSubtotal) couponError = `Add items worth ₹${builtIn.minSubtotal} to use this code.`;
     else {
       coupon = code;
-      couponDiscount = Math.min(c.max, Math.round((subtotal * c.percent) / 100));
+      couponDiscount = Math.min(builtIn.max, Math.round((subtotal * builtIn.percent) / 100));
     }
-  }
+  } else if (buyable.length) {
+    // PX: DB-backed coupons (admin → Coupons): targeting, caps, limits, stacking and auto-apply campaigns, all worked out here on the server.
+    const s = await getSession().catch(() => null);
+    const cats = await query<{ id: number; category_id: number | null }>("SELECT id, category_id FROM product_list WHERE id IN (?)", [buyable.map((l) => l.id)], conn);
+    const catOf = new Map(cats.map((r) => [Number(r.id), r.category_id == null ? null : Number(r.category_id)]));
+    const r = await shopCoupons(code, { user: s ? { role: s.role, id: s.uid } : null, subtotal, lines: buyable.map((l) => ({ productId: l.id, categoryId: catOf.get(l.id) ?? null, amount: l.lineTotal })), state: dest?.state, conn, lock });
+    if (r?.ok) {
+      coupon = r.label;
+      couponDiscount = Math.min(r.discount, subtotal);
+      couponIds = r.couponIds;
+    } else if (r && !r.ok) couponError = r.error;
+  } else if (code) couponError = "That code isn't valid. Try SKYFIRST for 10% off your first order.";
 
   return {
     lines,
@@ -328,6 +343,7 @@ export async function priceCart(items: CartInput, couponCode?: string | null, co
     coupon,
     couponDiscount,
     couponError,
+    couponIds,
     shipping,
     freeShippingOver: freeOver,
     freeShippingLeft,

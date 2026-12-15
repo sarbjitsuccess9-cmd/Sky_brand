@@ -9,6 +9,7 @@ import { loadSetupRows } from "@/features/engine/setup/queries";
 import { SetupScreen } from "@/features/engine/setup/components/SetupScreen";
 import { WelcomeToast } from "@/features/engine/setup/components/WelcomeToast";
 import { isOnTrial, planDaysLeft } from "@/features/accounts/entrepreneurs";
+import { PlanExpiryBanner } from "@/features/coupons/components/PlanExpiryBanner"; // PX
 
 export const metadata: Metadata = { title: { default: "Business Engine", template: "%s · Business Engine" }, robots: { index: false } };
 
@@ -51,6 +52,7 @@ export default async function EngineLayout({ children }: { children: React.React
       networking={networking}
     >
       {justFinished && <WelcomeToast name={me.name.split(" ")[0] || "friend"} />}
+      {!path.startsWith("/engine/billing/renew") && <PlanExpiryBanner role="entrepreneur" id={me.id} />}
       {children}
     </EngineShell>
   );

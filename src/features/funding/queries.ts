@@ -2,6 +2,7 @@ import "server-only";
 import { one, query } from "@/lib/db";
 import type { AppView, DocView, EventView, FundingView, LoanStatus, MsgView, ProductView } from "./types";
 import type { FundingMember } from "./core";
+import { activeStaffSql } from "@/features/admin/staff/legacy";
 
 // SQL reads for Funding & loans — the member side first, Lender desk (admin) below.
 
@@ -156,7 +157,7 @@ export async function listLenders(activeOnly = false): Promise<LenderRow[]> {
 }
 
 export async function listStaff(): Promise<{ id: number; name: string }[]> {
-  return query<{ id: number; name: string }>(`SELECT id, TRIM(CONCAT(COALESCE(firstname, ''), ' ', COALESCE(lastname, ''))) AS name FROM users WHERE status = 1 ORDER BY firstname LIMIT 100`);
+  return query<{ id: number; name: string }>(`SELECT id, TRIM(CONCAT(COALESCE(firstname, ''), ' ', COALESCE(lastname, ''))) AS name FROM users WHERE ${activeStaffSql("")} ORDER BY firstname LIMIT 100`);
 }
 
 /** Rows for the leads CSV. Only masked ID numbers are ever exported. */

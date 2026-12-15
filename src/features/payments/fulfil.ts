@@ -17,6 +17,7 @@ import * as pro_plan from "./handlers/pro_plan";
 import * as pro_credits from "./handlers/pro_credits";
 import * as test_payment from "./handlers/test_payment";
 import * as influencer_campaign from "./handlers/influencer_campaign";
+import * as plan_renewal from "./handlers/plan_renewal";
 
 // One handler module per purpose. `default` = fulfil (runs once after payment); optional `quote` = server-side price.
 type HandlerModule = {
@@ -46,4 +47,5 @@ export const HANDLERS: Record<PaymentPurpose, ReturnType<typeof mod>> = {
   pro_credits: mod(pro_credits),
   test_payment: mod(test_payment),
   influencer_campaign: mod(influencer_campaign),
+  plan_renewal: mod(plan_renewal),
 };

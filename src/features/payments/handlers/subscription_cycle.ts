@@ -1,5 +1,7 @@
 import "server-only";
 import { activatePaid, cyclePrice, CYCLES, getSalePlan, isCycle, PLAN_GST } from "@/features/engine/billing/plan";
+import { effectsOfPayment } from "@/features/coupons/core";
+import { afterPlanPayment } from "@/features/coupons/expiry";
 import type { PaidPayment, Quote } from "../types";
 
 // purpose "subscription_cycle": refId = "<plan_id>:<monthly|halfyearly|yearly>". The price comes from the plan + cycle, never the browser.
@@ -20,5 +22,7 @@ export async function quote(refId: string, payer: { role: string; id: number }):
 export default async function fulfil(refId: string, payment: PaidPayment): Promise<void> {
   const r = parse(refId);
   if (!r || payment.payer_role !== "entrepreneur") return;
-  await activatePaid(payment.payer_id, r.planId, payment.id, CYCLES[r.cycle].months);
+  const eff = await effectsOfPayment(payment.id); // PX: coupon free days / free upgrade
+  await activatePaid(payment.payer_id, eff.upgradePlan ?? r.planId, payment.id, CYCLES[r.cycle].months);
+  await afterPlanPayment(payment.payer_id, payment.id, eff.extraDays);
 }

@@ -15,6 +15,7 @@ import { getOrderByCode, getOrderItems, getStatusLog, listOrderReturns, returnEl
 import { notifyOrderPlaced, notifyOrderPaid } from "@/features/notifications/events";
 import { forwardSellerNotification } from "@/features/notifications/seller";
 import { emitEvent } from "@/features/automation/emit"; // AU
+import { recordShopRedemptions } from "@/features/coupons/core"; // PX
 
 /* ── Cart ─────────────────────────────────────────────────────────────────────────────── */
 
@@ -135,6 +136,15 @@ export async function placeOrderAction(_prev: PlaceOrderState, fd: FormData): Pr
         .then(([r]) => r as { insertId: number });
       const code = `SKY-${2600 + insertId}`;
       await conn.query("UPDATE order_list SET code = ? WHERE id = ?", [code, insertId]);
+      if (priced.couponIds?.length) {
+        // PX: DB coupons — usage counters + redemption rows inside the same transaction (a used-up code rolls the order back).
+        try {
+          await recordShopRedemptions(conn, session ? { role: session.role, id: session.uid } : null, insertId, priced.couponIds, priced.couponDiscount, priced.subtotal);
+        } catch (e) {
+          if ((e as Error).message === "coupon-exhausted") throw new UserError("That coupon has just been fully used. Remove it and place your order again.");
+          throw e;
+        }
+      }
 
       for (const l of lines) {
         await conn.query(

@@ -7,6 +7,7 @@ import { MlmShell } from "@/features/mlm/components/MlmShell";
 import { NewMemberLoader } from "@/components/ui/BrandLoader";
 import { getHeaderInfo } from "@/features/mlm/profile/queries";
 import { guardMemberSession } from "@/features/mlm/profile/sessions";
+import { PlanExpiryBanner } from "@/features/coupons/components/PlanExpiryBanner"; // PX (renders nothing for network members: no timed plan)
 
 export const metadata: Metadata = { title: { default: "My network", template: "%s · Sky network" }, robots: { index: false } };
 
@@ -25,6 +26,7 @@ export default async function NetworkLayout({ children }: { children: React.Reac
   return (
     <MlmShell name={head.displayName ?? m.name} code={m.user_id} avatar={head.avatar}>
       <NewMemberLoader />
+      <PlanExpiryBanner role="network" id={m.id} />
       {children}
     </MlmShell>
   );

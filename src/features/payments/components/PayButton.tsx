@@ -57,6 +57,12 @@ export function PayButton({ input, label, className, variant = "primary", size =
         toast({ kind: "error", title: "Payment couldn't start", body: start.error });
         return setBusy(false);
       }
+      if (start.mode === "offline" && start.paid) {
+        toast({ kind: "success", title: "All done — covered by your coupon", body: start.message });
+        onDone?.("paid");
+        router.refresh();
+        return setBusy(false);
+      }
       if (start.mode === "offline") {
         toast({ kind: "info", title: "We'll call you to complete payment", body: start.message });
         onDone?.("offline");

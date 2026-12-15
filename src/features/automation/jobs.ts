@@ -98,6 +98,10 @@ export const JOB_HANDLERS: Record<string, JobFn> = {
     const [d, e] = await Promise.all([import("@/features/docmgmt/core"), import("@/features/enquiries/sweep")]);
     return `${await d.runDocSweep()}; ${await e.runEnquirySweep()}`;
   },
+  "plans.expiry": async () => { // PX
+    const { runPlanExpiry, runSummary } = await import("@/features/coupons/expiry");
+    return runSummary(await runPlanExpiry());
+  },
   "notifications.sweep": async () => {
     const { runNotificationSweep } = await import("@/features/notifications/sweep");
     const r = await runNotificationSweep();

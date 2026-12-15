@@ -67,7 +67,7 @@ export async function resolveTargets(ctx: ActionCtx, to: string, toValueRaw: str
       break;
     case "staff_role": {
       const rows = await query<{ staff_id: number }>(
-        "SELECT DISTINCT a.staff_id FROM staff_role_assignments a JOIN users u ON u.id = a.staff_id AND u.status = 1 WHERE a.is_active = 1 AND a.role_key = ?", [toValue.trim()]).catch(() => []);
+        `SELECT DISTINCT a.staff_id FROM staff_role_assignments a JOIN users u ON u.id = a.staff_id AND ${activeStaffSql("u")} WHERE a.is_active = 1 AND a.role_key = ?`, [toValue.trim()]).catch(() => []);
       targets = rows.map((r) => ({ role: "admin", id: r.staff_id }));
       if (!targets.length) {
         // nobody holds the role → fall back to the whole team so the message is never lost
@@ -124,7 +124,7 @@ const createTaskH: Handler = async (ctx, p) => {
 
 async function staffPool(roleKey: string): Promise<number[]> {
   const sql = roleKey
-    ? `SELECT DISTINCT a.staff_id AS id FROM staff_role_assignments a JOIN users u ON u.id = a.staff_id AND u.status = 1
+    ? `SELECT DISTINCT a.staff_id AS id FROM staff_role_assignments a JOIN users u ON u.id = a.staff_id AND ${activeStaffSql("u")}
        LEFT JOIN sky_staff_profiles sp ON sp.user_id = u.id WHERE a.is_active = 1 AND a.role_key = ? AND COALESCE(sp.status,'active') = 'active' ORDER BY a.staff_id`
     : `SELECT u.id FROM users u LEFT JOIN sky_staff_profiles sp ON sp.user_id = u.id WHERE ${activeStaffSql("u")} AND COALESCE(sp.status,'active') = 'active' ORDER BY u.id`;
   return (await query<{ id: number }>(sql, roleKey ? [roleKey] : []).catch(() => [])).map((r) => r.id);

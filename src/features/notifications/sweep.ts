@@ -48,9 +48,10 @@ async function planReminders(): Promise<number> {
     const days = Number(r.days);
     const who = { role: "entrepreneur", id: r.id };
     const plan = PLAN_LABEL(String(r.plan ?? ""));
-    if (days === 3 || days === 2) await notifyTemplate("plan.expiring", who, { plan, when: "in 3 days" }, { kind: "plan", dedupe: `plan:${r.id}:${r.end}:3d`, once: true });
-    else if (days === 1) await notifyTemplate("plan.expiring", who, { plan, when: "tomorrow" }, { kind: "plan", importance: "high", dedupe: `plan:${r.id}:${r.end}:1d`, once: true });
-    else if (days <= 0) await notifyTemplate("plan.expired", who, { plan }, { kind: "plan", importance: "high", dedupe: `plan:${r.id}:${r.end}:ended`, once: true });
+    const link = `/engine/billing/renew?plan=${encodeURIComponent(String(r.plan ?? ""))}`; // PX: reminders go straight to the renewal checkout
+    if (days === 3 || days === 2) await notifyTemplate("plan.expiring", who, { plan, when: "in 3 days" }, { kind: "plan", link, dedupe: `plan:${r.id}:${r.end}:3d`, once: true });
+    else if (days === 1) await notifyTemplate("plan.expiring", who, { plan, when: "tomorrow" }, { kind: "plan", link, importance: "high", dedupe: `plan:${r.id}:${r.end}:1d`, once: true });
+    else if (days <= 0) await notifyTemplate("plan.expired", who, { plan }, { kind: "plan", link, importance: "high", dedupe: `plan:${r.id}:${r.end}:ended`, once: true });
     else continue;
     n++;
   }

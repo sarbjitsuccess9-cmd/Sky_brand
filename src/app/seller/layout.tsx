@@ -6,6 +6,7 @@ import { listNotifications } from "@/features/seller/notifications";
 import { shellCounts, unreadNotifications } from "@/features/seller/queries";
 import { SellerShell } from "@/features/seller/shell/SellerShell";
 import { RunningAds } from "@/features/seller/ads/components/RunningAds";
+import { PlanExpiryBanner } from "@/features/coupons/components/PlanExpiryBanner"; // PX (renders nothing for sellers: no timed plan)
 import "./seller.css";
 
 // Seller Hub font (Phoenix uses Nunito Sans).
@@ -34,6 +35,7 @@ export default async function SellerLayout({ children }: { children: React.React
         badges={badges}
         aside={<RunningAds />}
       >
+        <PlanExpiryBanner role={seller.role} id={seller.id} />
         {children}
       </SellerShell>
     </div>

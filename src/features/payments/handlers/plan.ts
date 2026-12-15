@@ -1,5 +1,7 @@
 import "server-only";
 import { activatePaid, getSalePlan, PLAN_GST } from "@/features/engine/billing/plan";
+import { effectsOfPayment } from "@/features/coupons/core";
+import { afterPlanPayment } from "@/features/coupons/expiry";
 import type { PaidPayment, Quote } from "../types";
 
 // purpose "plan": refId = subscription_plans.plan_id. Only Business Engine accounts (entrepreneurs) pay for plans.
@@ -13,5 +15,7 @@ export async function quote(refId: string, payer: { role: string; id: number }):
 
 export default async function fulfil(refId: string, payment: PaidPayment): Promise<void> {
   if (payment.payer_role !== "entrepreneur") return;
-  await activatePaid(payment.payer_id, refId, payment.id);
+  const eff = await effectsOfPayment(payment.id); // PX
+  await activatePaid(payment.payer_id, eff.upgradePlan ?? refId, payment.id);
+  await afterPlanPayment(payment.payer_id, payment.id, eff.extraDays);
 }

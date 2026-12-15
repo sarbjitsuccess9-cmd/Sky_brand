@@ -24,6 +24,21 @@ async function loadCtx(uid: number): Promise<Ctx | null> {
   ).catch(() => null);
 }
 
+/** The weekly hour windows that apply to a person (staff → type → position → role → default scope), or null when nothing restricts them. */
+export async function weeklyRulesFor(uid: number): Promise<{ weekday: number; start: number; end: number }[] | null> {
+  const ctx = await loadCtx(uid);
+  if (!ctx) return null;
+  const scopes: [string, number][] = [["staff", uid], ["type", ctx.type_id ?? -1], ["position", ctx.position_id ?? -1], ["role", ctx.role_id ?? -1], ["default", 0]];
+  const rows = await query<{ scope: string; weekday: number; start_min: number; end_min: number }>(
+    `SELECT scope, weekday, start_min, end_min FROM sky_staff_hours WHERE ${scopes.map(() => "(scope = ? AND scope_id = ?)").join(" OR ")}`, scopes.flat(),
+  ).catch(() => []);
+  for (const [s] of scopes) {
+    const rs = rows.filter((r) => r.scope === s);
+    if (rs.length) return rs.map((r) => ({ weekday: r.weekday, start: r.start_min, end: r.end_min }));
+  }
+  return null;
+}
+
 const memo = new Map<string, { at: number; g: Gate }>();
 export const forgetGate = () => memo.clear();
 

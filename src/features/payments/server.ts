@@ -7,9 +7,11 @@ import { HANDLERS } from "./fulfil";
 import type { PaidPayment, PayInput, PayStart, PaymentPurpose } from "./types";
 import { notifyPaymentSuccess, notifyStaffOfflinePayment } from "@/features/notifications/events";
 import { emitEvent } from "@/features/automation/emit"; // AU
+import { bindToPayment, finalisePayment, priceBasket, type PaymentCouponMeta } from "@/features/coupons/core"; // PX
+import { PURPOSE_SCOPE } from "@/features/coupons/types"; // PX
 
 // Payments core. Docs: docs/modules/payments.md.
-export const PURPOSES: PaymentPurpose[] = ["plan", "expert_session", "course", "webinar", "agent_setup", "lead_pack", "automation_service", "warehouse", "mlm_order", "mlm_plan", "subscription_cycle", "promotion", "ad_wallet", "pro_plan", "pro_credits", "test_payment", "influencer_campaign"];
+export const PURPOSES: PaymentPurpose[] = ["plan", "expert_session", "course", "webinar", "agent_setup", "lead_pack", "automation_service", "warehouse", "mlm_order", "mlm_plan", "subscription_cycle", "promotion", "ad_wallet", "pro_plan", "pro_credits", "test_payment", "influencer_campaign", "plan_renewal"];
 export const round2 = (n: number) => Math.round(n * 100) / 100;
 export const withGst = (amount: number, gst = 0) => round2(amount * (1 + gst / 100));
 
@@ -29,6 +31,7 @@ export type PaymentRow = {
   status: "created" | "paid" | "failed" | "offline_pending" | "refunded";
   fulfilled_at: string | null;
   staff_note: string | null;
+  meta: string | null;
   created_at: string;
   paid_at: string | null;
 };
@@ -52,6 +55,29 @@ export async function startPayment(input: PayInput, payer: Payer): Promise<PaySt
     gst = q.gstPercent ?? 0;
     description = q.description.slice(0, 255);
   }
+  // PX: coupons the buyer applied (or auto-apply campaigns they qualify for) — priced here on the server, never from the browser.
+  let couponMeta: PaymentCouponMeta | null = null;
+  const couponScope = PURPOSE_SCOPE[input.purpose];
+  if (couponScope && handler.quote && amount > 0) {
+    const planId = input.purpose === "plan" ? refId : input.purpose === "subscription_cycle" || input.purpose === "plan_renewal" ? refId.split(":")[0] : undefined;
+    const basket = await priceBasket({ user: { role: payer.role, id: payer.id }, scope: couponScope, ref: refId, base: amount, planId, gstPercent: gst });
+    if (basket.lines.length) {
+      couponMeta = await bindToPayment(basket, { role: payer.role, id: payer.id }, couponScope, refId);
+      amount = basket.amount;
+      description = `${description} · coupon ${basket.lines.map((l) => l.code).join(" + ")}`.slice(0, 255);
+    }
+  }
+  const metaJson = couponMeta ? JSON.stringify({ coupons: couponMeta }) : null;
+  if (couponMeta && amount <= 0) {
+    // Fully covered by coupons: nothing to collect — record it as paid and run the handler.
+    const free = await exec(
+      `INSERT INTO sky_payments (purpose, ref_id, payer_role, payer_id, description, amount, gst_percent, total, mode, status, paid_at, staff_note, meta)
+       VALUES (?, ?, ?, ?, ?, 0, ?, 0, 'offline', 'paid', NOW(), 'Fully covered by coupon', ?)`,
+      [input.purpose, refId, payer.role, payer.id, description, gst, metaJson],
+    );
+    await fulfilPayment(free.insertId);
+    return { ok: true, paymentId: free.insertId, mode: "offline", paid: true, message: "Your coupon covers this in full — it's done." };
+  }
   if (!Number.isFinite(amount) || amount <= 0) return { ok: false, error: "Nothing to pay." };
   if (!Number.isFinite(gst) || gst < 0 || gst > 28) return { ok: false, error: "Invalid tax." };
   const total = withGst(amount, gst);
@@ -67,6 +93,7 @@ export async function startPayment(input: PayInput, payer: Payer): Promise<PaySt
     await exec("UPDATE sky_payments SET status = 'failed', staff_note = 'Superseded (price changed)' WHERE id = ?", [existing.id]);
   }
   const reuse = existing && Number(existing.total) === total ? existing : null;
+  if (reuse) await exec("UPDATE sky_payments SET meta = ?, description = ? WHERE id = ?", [metaJson, description, reuse.id]);
 
   if (razorpayEnabled()) {
     const id =
@@ -74,9 +101,9 @@ export async function startPayment(input: PayInput, payer: Payer): Promise<PaySt
         ? reuse.id
         : (
             await exec(
-              `INSERT INTO sky_payments (purpose, ref_id, payer_role, payer_id, description, amount, gst_percent, total, mode, status)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'razorpay', 'created')`,
-              [input.purpose, refId, payer.role, payer.id, description, amount, gst, total],
+              `INSERT INTO sky_payments (purpose, ref_id, payer_role, payer_id, description, amount, gst_percent, total, mode, status, meta)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'razorpay', 'created', ?)`,
+              [input.purpose, refId, payer.role, payer.id, description, amount, gst, total, metaJson],
             )
           ).insertId;
     try {
@@ -105,9 +132,9 @@ export async function startPayment(input: PayInput, payer: Payer): Promise<PaySt
       ? reuse.id
       : (
           await exec(
-            `INSERT INTO sky_payments (purpose, ref_id, payer_role, payer_id, description, amount, gst_percent, total, mode, status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'offline', 'offline_pending')`,
-            [input.purpose, refId, payer.role, payer.id, description, amount, gst, total],
+            `INSERT INTO sky_payments (purpose, ref_id, payer_role, payer_id, description, amount, gst_percent, total, mode, status, meta)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'offline', 'offline_pending', ?)`,
+            [input.purpose, refId, payer.role, payer.id, description, amount, gst, total, metaJson],
           )
         ).insertId;
   if (!reuse) {
@@ -151,6 +178,7 @@ export async function fulfilPayment(paymentId: number): Promise<void> {
   const paid: PaidPayment = { id: p.id, amount: Number(p.amount), payer_role: p.payer_role, payer_id: p.payer_id };
   try {
     await HANDLERS[p.purpose].fulfil(p.ref_id, paid);
+    await finalisePayment(paymentId).catch((e) => console.error("[coupons] finalise", e)); // PX: mark coupon redemptions applied
     await notifyPaymentSuccess(paymentId);
     const who = { userRole: p.payer_role, userId: p.payer_id };
     await emitEvent("payment.paid", { paymentId, purpose: p.purpose, amount: paid.amount, ...who }, { role: p.payer_role, id: p.payer_id });

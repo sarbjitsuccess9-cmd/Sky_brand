@@ -32,7 +32,17 @@ export function useRepricedCart(dest?: { state: string; city: string } | null) {
   const [loading, setLoading] = useState(true);
   const seq = useRef(0);
 
-  useEffect(() => setCouponState(readCoupon()), []);
+  useEffect(() => {
+    // PX: a link like /cart?coupon=SAVE10 pre-fills the code (the server still validates it).
+    let fromLink = "";
+    try {
+      fromLink = (new URLSearchParams(window.location.search).get("coupon") ?? "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 40);
+    } catch {
+      /* ignore */
+    }
+    if (fromLink) saveCoupon(fromLink);
+    setCouponState(fromLink || readCoupon());
+  }, []);
 
   const key = JSON.stringify(cart.items.map((i) => [i.id, i.qty])) + "|" + coupon + "|" + (dest?.state ?? "") + "|" + (dest?.city ?? "").trim().toLowerCase();
   useEffect(() => {

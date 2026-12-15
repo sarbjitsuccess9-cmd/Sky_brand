@@ -10,6 +10,8 @@ import { planDaysLeft } from "@/features/accounts/entrepreneurs";
 import { PayButton } from "@/features/payments/components/PayButton";
 import { myPayments } from "@/features/payments/server";
 import { CallbackButton, LiveChatButton } from "@/features/support/components/SupportActions";
+import { priceBasket } from "@/features/coupons/core";
+import { CouponPanel } from "@/features/coupons/components/CouponPanel";
 import { Badge } from "@/components/ui/Bits";
 import { formatDate, formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -40,7 +42,7 @@ const addMonths = (from: Date, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ cycle?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ cycle?: string; coupon?: string; welcome?: string }> }) {
   const sp = await searchParams;
   const cycle: CycleKey = isCycle(sp.cycle) ? sp.cycle : "monthly";
   const { me } = await getEngine();
@@ -52,10 +54,15 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const sale = await Promise.all(plans.map((p) => getSalePlan(p.plan_id)));
   const freeAvail = await Promise.all(sale.map((s) => (s ? freeMonthsAvailable(me, s) : Promise.resolve(0))));
   const currentSale = current ? sale[plans.indexOf(current)] : null;
+  // PX: coupons the member applied (or auto campaigns) priced server-side for every plan card.
+  const baskets = await Promise.all(
+    plans.map((p) => priceBasket({ user: { role: "entrepreneur", id: me.id }, scope: "plan_purchase", ref: `${p.plan_id}:${cycle}`, base: cyclePrice(p.plan_price, cycle).amount, planId: p.plan_id, state: me.business_state, gstPercent: PLAN_GST })),
+  );
 
   return (
     <>
       <PageHeader eyebrow="Account · Plan" title="Plan & billing" description="Pay securely online (UPI, cards, net banking) with a GST invoice — or let our team collect it on a call." />
+      {sp.welcome && <p role="status" className="mb-4 rounded-2xl border border-ok/30 bg-ok/10 px-4 py-3 text-[14px] font-semibold text-ok" data-welcome>{sp.welcome.slice(0, 200)}</p>}
 
       <section className="mb-6 grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <div className="relative overflow-hidden rounded-3xl bg-night p-6 text-white sm:p-8">
@@ -83,12 +90,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                   {free ? "First payment" : "Next payment"} of <b className="text-white">{formatINR(gstTotal(currentSale.plan_price))}</b> (incl. {PLAN_GST}% GST) due on{" "}
                   <b className="text-white">{formatDate(me.subscription_end_date)}</b>. Pay early — your days carry over.
                 </p>
-                <PayButton
-                  input={{ purpose: "subscription_cycle", refId: `${currentSale.plan_id}:monthly`, amount: currentSale.plan_price, gstPercent: PLAN_GST, description: `${currentSale.plan_name} plan — 1 month` }}
-                  label={`Pay ${formatINR(gstTotal(currentSale.plan_price))}`}
-                  variant="light"
-                  size="sm"
-                />
+                <Link href={`/engine/billing/renew?plan=${currentSale.plan_id}`} className="inline-flex h-10 items-center rounded-full bg-white px-5 text-[13px] font-semibold text-ink transition hover:bg-glow active:scale-[0.97]">
+                  {days !== null && days < 0 ? "Renew now" : `Renew · ${formatINR(gstTotal(currentSale.plan_price))}`}
+                </Link>
               </div>
             )}
           </div>
@@ -114,6 +118,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         </div>
       </section>
 
+      <div className="mb-5 max-w-xl"><CouponPanel scope="plan_purchase" refId="*" prefill={sp.coupon} /></div>
+
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div role="tablist" aria-label="Billing cycle" className="inline-flex rounded-full bg-white p-1 ring-1 ring-line">
           {(Object.keys(CYCLES) as CycleKey[]).map((k) => (
@@ -132,7 +138,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           const isCurrent = p.plan_id === me.subscription_plan;
           const freeN = freeAvail[i] ?? 0;
           const cp = cyclePrice(p.plan_price, cycle);
-          const total = cp.total;
+          const bk = baskets[i]!;
+          const total = bk.lines.length ? bk.total : cp.total;
           const sameActive = isCurrent && !free && days !== null && days >= 0;
           const renews = addMonths(sameActive && me.subscription_end_date ? new Date(`${me.subscription_end_date}T00:00:00`) : new Date(), cp.months);
           const payInput = { purpose: "subscription_cycle" as const, refId: `${p.plan_id}:${cycle}`, amount: cp.amount, gstPercent: PLAN_GST, description: `${p.plan_name} plan — ${cp.months === 1 ? "1 month" : `${cp.months} months`}` };
@@ -163,7 +170,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                       <b className="text-ink">{formatINR(cp.amount)}</b> for {cp.months} months{cp.saves > 0 && <span className="font-semibold text-ok"> · you save {formatINR(cp.saves)}</span>}
                     </p>
                   )}
-                  <p>{formatINR(total)} incl. {PLAN_GST}% GST (GST {formatINR(cp.gst)})</p>
+                  {bk.lines.length > 0 && (
+                    <p className="font-semibold text-ok" data-plan-coupon>
+                      {bk.lines.map((l) => l.code).join(" + ")}: {bk.discount > 0 ? `− ${formatINR(bk.discount)}` : ""}{bk.extraDays ? ` +${bk.extraDays} free days` : ""}{bk.upgradePlan ? ` free ${bk.upgradePlan} upgrade` : ""}
+                    </p>
+                  )}
+                  <p>{formatINR(total)} incl. {PLAN_GST}% GST (GST {formatINR(bk.lines.length ? bk.gst : cp.gst)})</p>
                   <p>{freeN > 0 && cycle === "monthly" ? "After your free months" : sameActive ? "Renews" : "Active until"} {formatDate(renews)}</p>
                 </div>
               )}
@@ -223,6 +235,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 </span>
                 <span className="font-semibold tabular-nums">{formatINR(pay.total)}</span>
                 <Badge tone={STATUS[pay.status]?.tone ?? "muted"}>{STATUS[pay.status]?.label ?? pay.status}</Badge>
+                {pay.status === "paid" && ["subscription_cycle", "plan", "plan_renewal"].includes(pay.purpose) && (
+                  <Link href={`/engine/billing/receipt/${pay.id}`} className="text-[12.5px] font-semibold text-brand hover:underline">Receipt</Link>
+                )}
               </li>
             ))}
           </ul>
