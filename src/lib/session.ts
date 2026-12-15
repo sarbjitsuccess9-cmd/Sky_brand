@@ -14,8 +14,9 @@ import { sessionRevoked } from "./sessionRevoke";
 //   retailer     → b_vendor_list.id    (B2C retail sellers — PHP vendor_retail/)
 //   network      → m_vendor_list.id    (MLM network members — PHP distributor/)
 //   franchise    → f_distributor_list.id (franchise owners — PHP franchise/)
-export type Role = "entrepreneur" | "customer" | "admin" | "vendor" | "retailer" | "network" | "franchise";
-export const ROLES: Role[] = ["customer", "entrepreneur", "vendor", "retailer", "network", "franchise", "admin"];
+//   pro          → sky_pros.id (professional partners: CA, lawyer, documenter… — NOT staff, no admin authority)
+export type Role = "entrepreneur" | "customer" | "admin" | "vendor" | "retailer" | "network" | "franchise" | "pro";
+export const ROLES: Role[] = ["customer", "entrepreneur", "vendor", "retailer", "network", "franchise", "pro", "admin"];
 /** Roles that sell products through the Seller Hub (/seller). */
 export const SELLER_ROLES: Role[] = ["vendor", "retailer"];
 export type Session = { uid: number; role: Role; name: string; email: string };

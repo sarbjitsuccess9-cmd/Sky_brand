@@ -28,7 +28,7 @@ const STATUS: Record<string, { label: string; tone: "ok" | "warn" | "muted" | "s
 // What each plan unlocks (matches sky_plan_details.matrix; change both together).
 const UNLOCKS: { label: string; min: PlanTier; note: string }[] = [
   { label: "Lead generator", min: "summit", note: "Free for your first month on any plan; then Summit or above (or buy leads by impressions)." },
-  { label: "MLM business builder", min: "summit", note: "Build and grow your own network." },
+  { label: "NICI engine (network builder)", min: "summit", note: "Build and grow your own network." },
   { label: "Supply-chain pipeline builder", min: "ascend", note: "Custom supplier-to-customer chains and automation." },
   { label: "Android + iOS apps", min: "titan", note: "Store-ready apps for your brand (web app on lower plans)." },
   { label: "4 documents filed for you", min: "summit", note: "Titan files 5, Empire 6 or more." },

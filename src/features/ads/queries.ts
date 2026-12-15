@@ -185,9 +185,9 @@ export { todayStr };
 
 /** One paid top-up with its advertiser, only if it belongs to the given owner (receipt pages). */
 export async function getTopupFor(id: number, owner: { role: string; id: number }) {
-  const t = await listTopups({ limit: 500 }).then((r) => r.find((x) => x.id === id));
-  if (!t) return null;
-  const adv = await one<AdvertiserRow>("SELECT * FROM sky_ad_advertisers WHERE id = ? AND owner_role = ? AND owner_id = ?", [t.advertiser_id, owner.role, owner.id]);
-  if (!adv || t.status !== "paid") return null;
+  const adv = await one<AdvertiserRow>("SELECT a.* FROM sky_ad_advertisers a JOIN sky_ad_topups t ON t.advertiser_id = a.id WHERE t.id = ? AND a.owner_role = ? AND a.owner_id = ?", [id, owner.role, owner.id]);
+  if (!adv) return null;
+  const t = (await listTopups({ advertiser: adv.id, limit: 500 })).find((x) => x.id === id);
+  if (!t || t.status !== "paid") return null;
   return { topup: t, advertiser: adv };
 }

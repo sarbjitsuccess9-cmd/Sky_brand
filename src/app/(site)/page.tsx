@@ -1,4 +1,5 @@
 import { Flame } from "lucide-react";
+import { AdSlot } from "@/features/ads/components/AdSlot";
 import { SectionHeading } from "@/components/ui/Bits";
 import { Carousel, Countdown } from "@/components/ui/Interactive";
 import { Reveal } from "@/components/motion/Motion";
@@ -52,6 +53,8 @@ export default async function HomePage() {
         <HeroAside deal={pickDealOfDay(deals)} />
       </section>
 
+      <AdSlot slot="home_hero" className="wrap" />
+
       {/* 2 · Trust strip */}
       <section className="wrap -mt-6 sm:-mt-10">
         <TrustStrip features={features} />
@@ -62,6 +65,8 @@ export default async function HomePage() {
         <SectionHeading eyebrow="16 categories · 1,200+ brands" title="Shop by" accent="category" href="/shop" hrefLabel="All products" />
         <CategoryRail categories={categories} />
       </section>
+
+      <AdSlot slot="home_rail" className="wrap" />
 
       {/* 3b · Highlighted → most viewed & used → top sellers → new sellers (products, services, courses) */}
       <HomeTiers />

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdSlot } from "@/features/ads/components/AdSlot";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -228,6 +229,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
       {/* Listing */}
       <div className="wrap pt-10" id="all">
+        <AdSlot slot="category_top" categoryId={cat.id} className="mb-6" />
         <Suspense>
           <CategoryQuickFilters maxPrice={stats.maxPrice} className="mb-6" />
         </Suspense>

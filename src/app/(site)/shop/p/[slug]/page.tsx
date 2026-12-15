@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdSlot } from "@/features/ads/components/AdSlot";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, ChevronRight, Star, Store } from "lucide-react";
@@ -226,6 +227,8 @@ export default async function ProductPage({ params }: Props) {
           <SellerCard s={seller} id={sellerId} storeHref={storeHref} productId={p.id} productName={p.name} />
         </div>
       </section>
+
+      <AdSlot slot="product_related" terms={p.name} className="wrap mt-10" />
 
       {/* Details */}
       <section className="wrap mt-12 grid gap-10 lg:grid-cols-[1.4fr_1fr]">

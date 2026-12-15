@@ -11,6 +11,7 @@ const SQL: Record<string, string> = {
   retailer: "SELECT id, name, email, mobile FROM b_vendor_list WHERE id IN (?)",
   network: "SELECT id, name, email, mobile FROM m_vendor_list WHERE id IN (?)",
   franchise: "SELECT id, name, email, mobile FROM f_distributor_list WHERE id IN (?)",
+  pro: "SELECT id, name, email, mobile FROM sky_pros WHERE id IN (?)",
   admin: "SELECT id, TRIM(CONCAT(firstname, ' ', COALESCE(lastname,''))) AS name, email, NULL AS mobile FROM users WHERE id IN (?)",
 };
 

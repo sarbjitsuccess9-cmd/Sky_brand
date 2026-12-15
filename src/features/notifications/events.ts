@@ -24,7 +24,7 @@ const clip = (s: string | null | undefined, n = 140) => {
 };
 
 /** A member's home path (used as the fallback link). */
-export const homeOf = (role: string) => (role === "entrepreneur" ? "/engine" : role === "vendor" || role === "retailer" ? "/seller" : role === "network" ? "/network" : role === "franchise" ? "/franchise" : role === "admin" ? "/admin" : "/account");
+export const homeOf = (role: string) => (role === "entrepreneur" ? "/engine" : role === "vendor" || role === "retailer" ? "/seller" : role === "network" ? "/network" : role === "franchise" ? "/franchise" : role === "pro" ? "/pro" : role === "admin" ? "/admin" : "/account");
 
 /* ── Orders ───────────────────────────────────────────────────────────────────────────── */
 type OrderRow = { id: number; code: string; client_id: number | null; user_type: string | null; total_amount: number; tracking_id: string | null; delivery_address: string | null };

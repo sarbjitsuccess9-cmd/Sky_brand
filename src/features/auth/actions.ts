@@ -25,6 +25,8 @@ import { networkHasMembers } from "@/features/mlm/engine";
 import { listJoinProducts } from "@/features/mlm/queries";
 import { createJoinOrder } from "@/features/mlm/orders";
 import { createFranchise } from "@/features/accounts/franchise";
+import { createPro } from "@/features/accounts/pros";
+import { flag } from "@/features/admin/flags";
 
 export type AuthState = { error?: string; ok?: boolean; message?: string; fields?: Record<string, string> } | undefined;
 
@@ -96,6 +98,14 @@ const schemas = {
     state: z.string().trim().min(2, "Which state is the outlet in?").max(50),
     pincode: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Enter a 6-digit pincode."),
   }),
+  pro: z.object({
+    ...base,
+    typeKey: z.string().trim().min(2, "Choose what kind of professional you are.").max(30),
+    businessName: optionalText(160),
+    registrationNo: optionalText(80),
+    city: z.string().trim().min(2, "Which city do you work from?").max(80),
+    state: z.string().trim().min(2, "Which state do you work from?").max(80),
+  }),
 } satisfies Record<PublicRole, z.ZodType>;
 
 /** Sign-up for every account type; the row goes into that type's legacy table. */
@@ -117,7 +127,9 @@ export async function signupAction(_prev: AuthState, fd: FormData): Promise<Auth
   }
 
   // One program at a time: someone who is already in another program switches from /programs instead of signing up again.
-  const current = await activeProgramFor(email, d.mobile);
+  // Professional partners are not a program (they sell their services, not a membership), so they are exempt.
+  if (role === "pro" && !(await flag("pro_network", true))) return { error: "Professional partner sign-up is closed right now. Talk to us at /support.", fields };
+  const current = role === "pro" ? null : await activeProgramFor(email, d.mobile);
   if (current && current.role !== role) {
     return { error: `${alreadyRegistered(current.role)} To join this program instead, sign in and use Switch program (/programs).`, fields };
   }
@@ -169,8 +181,12 @@ export async function signupAction(_prev: AuthState, fd: FormData): Promise<Auth
       case "franchise":
         id = await createFranchise({ name: d.name, email, mobile: d.mobile, password: d.password, franchiseName: d.franchiseName, city: d.city, state: d.state, pincode: d.pincode });
         break;
+      case "pro":
+        id = await createPro({ name: d.name, email, mobile: d.mobile, password: d.password, typeKey: d.typeKey as string, businessName: (d.businessName as string) ?? null, registrationNo: (d.registrationNo as string) ?? null, city: d.city as string, state: d.state as string });
+        break;
     }
   } catch (err) {
+    if (err instanceof Error && err.message === "NO_PRO_TYPE") return { error: "Partner sign-up opens as soon as our team adds professional categories. Talk to us at /support.", fields };
     if (err instanceof Error && err.message === "NO_SHOP_TYPE") {
       return { error: "B2B seller sign-up opens as soon as our team adds seller categories. Talk to us at /support and we'll set you up today.", fields };
     }

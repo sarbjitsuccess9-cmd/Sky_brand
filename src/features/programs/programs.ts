@@ -13,6 +13,7 @@ export const PROGRAM_LABEL: Record<PublicRole, string> = {
   retailer: "Retail seller",
   network: "Network (MLM)",
   franchise: "Franchise & distribution",
+  pro: "Professional partner",
 };
 
 export const PROGRAM_BLURB: Record<PublicRole, string> = {
@@ -22,6 +23,7 @@ export const PROGRAM_BLURB: Record<PublicRole, string> = {
   retailer: "List retail products for shoppers across India.",
   network: "Grow an upside-down network, earn 1:1 matching income on every product.",
   franchise: "Open a Sky Brand franchise or distribute our products in your area.",
+  pro: "Take on clients as a CA, lawyer, documenter or accountant.",
 };
 
 /** Where each program's home is after sign-in. */
@@ -32,6 +34,7 @@ export const PROGRAM_HOME: Record<PublicRole, string> = {
   retailer: "/seller",
   network: "/network",
   franchise: "/franchise",
+  pro: "/pro",
 };
 
 export const isProgramRole = (v: unknown): v is PublicRole => PROGRAM_ROLES.includes(v as PublicRole);

@@ -11,6 +11,7 @@ const DEFS: Record<string, Def> = {
   retailer: { table: "b_vendor_list", active: "is_active = 1", state: "company_state", plan: "subscription_type", last: "last_login_at" },
   network: { table: "m_vendor_list", active: "is_active = 1 AND is_blocked = 0", state: "state", last: "last_login_at" },
   franchise: { table: "f_distributor_list", active: "is_active = 1", state: "outlet_state", plan: "subscription_plan", last: "last_login_at" },
+  pro: { table: "sky_pros", active: "status IN ('pending','verified') AND deleted_at IS NULL", state: "state", plan: "plan_key", last: "last_login_at" },
   admin: { table: "users", active: "user_type = 'admin' AND status = 1", last: "last_login" },
 };
 

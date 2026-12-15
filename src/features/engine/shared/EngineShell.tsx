@@ -45,7 +45,7 @@ import { logoutAction } from "@/features/auth/actions";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { cn } from "@/lib/utils";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; badge?: number };
+type NavItem = { href: string; label: string; icon: LucideIcon; badge?: number; tag?: string };
 
 export function EngineShell({
   name,
@@ -107,9 +107,10 @@ export function EngineShell({
         { href: "/engine/growth", label: "Growth", icon: Rocket },
         { href: "/engine/leadgen", label: "Lead generator", icon: Magnet },
         { href: "/engine/promote", label: "Promote", icon: Megaphone },
+        { href: "/engine/ads", label: "Sky Ads", icon: BadgeIndianRupee },
         { href: "/engine/sales", label: "Upcoming sales", icon: BadgePercent },
         { href: "/engine/influencers", label: "Creators & influencers", icon: Clapperboard },
-        { href: "/engine/mlm", label: "MLM business", icon: Share2 },
+        { href: "/engine/mlm", label: "NICI engine", icon: Share2, tag: "HOT" },
         { href: "/engine/events", label: "Meetings & events", icon: CalendarDays },
         { href: "/engine/team", label: "Team & chat", icon: MessageCircle, badge: unread },
         { href: "/engine/learn", label: "Learn", icon: BookOpen },
@@ -128,7 +129,6 @@ export function EngineShell({
     },
   ];
   // The MLM business builder is only for businesses that chose Networking in the wizard / setup.
-  for (const g of groups) g.items = g.items.filter((i) => networking || i.href !== "/engine/mlm");
   const all = groups.flatMap((g) => g.items);
   const isOn = (href: string) => (href === "/engine" ? pathname === "/engine" : pathname === href || pathname.startsWith(`${href}/`));
   const current = all.find((i) => isOn(i.href)) ?? all[0]!;
@@ -283,6 +283,7 @@ function SideLink({ item, on }: { item: NavItem; on: boolean }) {
       {on && <motion.span layoutId="eng-side-active" className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-glow" />}
       <item.icon className={cn("size-[18px] transition", on ? "text-glow" : "group-hover:translate-x-0.5")} />
       <span className="flex-1">{item.label}</span>
+      {item.tag && <span className="rounded-full bg-gradient-to-r from-orange-500 to-rose-500 px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-white shadow-sm">{item.tag}</span>}
       {!!item.badge && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sale px-1.5 text-[10px] font-bold text-white">{item.badge}</span>}
     </Link>
   );

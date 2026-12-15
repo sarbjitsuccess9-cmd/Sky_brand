@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdSlot } from "@/features/ads/components/AdSlot";
 import Link from "next/link";
 import { ArrowRight, LayoutTemplate, MapPin, Package, Search, Star } from "lucide-react";
 import { listLiveStores, listTemplates } from "@/features/storefront/queries";
@@ -73,6 +74,7 @@ export default async function StoresPage({ searchParams }: Props) {
             </Link>
           ))}
       </nav>
+      <AdSlot slot="store_directory" className="wrap mt-6" />
 
       {/* Stores */}
       <section className="wrap pb-10">

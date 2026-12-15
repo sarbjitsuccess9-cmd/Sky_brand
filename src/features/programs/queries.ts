@@ -75,6 +75,7 @@ const ACTIVE_FLAG: Record<PublicRole, string> = {
   retailer: "UPDATE b_vendor_list SET is_active = ? WHERE id = ?",
   network: "UPDATE m_vendor_list SET is_active = ? WHERE id = ?",
   franchise: "UPDATE f_distributor_list SET is_active = ? WHERE id = ?",
+  pro: "UPDATE sky_pros SET status = IF(? = 1, status, 'suspended') WHERE id = ?", // not a program: never reached, kept so the record stays exhaustive
 };
 export async function setAccountActive(role: PublicRole, id: number, active: boolean, conn?: PoolConnection): Promise<void> {
   await exec(ACTIVE_FLAG[role], [active ? 1 : 0, id], conn);

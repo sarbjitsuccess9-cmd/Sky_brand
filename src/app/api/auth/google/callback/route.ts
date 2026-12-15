@@ -67,7 +67,7 @@ export async function GET(req: Request) {
   if (account && !account.google_id) await linkGoogle(role, account.id, g.sub);
   if (!account) {
     // One program at a time (see src/features/programs).
-    const current = await activeProgramFor(email);
+    const current = role === "pro" ? null : await activeProgramFor(email); // professional partners are not a program
     if (current && current.role !== role) return NextResponse.redirect(new URL(`/login?as=${current.role}&error=google_program`, env.appUrl));
     try {
       const id = await createFromGoogle(role, { sub: g.sub, email, name, givenName: g.given_name, familyName: g.family_name, picture: g.picture });

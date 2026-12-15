@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdSlot } from "@/features/ads/components/AdSlot";
 import Link from "next/link";
 import { ArrowRight, CalendarCheck, Globe2, MapPin, Mic2, Ticket } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
@@ -25,6 +26,7 @@ export default async function WebinarsPage() {
 
   return (
     <div className="space-y-12 pb-28 pt-4 lg:space-y-16 lg:pb-16 lg:pt-6">
+      <AdSlot slot="webinar_list" className="wrap" />
       <section className="wrap">
         <div className="relative isolate overflow-hidden rounded-3xl bg-night text-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}

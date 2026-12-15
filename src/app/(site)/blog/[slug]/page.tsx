@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdSlot } from "@/features/ads/components/AdSlot";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
@@ -50,6 +51,7 @@ export default async function PostPage({ params }: P) {
       {!live && <div className="bg-warn px-4 py-1.5 text-center text-[12px] font-semibold text-white">Preview — this {p.status} post is not public yet.</div>}
       <article className="wrap py-8 sm:py-10">
         <Crumbs items={[{ name: "Home", href: "/" }, { name: "Blog", href: "/blog" }, { name: p.category, href: `/blog?category=${encodeURIComponent(p.category)}` }, { name: p.title }]} />
+        <AdSlot slot="blog_inline" terms={p.title} className="mt-4 max-w-4xl" />
         <header className="mt-4 max-w-4xl">
           <p className="eyebrow text-brand">{TYPE_LABEL[p.type]} · {p.category}</p>
           <h1 className="mt-2 font-display text-[30px] font-bold leading-[1.08] tracking-[-0.03em] text-ink sm:text-5xl">{p.title}</h1>

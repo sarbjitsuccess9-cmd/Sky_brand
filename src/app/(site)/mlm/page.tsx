@@ -34,7 +34,7 @@ export default async function MlmLanding() {
   const build = !s
     ? { href: "/signup?as=entrepreneur", label: "Create a business account to start" }
     : s.role === "entrepreneur"
-      ? { href: "/engine/mlm", label: "Open the MLM builder" }
+      ? { href: "/engine/mlm", label: "Open the NICI engine" }
       : s.role === "admin"
         ? { href: "/admin/mlm-programs", label: "Open MLM programmes" }
         : { href: "/programs", label: "Switch to a business account to start" };
@@ -75,7 +75,7 @@ export default async function MlmLanding() {
         </div>
         <div className="rounded-3xl border border-brand/30 bg-gradient-to-b from-brand-50 to-white p-6">
           <Network className="size-7 text-brand" />
-          <h2 className="mt-3 font-display text-2xl font-bold">Run your own MLM business</h2>
+          <h2 className="mt-3 font-display text-2xl font-bold">Run your own network with NICI</h2>
           <p className="mt-2 text-[14px] text-muted">
             For brands. Needs the <strong>Summit plan or higher</strong>. Design the plan, get the bill, go live — your members, orders, suppliers and payouts all in your own panel.
           </p>

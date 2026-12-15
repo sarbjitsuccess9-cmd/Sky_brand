@@ -22,7 +22,7 @@ export async function BrandDashboard({ program, uid, tab }: { program: Program; 
   return (
     <>
       <PageHeader
-        eyebrow="Grow · MLM business"
+        eyebrow="Grow · NICI engine"
         title={program.name}
         description={program.status === "paused" ? "Paused — members can sign in but can't join or order." : "Your network is live. Members, orders and payouts all land here."}
         actions={
@@ -72,8 +72,8 @@ export async function BrandDashboard({ program, uid, tab }: { program: Program; 
             <p className="text-[14px] leading-relaxed">{describePlan(plan)}</p>
             <p className="mt-3 text-[13px] text-muted">Cycle: {plan.rules.cycle}. Our team closes caps, flush and pools on that schedule{program.features?.includes("auto_cycle") ? " (included in your plan)" : ""}.</p>
           </Panel>
-          <Panel title="Your MLM support team" description="A dedicated desk for network-business owners: plan changes, compliance, payouts, member questions.">
-            <div className="flex flex-wrap gap-2"><CallbackButton topic="mlm-business" context={`Programme ${program.id} ${program.name}`} label="Get a call" /><LiveChatButton topic="mlm-business" context={`Programme ${program.id} ${program.name}`} label="Chat with the MLM desk" /></div>
+          <Panel title="Your NICI support team" description="A dedicated desk for network-business owners: plan changes, compliance, payouts, member questions.">
+            <div className="flex flex-wrap gap-2"><CallbackButton topic="mlm-business" context={`Programme ${program.id} ${program.name}`} label="Get a call" /><LiveChatButton topic="mlm-business" context={`Programme ${program.id} ${program.name}`} label="Chat with the NICI desk" /></div>
           </Panel>
         </div>
       )}

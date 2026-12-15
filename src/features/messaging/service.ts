@@ -28,7 +28,7 @@ export async function sessionParty(): Promise<Party | null> {
 }
 
 export function inboxHref(role: string, threadId?: number): string {
-  const base = role === "entrepreneur" ? "/engine/messages" : role === "vendor" || role === "retailer" ? "/seller/messages" : "/account/messages";
+  const base = role === "pro" ? "/pro/messages" : role === "entrepreneur" ? "/engine/messages" : role === "vendor" || role === "retailer" ? "/seller/messages" : "/account/messages";
   return threadId ? `${base}?t=${threadId}` : base;
 }
 

@@ -14,7 +14,7 @@ export const PLAN_ROWS: { key: string; label: string }[] = [
   { key: "customerCare", label: "Customer care for your own business" },
   { key: "leadgen", label: "Lead generator" },
   { key: "pipeline", label: "Supply-chain pipeline builder" },
-  { key: "mlmBuilder", label: "MLM business builder" },
+  { key: "mlmBuilder", label: "NICI engine (network builder)" },
   { key: "ownGateway", label: "Your own payment gateway (money straight to you)" },
 ];
 

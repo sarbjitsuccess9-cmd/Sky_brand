@@ -6,6 +6,7 @@ import { getSession } from "@/lib/session";
 import { homeFor, parseRole } from "@/features/auth/userTypes";
 import { AuthScreen } from "@/features/auth/components/AuthForms";
 import { listShopTypes } from "@/features/accounts/vendors";
+import { listProTypeOptions } from "@/features/pros/queries";
 
 export const metadata: Metadata = { title: "Create account" };
 
@@ -22,7 +23,8 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
     if (v && typeof v === "object") prefill = { name: String((v as { name?: unknown }).name ?? "").slice(0, 120), email: String((v as { email?: unknown }).email ?? "").slice(0, 190) };
   } catch {}
   const shopTypes = (await listShopTypes()).map(({ id, name }) => ({ id, name }));
+  const proTypes = await listProTypeOptions();
   const role = parseRole(sp.as);
   const joinProducts = await listJoinProducts(); // the role switcher can reach "network" from any tab
-  return <AuthScreen mode="signup" initialRole={role} next={sp.next} shopTypes={shopTypes} sponsor={sp.sponsor?.slice(0, 50)} joinProducts={joinProducts} product={sp.product?.slice(0, 12)} prefill={prefill} />;
+  return <AuthScreen mode="signup" initialRole={role} next={sp.next} shopTypes={shopTypes} proTypes={proTypes} sponsor={sp.sponsor?.slice(0, 50)} joinProducts={joinProducts} product={sp.product?.slice(0, 12)} prefill={prefill} />;
 }

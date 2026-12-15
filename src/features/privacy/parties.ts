@@ -12,6 +12,7 @@ const NAME_SQL: Record<string, string> = {
   retailer: "SELECT id, COALESCE(NULLIF(company_name,''), name) AS name, company_city AS city FROM b_vendor_list WHERE id IN (?)",
   network: "SELECT id, name, city FROM m_vendor_list WHERE id IN (?)",
   franchise: "SELECT id, COALESCE(NULLIF(franchise_name,''), name) AS name, outlet_city AS city FROM f_distributor_list WHERE id IN (?)",
+  pro: "SELECT id, COALESCE(NULLIF(business_name,''), name) AS name, city FROM sky_pros WHERE id IN (?)",
   customer: "SELECT id, TRIM(CONCAT(firstname, ' ', COALESCE(lastname,''))) AS name, NULL AS city FROM client_list WHERE id IN (?)",
   admin: "SELECT id, 'Sky Brand team' AS name, NULL AS city FROM users WHERE id IN (?)",
 };

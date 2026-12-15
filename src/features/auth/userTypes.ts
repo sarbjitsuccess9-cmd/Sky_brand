@@ -9,7 +9,7 @@
 //   network       m_vendor_list         distributor/
 //   franchise     f_distributor_list    franchise/
 
-export type PublicRole = "customer" | "entrepreneur" | "vendor" | "retailer" | "network" | "franchise";
+export type PublicRole = "customer" | "entrepreneur" | "vendor" | "retailer" | "network" | "franchise" | "pro";
 
 export type UserType = {
   role: PublicRole;
@@ -110,6 +110,20 @@ export const USER_TYPES: UserType[] = [
     signupTitle: "Apply for a franchise",
     signupLine: "Tell us where you want your outlet. We review every application within 48 hours.",
     perks: ["Territory, outlet and agreement in one view", "Licences checklist", "Bulk stock and setup support"],
+  },
+  {
+    role: "pro",
+    label: "Professional partner",
+    title: "Your clients are waiting.",
+    blurb: "CA, lawyer, documenter and more",
+    image: "/media/people/persona-professional.jpg",
+    scene: "/media/hero/hero-entrepreneur.jpg",
+    home: "/pro",
+    loginHint: "Email, mobile or partner ID",
+    cta: "Open my partner desk",
+    signupTitle: "Join as a professional partner",
+    signupLine: "Get matched with businesses that need a CA, lawyer, documenter or accountant. We review every application within 48 hours.",
+    perks: ["Pick the enquiries you want", "Recorded chat keeps every client safe", "Quotes, deliverables and payouts in one place"],
   },
 ];
 

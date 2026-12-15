@@ -7,6 +7,7 @@ import { createVendor, MLM_SHOP_TYPE_ID } from "./vendors";
 import { createRetailer } from "./retailers";
 import { createNetworkMember } from "./network";
 import { createFranchise } from "./franchise";
+import { createPro } from "./pros";
 
 // One place that knows how each account table signs in. Used by login, Google, password reset.
 // Table and column names below are constants (never user input), so building SQL from them is safe.
@@ -83,6 +84,16 @@ const TABLES: Record<PublicRole, TableConfig> = {
     blocked: "IF(approval_status = 'rejected', COALESCE(rejection_reason, 'Your application was not approved.'), IF(approval_status = 'suspended', 'Your franchise account is suspended.', NULL))",
     lastLogin: { at: "last_login_at", ip: "last_login_ip" },
   },
+  pro: {
+    table: "sky_pros",
+    name: "name",
+    email: "email",
+    login: ["email", "mobile", "public_code"],
+    scope: "deleted_at IS NULL",
+    active: "status NOT IN ('rejected', 'suspended')",
+    blocked: "IF(status = 'rejected', COALESCE(status_reason, 'Your application was not approved.'), IF(status = 'suspended', COALESCE(status_reason, 'Your partner account is paused.'), NULL))",
+    lastLogin: { at: "last_login_at", ip: "last_login_ip" },
+  },
 };
 
 function select(c: TableConfig, where: string) {
@@ -153,5 +164,7 @@ export async function createFromGoogle(role: PublicRole, g: GoogleProfile): Prom
       return createNetworkMember({ ...base, avatar: g.picture });
     case "franchise":
       return createFranchise({ ...base, avatar: g.picture });
+    case "pro":
+      return createPro({ ...base, avatar: g.picture }); // starts as the first active type; they pick theirs in /pro/profile before verification
   }
 }

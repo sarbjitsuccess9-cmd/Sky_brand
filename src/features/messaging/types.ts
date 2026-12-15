@@ -1,6 +1,6 @@
 // Client-safe shapes for the recorded business chat (docs/modules/privacy.md).
-export type ChatRole = "entrepreneur" | "vendor" | "retailer" | "network" | "franchise" | "customer";
-export const CHAT_ROLES: readonly ChatRole[] = ["entrepreneur", "vendor", "retailer", "network", "franchise", "customer"];
+export type ChatRole = "entrepreneur" | "vendor" | "retailer" | "network" | "franchise" | "pro" | "customer";
+export const CHAT_ROLES: readonly ChatRole[] = ["entrepreneur", "vendor", "retailer", "network", "franchise", "pro", "customer"];
 
 export type Attachment = { url: string; name: string; type: string; size: number };
 

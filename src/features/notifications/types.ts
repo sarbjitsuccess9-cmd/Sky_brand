@@ -11,7 +11,7 @@ export type Channel = (typeof CHANNELS)[number];
 export const CHANNEL_LABEL: Record<Channel, string> = { push: "Phone & browser push", email: "E-mail", whatsapp: "WhatsApp", sms: "SMS" };
 
 /** Panels the shared bell / inbox is mounted in. */
-export type Panel = "site" | "engine" | "seller" | "network" | "franchise" | "admin";
+export type Panel = "site" | "engine" | "seller" | "network" | "franchise" | "pro" | "admin";
 
 /** Where each role's full inbox page lives. */
 export function inboxPath(role: string): string {
@@ -20,12 +20,13 @@ export function inboxPath(role: string): string {
     case "vendor": case "retailer": return "/seller/notifications";
     case "network": return "/network/notifications";
     case "franchise": return "/franchise/notifications";
+    case "pro": return "/pro/notifications";
     case "admin": return "/admin/notifications";
     default: return "/account/notifications";
   }
 }
 export function panelForRole(role: string): Panel {
-  return role === "entrepreneur" ? "engine" : role === "vendor" || role === "retailer" ? "seller" : role === "network" ? "network" : role === "franchise" ? "franchise" : role === "admin" ? "admin" : "site";
+  return role === "entrepreneur" ? "engine" : role === "vendor" || role === "retailer" ? "seller" : role === "network" ? "network" : role === "franchise" ? "franchise" : role === "pro" ? "pro" : role === "admin" ? "admin" : "site";
 }
 
 export type NotificationItem = {
@@ -73,5 +74,6 @@ export const AUDIENCE_ROLES: { role: string; label: string }[] = [
   { role: "retailer", label: "Retail sellers" },
   { role: "network", label: "Network members" },
   { role: "franchise", label: "Franchise owners" },
+  { role: "pro", label: "Professional partners" },
   { role: "admin", label: "Sky staff" },
 ];

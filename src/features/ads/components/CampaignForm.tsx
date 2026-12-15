@@ -25,7 +25,7 @@ export const skinClass = (skin: Skin) =>
 
 type Props = {
   skin: Skin;
-  action: (prev: ActionResult, fd: FormData) => Promise<ActionResult & { id?: number }>;
+  action: (prev: ActionResult, fd: FormData) => Promise<ActionResult>;
   slots: SlotRow[];
   videos: { path: string; poster: string; label: string }[];
   products: { id: number; name: string }[];

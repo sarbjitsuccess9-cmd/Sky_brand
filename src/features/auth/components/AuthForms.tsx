@@ -13,6 +13,7 @@ import { markNewMemberSignup } from "@/components/ui/BrandLoader"; // new networ
 import { cn } from "@/lib/utils";
 
 export type ShopTypeOption = { id: number; name: string };
+export type ProTypeOption = { key: string; label: string; registrationLabel: string };
 
 const GOOGLE_ERRORS: Record<string, string> = {
   google_not_configured: "Google sign-in isn't switched on yet. Use your email and password for now.",
@@ -98,6 +99,7 @@ export function AuthScreen({
   error,
   notice,
   shopTypes = [],
+  proTypes = [],
   sponsor,
   joinProducts = [],
   product,
@@ -110,6 +112,7 @@ export function AuthScreen({
   error?: string;
   notice?: string;
   shopTypes?: ShopTypeOption[];
+  proTypes?: ProTypeOption[];
   sponsor?: string;
   joinProducts?: JoinChoice[];
   product?: string;
@@ -145,7 +148,7 @@ export function AuthScreen({
           </AnimatePresence>
           <div className="absolute inset-0 bg-gradient-to-t from-night via-night/55 to-night/10" />
           <div className="absolute left-8 top-8 flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-semibold text-white backdrop-blur-md">
-            <span className="size-2 rounded-full bg-glow shadow-[0_0_10px] shadow-glow" /> One login · six doors
+            <span className="size-2 rounded-full bg-glow shadow-[0_0_10px] shadow-glow" /> One login · seven doors
           </div>
           <div className="absolute inset-x-0 bottom-0 p-10 text-white">
             <AnimatePresence mode="wait">
@@ -182,7 +185,7 @@ export function AuthScreen({
             <div className="mt-6">
               {notice && <p className="mb-4 rounded-xl bg-ok/10 px-4 py-3 text-[13.5px] font-medium text-ok">{notice}</p>}
               {mode === "login" && <LoginForm key={role} role={role} next={next} error={error} />}
-              {mode === "signup" && <SignupForm key={role} role={role} next={next} shopTypes={shopTypes} sponsor={sponsor} joinProducts={joinProducts} product={product} prefill={prefill} />}
+              {mode === "signup" && <SignupForm key={role} role={role} next={next} shopTypes={shopTypes} proTypes={proTypes} sponsor={sponsor} joinProducts={joinProducts} product={product} prefill={prefill} />}
               {mode === "forgot" && <ForgotForm key={role} role={role} />}
             </div>
             {showDemo && mode === "login" && (
@@ -253,10 +256,11 @@ export function LoginForm({ role, next, error }: { role: PublicRole; next?: stri
 
 export type JoinChoice = { id: number; name: string; price: number; image: string; kind: string | null };
 
-export function SignupForm({ role, next, shopTypes = [], sponsor, joinProducts = [], product, prefill }: { role: PublicRole; next?: string; shopTypes?: ShopTypeOption[]; sponsor?: string; joinProducts?: JoinChoice[]; product?: string; prefill?: Record<string, string | undefined> }) {
+export function SignupForm({ role, next, shopTypes = [], proTypes = [], sponsor, joinProducts = [], product, prefill }: { role: PublicRole; next?: string; shopTypes?: ShopTypeOption[]; proTypes?: ProTypeOption[]; sponsor?: string; joinProducts?: JoinChoice[]; product?: string; prefill?: Record<string, string | undefined> }) {
   const [state, action, pending] = useActionState(signupAction, undefined);
   const f = state?.fields ?? prefill ?? {};
   const [position, setPosition] = useState(f.position === "right" ? "right" : "left");
+  const [proType, setProType] = useState(String(f.typeKey ?? proTypes[0]?.key ?? ""));
   const [productId, setProductId] = useState(String(f.productId ?? product ?? ""));
   return (
     <div className="space-y-4">
@@ -307,6 +311,29 @@ export function SignupForm({ role, next, shopTypes = [], sponsor, joinProducts =
                 ))}
               </Select>
             </Field>
+          </div>
+        )}
+        {role === "pro" && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="You are a…" htmlFor="su-ptype">
+              <Select id="su-ptype" name="typeKey" value={proType} onChange={(e) => setProType(e.target.value)} disabled={!proTypes.length}>
+                {proTypes.length ? proTypes.map((t) => <option key={t.key} value={t.key}>{t.label}</option>) : <option>Categories coming soon</option>}
+              </Select>
+            </Field>
+            <Field label="Firm or practice name (optional)" htmlFor="su-pbiz">
+              <Input id="su-pbiz" name="businessName" defaultValue={f.businessName} placeholder="Mehta & Associates" />
+            </Field>
+            <Field label={proTypes.find((t) => t.key === proType)?.registrationLabel ?? "Registration number"} htmlFor="su-preg" hint="We check it before you go live.">
+              <Input id="su-preg" name="registrationNo" defaultValue={f.registrationNo} placeholder="e.g. 123456" />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="City" htmlFor="su-pcity">
+                <Input id="su-pcity" name="city" required defaultValue={f.city} placeholder="Pune" />
+              </Field>
+              <Field label="State" htmlFor="su-pstate">
+                <Input id="su-pstate" name="state" required defaultValue={f.state} placeholder="Maharashtra" />
+              </Field>
+            </div>
           </div>
         )}
         {role === "franchise" && (
@@ -385,8 +412,8 @@ export function SignupForm({ role, next, shopTypes = [], sponsor, joinProducts =
         <Field label="Password" htmlFor="su-pass" hint="At least 8 characters.">
           <PasswordInput id="su-pass" autoComplete="new-password" placeholder="Choose a strong password" />
         </Field>
-        <Button type="submit" size="lg" className="w-full" disabled={pending || (role === "vendor" && !shopTypes.length)} arrow>
-          {pending ? "Creating your account…" : role === "franchise" ? "Send my application" : "Create my account"}
+        <Button type="submit" size="lg" className="w-full" disabled={pending || (role === "vendor" && !shopTypes.length) || (role === "pro" && !proTypes.length)} arrow>
+          {pending ? "Creating your account…" : role === "franchise" || role === "pro" ? "Send my application" : "Create my account"}
         </Button>
         {role === "vendor" && !shopTypes.length && (
           <p className="text-center text-[12.5px] text-muted">

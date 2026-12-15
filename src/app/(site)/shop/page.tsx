@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdSlot } from "@/features/ads/components/AdSlot";
 import { ShopHero } from "@/features/shop/components/ShopHero";
 import { CategoryStrip, ShopListing } from "@/features/shop/components/Listing";
 import { getCategory } from "@/features/catalog/queries";
@@ -34,6 +35,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       <ShopHero title={title} accent={accent} subtitle={subtitle} crumbs={sp.b2b === "1" ? [{ href: "/shop?b2b=1", label: "B2B & bulk" }] : []} />
       <div className="wrap py-6 sm:py-8">
         <CategoryStrip activeId={cat?.id} />
+        <AdSlot slot="search_top" query={sp.q} categoryId={cat?.id} className="mt-6" />
         <div className="mt-6 sm:mt-8">
           <ShopListing base="/shop" params={sp} />
         </div>

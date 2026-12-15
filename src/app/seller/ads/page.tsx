@@ -1,6 +1,6 @@
 import { BarChart3, Eye, IndianRupee, Megaphone, MousePointerClick, ShoppingBag } from "lucide-react";
 import { getSeller } from "@/features/seller/identity";
-import { Badge, Card, EmptyState, Meter, PageHeader, Stat, Table, Thumb } from "@/features/seller/ui/kit";
+import { Badge, Card, EmptyState, LinkBtn, Meter, PageHeader, Stat, Table, Thumb } from "@/features/seller/ui/kit";
 import { myProductOptions } from "@/features/seller/ads/products";
 import { AD_PLACEMENTS, AD_TYPES, AD_VIDEOS, adSeries, listCampaigns } from "@/features/seller/ads/queries";
 import { AdChart } from "@/features/seller/ads/components/AdChart";
@@ -31,7 +31,7 @@ export default async function AdsPage() {
         eyebrow="Ads"
         title="Put your products where buyers look first"
         subtitle="Banner, slider and video ads on the home page, categories, search — or in other sellers' hubs. You only pay for clicks."
-        actions={<Badge tone={live ? "success" : "secondary"}>{live} live</Badge>}
+        actions={<><LinkBtn href="/seller/ads/sky" variant="outline">Sky Ads wallet &amp; places</LinkBtn><Badge tone={live ? "success" : "secondary"}>{live} live</Badge></>}
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
