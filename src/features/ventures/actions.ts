@@ -110,7 +110,8 @@ export async function requestDetailsAction(_p: FormState, fd: FormData): Promise
   await emitEvent("venture.requested", { requestId: r.insertId, code: c, ventures: vs.map((v) => v.slug), enquiryId: enq.id, userRole: owner?.role, userId: owner?.id }, owner);
   await notifyStaff({ topic: "leads", title: `Venture request ${c}: ${names}`.slice(0, 120), body: `${name.split(" ")[0]} asked for details and pricing. Approve to unlock plan prices for them.`, link: "/admin/ventures?tab=requests", dedupe: `vreq:${r.insertId}`, kind: "enquiry" });
   revalidatePath("/future", "layout");
-  return { ok: true, code: c, token: tok };
+  // Redirect from the server: the page re-renders with "you already asked" once the request exists, which would unmount this form before a client-side push could run.
+  redirect(`/future/request/${tok}`);
 }
 
 /* ── Automate my business ─────────────────────────────────────────────────────────────────── */

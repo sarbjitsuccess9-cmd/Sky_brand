@@ -5,7 +5,7 @@ import { getSettings } from "../core";
 import { getFiling } from "../filings";
 import { loadTaxRates } from "../tax";
 import { saveComputationAction } from "../actions";
-import { BLANK_INPUT, type TaxInput } from "../taxCalc";
+import type { TaxInput } from "../taxCalc";
 import { currentFy, fyLabel, fyOptions } from "../types";
 import type { Ctx } from "./ctx";
 
@@ -18,7 +18,6 @@ export async function TaxPage({ a, base, sp, disclaimer }: Ctx) {
   let initial: Partial<TaxInput> = { regime: s.tax_regime, businessMode: s.presumptive === "none" ? "none" : s.presumptive };
   if (filing?.comp_json) { try { initial = { ...initial, ...(JSON.parse(filing.comp_json).input as Partial<TaxInput>) }; } catch { /* ignore a bad saved blob */ } }
   else if (filing?.regime === "old" || filing?.regime === "new") initial.regime = filing.regime;
-  void BLANK_INPUT;
   return (
     <>
       {filing ? <p className="mb-3 text-[13px]">For filing <Link href={`${base}/filings/${filing.id}`} className="font-semibold text-brand">{filing.code} · {filing.client_name}</Link></p> : (

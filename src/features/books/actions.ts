@@ -7,7 +7,7 @@ import { audit } from "@/features/admin/audit";
 import type { ActionResult } from "@/features/admin/types";
 import { emitEvent } from "@/features/automation/emit";
 import { BooksAuthError, resolveBooks, type BooksAccess, type BooksNeed } from "./owner";
-import { BooksError, bankById, ensureBooks, listParties } from "./core";
+import { BooksError, ensureBooks, listParties } from "./core";
 import {
   addAccount, addBank, addTdsReceived, archiveParty, createBill, createEntry, depositTds, gstSettle, manualJournal, payBill, recordReturn, reverseEntryJournal, saveParty, saveSettings,
   setLockDate, setOpeningBalances, settleReturn, voidBill, voidEntry, voidReturn,
@@ -414,4 +414,3 @@ export const saveConfigAction: Act = async (_p, fd) =>
     return "Books settings saved.";
   }, { action: "books.config" });
 
-void bankById;

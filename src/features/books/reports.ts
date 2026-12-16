@@ -1,7 +1,7 @@
 import "server-only";
 import { query } from "@/lib/db";
 import { getSettings, listAccounts, type Account } from "./core";
-import { addDays, ayLabel, CASH_SUBTYPES, currentFy, fmtDate, fyLabel, fyOf, fyRange, isDate, r2, SUBTYPE_LABEL, todayISO, type BooksDoc, type Cell, type Col, type Owner, type ReportId, type Section } from "./types";
+import { addDays, CASH_SUBTYPES, currentFy, fmtDate, fyLabel, fyOf, fyRange, isDate, r2, SUBTYPE_LABEL, todayISO, type BooksDoc, type Cell, type Col, type Owner, type ReportId, type Section } from "./types";
 
 /** Builders for every statement. All of them read the journal only, so what you print always agrees with what you entered. */
 export type ReportParams = { fy?: number; from?: string; to?: string; asOf?: string; account?: number; compare?: boolean; q?: string };
@@ -406,4 +406,3 @@ export async function overview(owner: Owner) {
   };
 }
 export type { Section };
-void ayLabel;

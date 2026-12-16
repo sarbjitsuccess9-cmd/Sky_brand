@@ -1,7 +1,7 @@
 import "server-only";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { exec, one, query } from "@/lib/db";
 import { emitEvent } from "@/features/automation/emit";
 import { notify } from "@/features/notifications/notify";
@@ -9,7 +9,7 @@ import { createCase } from "@/features/docmgmt/core";
 import { ALLOWED_EXT, MAX_FILE_BYTES } from "@/features/docmgmt/types";
 import { BooksError, ensureBooks, type Settings } from "./core";
 import {
-  addDays, checklistFor, currentFy, daysUntil, FILING_KINDS, filingKindLabel, fmtDate, fyLabel, fyRange, isDate, isOpenFiling, MONTHS, suggestItrForm, todayISO, type Owner,
+  checklistFor, currentFy, daysUntil, FILING_KINDS, filingKindLabel, fmtDate, fyLabel, fyRange, isDate, isOpenFiling, MONTHS, suggestItrForm, todayISO, type Owner,
 } from "./types";
 
 // ── deadlines (the returns calendar) ─────────────────────────────────────────────────────────────────────────────────────────
@@ -159,7 +159,6 @@ export async function saveBooksFile(owner: Owner, filingId: number, itemId: numb
     "INSERT INTO sky_books_files (owner_role, owner_id, filing_id, item_id, kind, name, stored, mime, size, uploaded_by) VALUES (?,?,?,?,?,?,?,?,?,?)",
     [owner.role, owner.id, filingId, itemId, kind, file.name.replace(/[^\w.\- ]/g, "_").slice(0, 190) || `file.${ext}`, `${filingId}/${stored}`, mime, buf.length, by],
   );
-  void createHash;
   return r.insertId;
 }
 export async function readBooksFile(f: BooksFile): Promise<Buffer | null> {
@@ -354,4 +353,3 @@ export async function taxCases(f: { q?: string; limit?: number } = {}) {
      FROM sky_doc_cases c JOIN sky_doc_types t ON t.id = c.type_id LEFT JOIN eb_vendor_list e ON c.client_role = 'entrepreneur' AND e.id = c.client_id
      WHERE ${w.join(" AND ")} ORDER BY (c.status IN ('done','cancelled')), c.due_at IS NULL, c.due_at LIMIT ?`, [...p, f.limit ?? 100]).catch(() => []);
 }
-void addDays;

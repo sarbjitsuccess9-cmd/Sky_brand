@@ -38,6 +38,7 @@ existing **mvogms MySQL schema**. Don't read the whole repo — use the map belo
 | SEO, content engine, AI search (sitemap, robots, llms.txt, blog/vlogs, FAQ, compare, local `/in`, legal) | `/blog`, `/faq`, `/compare`, `/in`, `/what-we-provide`, `/about`, `/legal/*`, `/sitemap.xml`, `/llms.txt`, `/admin/seo` | `src/features/seo` | docs/modules/seo.md |
 | Media (images/videos) | `/media/*` | `src/lib/media.ts`, `public/media` | docs/MEDIA.md |
 | Sky market chart (activity index card, `/market`, admin switch) | `/market`, `/admin/market`, `/api/market/refresh` | `src/features/market` | docs/modules/market.md |
+| Finance books (double-entry, GST/TDS, returns calendar, ITR manager, balance sheet; admin = Sky's own books + revenue/refunds/payouts/oversight) | `/engine/books/*`, `/admin/finance/*`, `/api/books/*` | `src/features/books` | docs/modules/finance.md |
 | Database | — | `db/migrations`, `db/seeds`, `src/lib/db.ts` | docs/DATABASE.md |
 
 ## Run

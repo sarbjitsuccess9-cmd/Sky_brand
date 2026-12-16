@@ -1,7 +1,7 @@
 import "server-only";
-import { exec, one, query } from "@/lib/db";
+import { one, query } from "@/lib/db";
 import { addDays, r2, type Owner } from "./types";
-import { accountMap, bankForMethod, bankById, ensureBooks, listBanks, need, partyForInvoiceCustomer, postJournal, reverseJournal, type Account } from "./core";
+import { accountMap, bankForMethod, ensureBooks, listBanks, need, partyForInvoiceCustomer, postJournal, reverseJournal, type Account } from "./core";
 import { splitGst } from "./ops";
 
 /**
@@ -296,4 +296,3 @@ export async function pendingPosts(owner: Owner): Promise<number> {
   ).catch(() => null);
   return Number(r?.n ?? 0);
 }
-void exec; void bankById;

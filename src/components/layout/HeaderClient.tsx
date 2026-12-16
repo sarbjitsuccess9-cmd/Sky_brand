@@ -243,7 +243,7 @@ export function CartIcons() {
         <Heart className="size-5" />
         {ready && wishlist.length > 0 && <Dot n={wishlist.length} />}
       </Link>
-      <Link href="/cart" className="relative grid size-10 place-items-center rounded-full text-ink transition hover:bg-mist" aria-label={`Cart, ${count} items`}>
+      <Link href="/cart" className="relative grid size-9 sm:size-10 place-items-center rounded-full text-ink transition hover:bg-mist" aria-label={`Cart, ${count} items`}>
         <ShoppingBag className="size-5" />
         {ready && count > 0 && <Dot n={count} />}
       </Link>
@@ -341,7 +341,7 @@ export function MobileSearch() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button onClick={() => setOpen((o) => !o)} className="grid size-10 place-items-center rounded-full hover:bg-mist lg:hidden" aria-label="Search">
+      <button onClick={() => setOpen((o) => !o)} className="grid size-9 sm:size-10 place-items-center rounded-full hover:bg-mist lg:hidden" aria-label="Search">
         {open ? <X className="size-5" /> : <Search className="size-5" />}
       </button>
       <AnimatePresence>

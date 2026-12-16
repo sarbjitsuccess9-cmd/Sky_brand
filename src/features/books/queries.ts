@@ -1,6 +1,6 @@
 import "server-only";
 import { one, query } from "@/lib/db";
-import { fyOf, r2, type Owner } from "./types";
+import { r2, type Owner } from "./types";
 
 // Read helpers for the list pages. Every query filters by the owner.
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -166,4 +166,3 @@ export async function setupState(owner: Owner) {
     `SELECT (SELECT COUNT(*) FROM sky_books_journal WHERE owner_role = ? AND owner_id = ?) AS j, (SELECT COUNT(*) FROM sky_books_journal WHERE owner_role = ? AND owner_id = ? AND post_key = 'opening') AS o`, [owner.role, owner.id, owner.role, owner.id]);
   return { entries: Number(r?.j ?? 0), hasOpening: Number(r?.o ?? 0) > 0 };
 }
-void fyOf;
