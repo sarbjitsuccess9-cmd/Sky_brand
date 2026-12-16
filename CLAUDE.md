@@ -37,9 +37,18 @@ existing **mvogms MySQL schema**. Don't read the whole repo — use the map belo
 | Mobile app (PWA, Capacitor shell, `/api/v1`, push) | `/api/v1/*`, `/offline`, `/.well-known/*` | `src/features/appsupport`, `src/lib/native`, `src/app/api/v1`, `capacitor/` | docs/modules/app.md, docs/MOBILE.md |
 | SEO, content engine, AI search (sitemap, robots, llms.txt, blog/vlogs, FAQ, compare, local `/in`, legal) | `/blog`, `/faq`, `/compare`, `/in`, `/what-we-provide`, `/about`, `/legal/*`, `/sitemap.xml`, `/llms.txt`, `/admin/seo` | `src/features/seo` | docs/modules/seo.md |
 | Media (images/videos) | `/media/*` | `src/lib/media.ts`, `public/media` | docs/MEDIA.md |
+| Admin RBAC, staff v2 (positions, login hours, scoring, offices/GST, backups & retention, HR) | `/admin/staff\|roles\|positions\|offices\|scoring\|backups\|staff-hr\|team-chat\|desk` | `src/features/admin/*`, `staff*` | docs/modules/admin.md, staff-v2.md |
+| Customer 360, support desk, insights, tracking | `/admin/users*`, `/admin/insights`, `/admin/support/desk`, `/api/track` | `src/features/users360` | docs/modules/users360.md |
+| Automation (rules, AI adapter, webhooks, scheduler) | `/admin/automation`, `/api/automation/run` | `src/features/automation` | docs/modules/automation.md |
+| Notifications & inboxes (bell, broadcasts, templates) | `/*/notifications`, `/admin/notifications`, `/api/notifications` | `src/features/notifications` | docs/modules/notifications.md |
+| Keywords + advertising (Sky Ads) | `/admin/keywords`, `/admin/ads`, `/engine/ads`, `/advertise` | `src/features/keywords`, `ads` | docs/modules/keywords-ads.md |
+| Leads CRM, enquiry engine, documentation cases | `/admin/leads`, `/admin/enquiries`, `/enquire`, `/admin/documents` | `src/features/leads`, `enquiries`, `docmgmt` | docs/modules/leads.md, enquiries.md, docmgmt.md |
+| Professional partners (role `pro`) + franchise/B2B/B2C chain views | `/pro/*`, `/pros/*`, `/admin/pros`, `/admin/franchise\|b2b\|b2c` | `src/features/pros`, `chains` | docs/modules/pros.md |
+| Coupons, offer links/grants, plan renewal | `/admin/coupons`, `/c/[token]`, `/engine/billing/renew` | `src/features/coupons` | docs/modules/coupons.md |
 | Sky market chart (activity index card, `/market`, admin switch) | `/market`, `/admin/market`, `/api/market/refresh` | `src/features/market` | docs/modules/market.md |
 | Finance books (double-entry, GST/TDS, returns calendar, ITR manager, balance sheet; admin = Sky's own books + revenue/refunds/payouts/oversight) | `/engine/books/*`, `/admin/finance/*`, `/api/books/*` | `src/features/books` | docs/modules/finance.md |
 | Future ventures, automation intake, guided support console (price shown only after staff approval) | `/future*`, `/automate-my-business`, `/engine/future`, `/admin/ventures`, `/admin/support/guide` | `src/features/ventures` | docs/modules/ventures.md |
+| Tutorials & guided tours (the "?" help drawer in every panel, spotlight tours, SVG guide characters, public hub) | `/help/tutorials/*`, `/admin/tutorials`, `/api/tours*` | `src/features/tutorials`, `src/components/ui/characters` | docs/modules/tutorials.md |
 | Database | — | `db/migrations`, `db/seeds`, `src/lib/db.ts` | docs/DATABASE.md |
 
 ## Run

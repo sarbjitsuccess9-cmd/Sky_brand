@@ -101,7 +101,7 @@ export const ADMIN_NAV: NavItem[] = [
   // Content
   { href: "/admin/academy/courses", label: "Degrees & courses", icon: "grad", module: "academy", keywords: "academy certificates" },
   { href: "/admin/webinars", label: "Webinars", icon: "video", module: "academy", keywords: "events tickets" },
-  { href: "/admin/tutorials", label: "Tutorials", icon: "book", module: "tutorials", keywords: "guides learning" },
+  { href: "/admin/tutorials", label: "Tutorials", icon: "book", module: "tutorials", keywords: "guides learning tours help drawer walkthrough spotlight characters mascot hindi lessons" },
   { href: "/admin/ventures", label: "Future ventures", icon: "bolt", module: "ventures", keywords: "future ventures drone dark factory automation briefs requests price approval guided scripts" },
   { href: "/admin/pdf", label: "PDF designer", icon: "filecheck", module: "pdf", keywords: "pdf templates starter fonts limits brand kit catalogue price list certificate" },
   // Support
