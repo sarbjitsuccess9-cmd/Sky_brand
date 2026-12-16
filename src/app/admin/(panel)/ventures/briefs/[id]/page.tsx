@@ -4,10 +4,9 @@ import { ArrowLeft } from "lucide-react";
 import { can, requirePermission } from "@/features/admin/access";
 import { PageHeader, Panel } from "@/features/admin/components/AdminUI";
 import { Badge } from "@/components/ui/Bits";
-import { query } from "@/lib/db";
 import { getBrief, listStaff } from "@/features/ventures/admin-queries";
 import { BriefForm } from "@/features/ventures/components/AdminForms";
-import { TIER_LABEL, parseJson } from "@/features/ventures/lib";
+import { GROUP_LABEL, TIER_LABEL, parseJson } from "@/features/ventures/lib";
 
 export const metadata = { title: "Automation brief" };
 
@@ -17,19 +16,8 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
   if (!Number.isInteger(id) || id < 1) notFound();
   const b = await getBrief(id);
   if (!b) notFound();
-  const [staff, canEdit, qs] = await Promise.all([
-    listStaff(), can("ventures", "edit"),
-    query<{ q_key: string; label: string; options: string | null }>("SELECT q_key, label, options FROM sky_automation_questions"),
-  ]);
-  const answers = parseJson<Record<string, string | string[]>>(b.answers, {});
-  const brief = parseJson<{ byGroup?: Record<string, number>; suggestions?: { slug: string; name: string }[] }>(b.brief, {});
-  const labelOf = new Map(qs.map((q) => [q.q_key, q]));
-  const optLabel = (key: string, v: string) => {
-    const q = labelOf.get(key);
-    if (!q?.options) return v;
-    const hit = q.options.split("\n").map((l) => l.split("|").map((x) => x.trim())).find((p) => p[0] === v);
-    return hit?.[1] || v;
-  };
+  const [staff, canEdit] = await Promise.all([listStaff(), can("ventures", "edit")]);
+  const brief = parseJson<{ byGroup?: Record<string, { label: string; value: string }[]>; suggestions?: { slug: string; name: string }[] }>(b.brief, {});
   return (
     <div>
       <Link href="/admin/ventures?tab=briefs" className="mb-3 inline-flex items-center gap-1 text-[13px] font-semibold text-muted hover:text-ink"><ArrowLeft className="size-3.5" /> All briefs</Link>
@@ -37,18 +25,22 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <div className="space-y-5">
           <Panel title="What they told us">
-            {Object.keys(answers).length === 0 ? <p className="text-[13.5px] text-muted">No answers saved.</p> : (
-              <dl className="divide-y divide-line">
-                {Object.entries(answers).map(([k, v]) => (
-                  <div key={k} className="grid gap-1 py-2 text-[13.5px] sm:grid-cols-[220px_1fr]"><dt className="text-muted">{labelOf.get(k)?.label ?? k}</dt><dd className="font-medium">{Array.isArray(v) ? v.map((x) => optLabel(k, x)).join(", ") : optLabel(k, v)}</dd></div>
+            {Object.keys(brief.byGroup ?? {}).length === 0 ? <p className="text-[13.5px] text-muted">No answers saved.</p> : (
+              <div className="space-y-4">
+                {Object.entries(brief.byGroup ?? {}).map(([g, rows]) => (
+                  <section key={g}>
+                    <h3 className="eyebrow text-brand">{GROUP_LABEL[g] ?? g}</h3>
+                    <dl className="mt-1 divide-y divide-line">
+                      {rows.map((r) => <div key={r.label} className="grid gap-1 py-2 text-[13.5px] sm:grid-cols-[260px_1fr]"><dt className="text-muted">{r.label}</dt><dd className="font-medium">{r.value}</dd></div>)}
+                    </dl>
+                  </section>
                 ))}
-              </dl>
+              </div>
             )}
           </Panel>
           {brief.suggestions && brief.suggestions.length > 0 && (
             <Panel title="Likely starting points"><ul className="flex flex-wrap gap-2">{brief.suggestions.map((s) => <li key={s.slug}><Link href={`/future/${s.slug}`} className="rounded-full border border-line px-3 py-1 text-[13px] font-semibold hover:border-ink">{s.name}</Link></li>)}</ul></Panel>
           )}
-          {brief.byGroup && <Panel title="Where the points came from"><ul className="grid gap-2 text-[13.5px] sm:grid-cols-2">{Object.entries(brief.byGroup).map(([g, n]) => <li key={g} className="flex justify-between rounded-xl bg-mist px-3 py-2"><span className="capitalize">{g}</span><span className="font-semibold tabular-nums">{n}</span></li>)}</ul></Panel>}
         </div>
         <div className="space-y-5">
           <Panel title="Follow-up">

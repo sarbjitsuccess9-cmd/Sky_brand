@@ -1,7 +1,7 @@
 import "server-only";
 import { one, query } from "@/lib/db";
 import { isMood, isPose, type CharacterPose } from "@/components/ui/characters";
-import { panelOfPath, routeScore, type I18n, type ProgressDTO, type StepDTO, type TourDTO } from "./types";
+import { panelOfPath, parseI18n, routeScore, type ProgressDTO, type StepDTO, type TourDTO } from "./types";
 
 export type TourRow = {
   id: number; slug: string; kind: "tour" | "tip"; panel: string; route: string; audience: string; title: string; summary: string; i18n: string | null;
@@ -13,16 +13,6 @@ export type StepRow = {
   placement: "auto" | "top" | "bottom" | "left" | "right"; character_pose: string | null; character_mood: string | null; image: string | null; video_url: string | null;
   cta_label: string | null; cta_href: string | null;
 };
-
-export function parseI18n(raw: string | null | undefined): I18n {
-  if (!raw) return {};
-  try {
-    const v = JSON.parse(raw);
-    return v && typeof v === "object" && !Array.isArray(v) ? (v as I18n) : {};
-  } catch {
-    return {};
-  }
-}
 
 const pose = (v: string | null): CharacterPose | null => (isPose(v) ? v : null);
 
@@ -88,15 +78,15 @@ export async function contextTours(o: { path: string; role: string | null; uid: 
   };
 }
 
-/** Public hub: everything published (any audience — the hub says who each one is for). */
+/** Public hub: everything published except staff-only (admin) guides; the hub says who each one is for. */
 export async function publicTours(): Promise<TourDTO[]> {
-  const rows = await query<TourRow>("SELECT * FROM sky_tours WHERE status = 'published' ORDER BY FIELD(panel,'engine','seller','network','franchise','pro','admin','account','site','any'), sort_order, id");
+  const rows = await query<TourRow>("SELECT * FROM sky_tours WHERE status = 'published' AND panel <> 'admin' ORDER BY FIELD(panel,'engine','seller','network','franchise','pro','admin','account','site','any'), sort_order, id");
   const counts = new Map((await query<{ tour_id: number; n: number }>("SELECT tour_id, COUNT(*) AS n FROM sky_tour_steps GROUP BY tour_id")).map((c) => [c.tour_id, c.n]));
   return rows.map((r) => tourDto(r, null, counts.get(r.id) ?? 0, null));
 }
 
 export async function publicTour(slug: string): Promise<TourDTO | null> {
-  const r = await one<TourRow>("SELECT * FROM sky_tours WHERE slug = ? AND status = 'published'", [slug]);
+  const r = await one<TourRow>("SELECT * FROM sky_tours WHERE slug = ? AND status = 'published' AND panel <> 'admin'", [slug]);
   if (!r) return null;
   const steps = await query<StepRow>("SELECT * FROM sky_tour_steps WHERE tour_id = ? ORDER BY sort_order, id", [r.id]);
   return tourDto(r, steps, steps.length, null);

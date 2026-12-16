@@ -55,7 +55,7 @@ export default async function EntrepreneursPage({ searchParams }: { searchParams
       </form>
 
       {rows.length === 0 ? (
-        <EmptyState title="No entrepreneurs match" body="Try a different name, email or filter." />
+        <EmptyState character="think" title="No entrepreneurs match" body="Try a different name, email or filter." />
       ) : (
         <Table
           head={

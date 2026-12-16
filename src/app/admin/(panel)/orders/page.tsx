@@ -45,7 +45,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       </form>
 
       {rows.length === 0 ? (
-        <EmptyState icon={<ShoppingCart className="size-5" />} title="No orders match" body="Try another status or search." />
+        <EmptyState character="think" icon={<ShoppingCart className="size-5" />} title="No orders match" body="Try another status or search." />
       ) : (
         <Table
           head={

@@ -36,7 +36,7 @@ export function panelOfPath(path: string): PanelKey | null {
 
 /**
  * Does a tutorial's `route` cover this path? 0 = no. Higher = more specific, so "/engine/pdf" beats "/engine/*" beats "" (whole panel).
- *   "/engine/pdf"       exact page (also its sub-pages: /engine/pdf/12)
+ *   "/engine/pdf"       that exact page only
  *   "/engine/billing/*" that page and everything below it
  *   ""                  anywhere in the panel
  */
@@ -49,11 +49,19 @@ export function routeScore(route: string, path: string): number {
     return p === base || p.startsWith(`${base}/`) ? 10 + base.length : 0;
   }
   const exact = r.replace(/\/+$/, "") || "/";
-  if (p === exact) return 1000 + exact.length;
-  return p.startsWith(`${exact}/`) && exact !== "/" ? 500 + exact.length : 0;
+  return p === exact ? 1000 + exact.length : 0;
 }
 
 export type I18n = Record<string, Record<string, string> | undefined>;
+export function parseI18n(raw: string | null | undefined): I18n {
+  if (!raw) return {};
+  try {
+    const v = JSON.parse(raw);
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as I18n) : {};
+  } catch {
+    return {};
+  }
+}
 export type StepDTO = {
   id: number; title: string; body: string; checklist: string[]; selector: string | null; route: string | null;
   placement: "auto" | "top" | "bottom" | "left" | "right"; pose: CharacterPose | null; mood: CharacterMood | null;

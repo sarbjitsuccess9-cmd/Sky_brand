@@ -168,7 +168,8 @@ export function TourRunner({
     const pad = 10;
     const below = vp.h - (spot.y + spot.h), above = spot.y, right = vp.w - (spot.x + spot.w), left = spot.x;
     const want = step?.placement ?? "auto";
-    const pl = want !== "auto" ? want : below >= cardH + 24 ? "bottom" : above >= cardH + 24 ? "top" : right >= W + 24 ? "right" : left >= W + 24 ? "left" : "bottom";
+    const sideNav = spot.x < 300 && spot.w < 320 && right >= W + 24; // menu items on the left edge: keep the card beside the menu, not over it
+    const pl = want !== "auto" ? want : sideNav ? "right" : below >= cardH + 24 ? "bottom" : above >= cardH + 24 ? "top" : right >= W + 24 ? "right" : left >= W + 24 ? "left" : "bottom";
     let x = spot.x + spot.w / 2 - W / 2;
     let y = spot.y + spot.h + pad + 6;
     if (pl === "top") y = spot.y - cardH - pad - 6;
@@ -202,7 +203,7 @@ export function TourRunner({
         spot && (
           <div
             aria-hidden
-            className="absolute rounded-2xl ring-2 ring-glow transition-[left,top,width,height] duration-300 motion-reduce:transition-none"
+            className="absolute rounded-2xl ring-[3px] ring-glow transition-[left,top,width,height] duration-300 motion-reduce:transition-none"
             style={{ left: spot.x - 6, top: spot.y - 6, width: spot.w + 12, height: spot.h + 12, boxShadow: "0 0 0 9999px rgba(5,7,13,0.6)" }}
           />
         )

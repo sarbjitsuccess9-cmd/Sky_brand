@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono } from "ne
 import { ToastProvider } from "@/components/ui/Toast";
 import { NativeBridge } from "@/features/appsupport/components/NativeBridge";
 import { TrackBeacon } from "@/features/users360/track/Beacon";
+import { HelpLauncher } from "@/features/tutorials/components/HelpLauncher";
 import "./globals.css";
 
 // Every page reads live data from MySQL, so render on request (no build-time DB needed).
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ToastProvider>{children}</ToastProvider>
         <NativeBridge />
         <TrackBeacon />
+        <HelpLauncher /> {/* TV: "?" help drawer + guided tours in every panel (src/features/tutorials) */}
       </body>
     </html>
   );

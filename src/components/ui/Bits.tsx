@@ -3,6 +3,7 @@ import { ArrowRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { discountPercent, formatINR, initials } from "@/lib/format";
 import { resolveImage } from "@/lib/media";
+import { Character, type CharacterPose } from "@/components/ui/characters";
 
 /* Small display pieces shared across the site, Engine and Admin. */
 
@@ -109,10 +110,10 @@ export function Avatar({ name, src, size = 36, className }: { name: string; src?
   );
 }
 
-export function EmptyState({ icon, title, body, action }: { icon?: React.ReactNode; title: string; body?: string; action?: React.ReactNode }) {
+export function EmptyState({ icon, title, body, action, character }: { icon?: React.ReactNode; title: string; body?: string; action?: React.ReactNode; /** TV: show Skye in this pose instead of the icon tile. */ character?: CharacterPose }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-mist/50 px-6 py-14 text-center">
-      {icon && <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-white text-brand shadow-card">{icon}</div>}
+      {character ? <Character pose={character} size={104} className="mb-2" /> : icon && <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-white text-brand shadow-card">{icon}</div>}
       <h3 className="font-display text-lg font-bold">{title}</h3>
       {body && <p className="mt-1 max-w-sm text-sm text-muted">{body}</p>}
       {action && <div className="mt-5">{action}</div>}

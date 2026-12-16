@@ -47,7 +47,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         {any && <Link href="/admin/audit" className="text-[13px] font-medium text-muted hover:text-ink">Clear</Link>}
       </form>
       {rows.length === 0 ? (
-        <EmptyState icon={<History className="size-5" />} title={any ? "Nothing matches" : "No admin changes recorded yet"} body={any ? "Try widening the dates or clearing a filter." : "As soon as someone changes a plan, an order, a setting or a staff member it shows up here."} />
+        <EmptyState character={any ? "think" : "read"} icon={<History className="size-5" />} title={any ? "Nothing matches" : "No admin changes recorded yet"} body={any ? "Try widening the dates or clearing a filter." : "As soon as someone changes a plan, an order, a setting or a staff member it shows up here."} />
       ) : (
         <div className="rounded-2xl border border-line bg-white"><AuditTable rows={rows} /></div>
       )}
