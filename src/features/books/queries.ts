@@ -91,8 +91,8 @@ export async function partyLedger(owner: Owner, partyId: number) {
 
 // ── banks ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export async function bankBalances(owner: Owner) {
-  return query<{ id: number; name: string; kind: string; code: string; last4: string; is_default: number; is_active: number; balance: number }>(
-    `SELECT b.id, b.name, b.kind, a.code, b.last4, b.is_default, b.is_active,
+  return query<{ id: number; name: string; kind: string; code: string; account_id: number; last4: string; is_default: number; is_active: number; balance: number }>(
+    `SELECT b.id, b.name, b.kind, a.code, b.account_id, b.last4, b.is_default, b.is_active,
        COALESCE((SELECT SUM(l.debit - l.credit) FROM sky_books_lines l JOIN sky_books_journal j ON j.id = l.journal_id WHERE l.account_id = b.account_id), 0) AS balance
      FROM sky_books_banks b JOIN sky_books_accounts a ON a.id = b.account_id WHERE b.owner_role = ? AND b.owner_id = ? ORDER BY b.kind = 'cash' DESC, b.is_default DESC, b.id`, [owner.role, owner.id]);
 }

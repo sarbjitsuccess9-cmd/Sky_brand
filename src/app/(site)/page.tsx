@@ -23,6 +23,8 @@ import { FounderStories } from "@/features/home/components/FounderStories";
 import { AdvertBanners } from "@/features/home/components/AdvertBanners";
 import { Marquees } from "@/features/home/components/Marquees";
 import { AppPromo } from "@/features/home/components/AppPromo";
+import { flag } from "@/features/admin/flags";
+import { FutureTeaser } from "@/features/ventures/components/Cards";
 import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
 import { HomeTiers } from "@/features/visibility/components/HomeTiers";
 
@@ -102,6 +104,8 @@ export default async function HomePage() {
       <Reveal as="section" className="wrap">
         <SpotlightBanners banners={spotlight} />
       </Reveal>
+
+      {(await flag("ventures_public", true)) && <FutureTeaser />}
 
       {/* 7 · Explore by purpose */}
       <section className="wrap">

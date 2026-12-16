@@ -87,6 +87,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/plans", label: "Plans & trial", icon: "tags", module: "plans", keywords: "pricing subscription spark ignite" },
   { href: "/admin/coupons", label: "Coupons & grants", icon: "percent", module: "coupons", keywords: "promo code discount link grant trial free months plan expiry renewal grace downgrade referral campaign" },
   { href: "/admin/invoices", label: "Invoices", icon: "receipt", module: "finance", keywords: "billing gst" },
+  { href: "/admin/finance", label: "Finance & books", icon: "bank", module: "finance", keywords: "books balance sheet itr gst tds returns revenue refunds payouts ledger" },
   { href: "/admin/lender-desk", label: "Lender desk", icon: "bank", module: "funding", keywords: "loans funding applications agent" },
   // Growth
   { href: "/admin/leads", label: "Leads", icon: "briefcase", module: "leads", badge: "leads", keywords: "enquiries crm" },
@@ -101,9 +102,11 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/academy/courses", label: "Degrees & courses", icon: "grad", module: "academy", keywords: "academy certificates" },
   { href: "/admin/webinars", label: "Webinars", icon: "video", module: "academy", keywords: "events tickets" },
   { href: "/admin/tutorials", label: "Tutorials", icon: "book", module: "tutorials", keywords: "guides learning" },
+  { href: "/admin/ventures", label: "Future ventures", icon: "bolt", module: "ventures", keywords: "future ventures drone dark factory automation briefs requests price approval guided scripts" },
   { href: "/admin/pdf", label: "PDF designer", icon: "filecheck", module: "pdf", keywords: "pdf templates starter fonts limits brand kit catalogue price list certificate" },
   // Support
   { href: "/admin/support/desk", label: "Support desk", icon: "headset", module: "support", keywords: "agent console customer card canned replies" },
+  { href: "/admin/support/guide", label: "Guided scripts", icon: "headset", module: "support", keywords: "guide questionnaire call script gst msme trademark agent no training" },
   { href: "/admin/support", label: "Support & payments", icon: "headset", module: "support", keywords: "chat callbacks requests payments" },
   { href: "/admin/messages", label: "Messages", icon: "message", module: "messages", badge: "messages", keywords: "inbox" },
   { href: "/admin/notifications", label: "Notifications", icon: "mail", module: "messages", keywords: "broadcast bell templates delivery log push email" },

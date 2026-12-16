@@ -11,16 +11,38 @@ export function Present({ doc, brand, start = 0, values, onClose }: { doc: Doc; 
   const ref = useRef<HTMLDivElement>(null);
   const touch = useRef<number | null>(null);
   const go = useCallback((d: number) => setI((x) => Math.max(0, Math.min(doc.pages.length - 1, x + d))), [doc.pages.length]);
+  // Stable listener: a re-render (and effect re-run) in the middle of a key event must not drop it.
+  const fns = useRef({ go, onClose });
+  fns.current = { go, onClose };
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); go(1); }
-      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(-1); }
+      if (e.key === "Escape") fns.current.onClose();
+      else if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); fns.current.go(1); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); fns.current.go(-1); }
     };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [go, onClose]);
+    window.addEventListener("keydown", k, true);
+    return () => window.removeEventListener("keydown", k, true);
+  }, []);
+  // Fit the slide inside the stage keeping its exact aspect ratio.
+  const stage = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ w: number; h: number } | null>(null);
   const page = doc.pages[i]!;
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      const aw = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const ah = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const r = page.w / page.h;
+      const w = Math.min(aw, ah * r);
+      setFit({ w, h: w / r });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [page.w, page.h]);
   return (
     <div ref={ref} data-testid="present" role="dialog" aria-label="Presentation" className="fixed inset-0 z-[120] flex flex-col bg-black text-white"
       onTouchStart={(e) => (touch.current = e.touches[0]!.clientX)}
@@ -32,8 +54,8 @@ export function Present({ doc, brand, start = 0, values, onClose }: { doc: Doc; 
           <button type="button" aria-label="Close presentation" onClick={onClose} className="flex size-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"><X className="size-4" /></button>
         </div>
       </div>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center p-2 sm:p-6">
-        <svg viewBox={`0 0 ${page.w} ${page.h}`} className="max-h-full max-w-full bg-white shadow-2xl" style={{ aspectRatio: `${page.w} / ${page.h}`, height: "100%", width: "auto" }} data-testid="present-slide" data-w={page.w} data-h={page.h}>
+      <div ref={stage} className="relative flex min-h-0 flex-1 items-center justify-center p-2 sm:p-6">
+        <svg viewBox={`0 0 ${page.w} ${page.h}`} className="bg-white shadow-2xl" style={fit ? { width: fit.w, height: fit.h } : { aspectRatio: `${page.w} / ${page.h}`, height: "100%" }} data-testid="present-slide" data-w={page.w} data-h={page.h}>
           <PageContent page={page} brand={brand} values={values} px={1400} />
         </svg>
         <button type="button" aria-label="Previous slide" onClick={() => go(-1)} disabled={i === 0} className="absolute left-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 hover:bg-white/25 disabled:opacity-25"><ChevronLeft className="size-5" /></button>

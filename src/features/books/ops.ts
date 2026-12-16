@@ -453,3 +453,17 @@ export async function gstSettle(owner: Owner, p: { date: string; bankId: number 
   }
   return postJournal(owner, { date: p.date, memo: p.memo?.slice(0, 250) || "GST set-off and payment", source: "tds", by, lines });
 }
+
+/** Reverses any posted journal entry (manual or auto). Entries linked to a day-book row, bill or return must be cancelled from there instead. */
+export async function reverseEntryJournal(owner: Owner, journalId: number, by: string) {
+  const j = await one<{ id: number; reversed_by: number | null; reverses_id: number | null; is_closing: number; source: string }>(
+    "SELECT id, reversed_by, reverses_id, is_closing, source FROM sky_books_journal WHERE id = ? AND owner_role = ? AND owner_id = ?", [journalId, owner.role, owner.id]);
+  if (!j) throw new BooksError("That entry wasn't found.");
+  if (j.reversed_by || j.reverses_id) throw new BooksError("This entry is already reversed.");
+  if (j.is_closing || j.source === "closing" || j.source === "opening") throw new BooksError("Year-end and opening entries are changed from Year-end close / Opening balances.");
+  const linked = await one<{ n: number }>(
+    "SELECT (SELECT COUNT(*) FROM sky_books_entries WHERE journal_id = ? AND status = 'posted') + (SELECT COUNT(*) FROM sky_books_bills WHERE journal_id = ? AND status <> 'void') + (SELECT COUNT(*) FROM sky_books_returns WHERE (journal_id = ? OR refund_journal_id = ?) AND status <> 'void') AS n",
+    [journalId, journalId, journalId, journalId]);
+  if (Number(linked?.n ?? 0) > 0) throw new BooksError("This entry belongs to a day-book row, bill or return - cancel it there.");
+  await reverseJournal(owner, journalId, { by });
+}

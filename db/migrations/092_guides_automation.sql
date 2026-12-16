@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS sky_guide_runs (
 -- Old-business automation intake: a question tree per kind of business → a scored brief → routed to a team.
 CREATE TABLE IF NOT EXISTS sky_automation_questions (
   id         INT AUTO_INCREMENT PRIMARY KEY,
-  sector     VARCHAR(60)  NULL,                              -- sky_business_sectors.slug; NULL = asked of every business
+  sector     VARCHAR(60)  NOT NULL DEFAULT '',               -- sky_business_sectors.slug; '' = asked of every business
   grp        VARCHAR(20)  NOT NULL DEFAULT 'processes',      -- processes, pain, volume, systems, goal
   q_key      VARCHAR(40)  NOT NULL,
   label      VARCHAR(255) NOT NULL,

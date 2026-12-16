@@ -43,7 +43,7 @@ export default async function SupportDeskPage({ searchParams }: { searchParams: 
           <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink sm:text-[28px]">Support desk</h1>
           <p className="mt-0.5 text-sm text-muted">Type who is calling — ID, e-mail, mobile or order code. Press <kbd className="rounded bg-mist px-1.5 text-[11px] font-semibold">/</kbd> to jump here, <kbd className="rounded bg-mist px-1.5 text-[11px] font-semibold">Alt</kbd>+<kbd className="rounded bg-mist px-1.5 text-[11px] font-semibold">1–9</kbd> copies a reply.</p>
         </div>
-        <Link href="/admin/support" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-[13px] font-semibold hover:border-ink"><Headset className="size-4" /> Live chats & call-backs</Link>
+        <div className="flex flex-wrap gap-2"><Link href="/admin/support/guide" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-semibold text-white">Guided scripts</Link><Link href="/admin/support" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-[13px] font-semibold hover:border-ink"><Headset className="size-4" /> Live chats & call-backs</Link></div>
       </div>
       <div className="mb-4 max-w-3xl"><SearchBox q={q} action="/admin/support/desk" autoFocus placeholder="Who is calling? ID, e-mail, mobile, name or order code" /></div>
 

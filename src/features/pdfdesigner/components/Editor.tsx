@@ -604,6 +604,7 @@ export function Editor(props: EditorProps) {
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
     const down = (e: KeyboardEvent) => {
       const s = stateRef.current;
+      if (document.querySelector('[data-testid="present"]')) return; // slideshow owns the keyboard
       if (e.key === " " && !typing(e.target)) { spaceDown.current = true; e.preventDefault(); return; }
       if (typing(e.target)) return;
       const mod = e.ctrlKey || e.metaKey;
@@ -905,9 +906,17 @@ export function Editor(props: EditorProps) {
                   </g>
                   {showHandles && only && (
                     <g transform={`translate(${only.x + only.w / 2} ${only.y + only.h / 2}) rotate(${only.rot})`}>
-                      {(only.type === "line" ? (["w", "e"] as Handle[]) : HANDLES).map((h) => {
+                      {(only.type === "line" ? (["w", "e"] as Handle[]) : HANDLES).filter((h) => {
+                        // Small boxes: edge handles would cover the box itself and steal the drag — keep corners only.
+                        if (only.type === "line") return true;
+                        const bigPx = (coarse ? hs * 1.6 : hs) * zoom;
+                        if (h === "n" || h === "s") return only.h * zoom >= bigPx * 2.4;
+                        if (h === "e" || h === "w") return only.w * zoom >= bigPx * 2.4;
+                        return true;
+                      }).map((h) => {
                         const pos = handlePos(only, h);
-                        const big = coarse ? hs * 1.6 : hs;
+                        const isCorner = h.length === 2;
+                        const big = Math.min(coarse ? hs * 1.6 : hs, isCorner && only.type !== "line" ? Math.min(only.w, only.h) * 0.32 : Infinity);
                         return (
                           <g key={h} data-handle={h} style={{ cursor: handleCursor(h, only.rot) }}>
                             <rect x={pos.x - big} y={pos.y - big} width={big * 2} height={big * 2} fill="transparent" />

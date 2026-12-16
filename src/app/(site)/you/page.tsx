@@ -17,6 +17,8 @@ import { BusinessExplorer } from "@/features/home/you/BusinessExplorer";
 import { PlansGrid } from "@/features/home/you/PlansGrid";
 import { StorefrontFeed } from "@/features/home/you/StorefrontFeed";
 import { ExpertsShowcase } from "@/features/experts/components/ExpertsShowcase";
+import { flag } from "@/features/admin/flags";
+import { FutureTeaser } from "@/features/ventures/components/Cards";
 import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
 
 export const metadata: Metadata = {
@@ -55,6 +57,8 @@ export default async function YouPage() {
 
       <div className="space-y-16 pt-14 sm:space-y-20 sm:pt-16">
         <section className="wrap"><BecomeInfluencerBanner variant="you" /></section>
+
+        {(await flag("ventures_public", true)) && <FutureTeaser />}
 
         {/* Five steps */}
         <section className="wrap">

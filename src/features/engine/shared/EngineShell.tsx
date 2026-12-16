@@ -95,6 +95,7 @@ export function EngineShell({
       items: [
         { href: "/engine/orders", label: "Orders", icon: ShoppingBag },
         { href: "/engine/invoices", label: "Invoices & bills", icon: Receipt },
+        { href: "/engine/books", label: "Books & tax", icon: Landmark },
         { href: "/engine/messages", label: "Business chat", icon: MessageSquareText },
         { href: "/engine/suppliers", label: "Suppliers", icon: Truck },
         { href: "/engine/supply", label: "Supply network", icon: Network },
@@ -109,6 +110,7 @@ export function EngineShell({
         { href: "/engine/growth", label: "Growth", icon: Rocket },
         { href: "/engine/leadgen", label: "Lead generator", icon: Magnet },
         { href: "/engine/promote", label: "Promote", icon: Megaphone },
+        { href: "/engine/future", label: "Future ventures", icon: Rocket },
         { href: "/engine/ads", label: "Sky Ads", icon: BadgeIndianRupee },
         { href: "/engine/sales", label: "Upcoming sales", icon: BadgePercent },
         { href: "/engine/influencers", label: "Creators & influencers", icon: Clapperboard },

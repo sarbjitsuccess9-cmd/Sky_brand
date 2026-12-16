@@ -11,13 +11,15 @@ export type RevenueRow = { key: string; label: string; count: number; base: numb
 export async function platformRevenue(fy: number) {
   const { from, to } = fyRange(fy);
   const p = [from, to];
-  const where = "status = 'paid' AND purpose <> 'test_payment' AND DATE(COALESCE(paid_at, created_at)) BETWEEN ? AND ?";
-  const [byPurpose, byPlan, byMonth, totals] = await Promise.all([
+  // wallet top-ups and creator-campaign funds are held for customers (a liability), so they are not revenue
+  const where = "status = 'paid' AND purpose NOT IN ('test_payment','ad_wallet','influencer_campaign') AND DATE(COALESCE(paid_at, created_at)) BETWEEN ? AND ?";
+  const [byPurpose, byPlan, byMonth, totals, held] = await Promise.all([
     query<{ purpose: string; n: number; base: number; total: number }>(`SELECT purpose, COUNT(*) AS n, SUM(amount) AS base, SUM(total) AS total FROM sky_payments WHERE ${where} GROUP BY purpose ORDER BY total DESC`, p),
     query<{ plan: string; n: number; base: number; total: number }>(
       `SELECT SUBSTRING_INDEX(ref_id, ':', 1) AS plan, COUNT(*) AS n, SUM(amount) AS base, SUM(total) AS total FROM sky_payments WHERE ${where} AND purpose IN ('plan','plan_renewal','subscription_cycle','pro_plan','mlm_plan') GROUP BY plan ORDER BY total DESC`, p),
     query<{ ym: string; total: number; base: number }>(`SELECT DATE_FORMAT(COALESCE(paid_at, created_at), '%Y-%m') AS ym, SUM(total) AS total, SUM(amount) AS base FROM sky_payments WHERE ${where} GROUP BY ym ORDER BY ym`, p),
     one<{ n: number; base: number; total: number }>(`SELECT COUNT(*) AS n, SUM(amount) AS base, SUM(total) AS total FROM sky_payments WHERE ${where}`, p),
+    one<{ n: number; total: number | null }>(`SELECT COUNT(*) AS n, SUM(total) AS total FROM sky_payments WHERE status = 'paid' AND purpose IN ('ad_wallet','influencer_campaign') AND DATE(COALESCE(paid_at, created_at)) BETWEEN ? AND ?`, p),
   ]);
   const mk = (key: string, label: string, r: { n: number; base: number; total: number }): RevenueRow => ({ key, label, count: Number(r.n), base: r2(Number(r.base)), gst: r2(Number(r.total) - Number(r.base)), total: r2(Number(r.total)) });
   return {
@@ -25,6 +27,7 @@ export async function platformRevenue(fy: number) {
     byPurpose: byPurpose.map((r) => mk(r.purpose, PURPOSE_LABEL[r.purpose] ?? r.purpose, r)),
     byPlan: byPlan.map((r) => mk(r.plan || "-", r.plan || "Unspecified", r)),
     byMonth: byMonth.map((r) => ({ ym: r.ym, total: r2(Number(r.total)), base: r2(Number(r.base)) })),
+    held: { count: Number(held?.n ?? 0), total: r2(Number(held?.total ?? 0)) },
     totals: { count: Number(totals?.n ?? 0), base: r2(Number(totals?.base ?? 0)), gst: r2(Number(totals?.total ?? 0) - Number(totals?.base ?? 0)), total: r2(Number(totals?.total ?? 0)) },
   };
 }

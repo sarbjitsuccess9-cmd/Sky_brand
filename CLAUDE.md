@@ -27,6 +27,7 @@ existing **mvogms MySQL schema**. Don't read the whole repo — use the map belo
 | Funding & loans (every panel) + lender desk | `/*/funding`, `/admin/lender-desk` | `src/features/funding` | docs/modules/funding.md |
 | Setup gate, merchant gateways, upcoming sales | `/engine/setup`, `/engine/gateways`, `/sales` | `src/features/engine/setup`, `gateways`, `sales` | docs/modules/setup-gateways-sales.md |
 | Programs (one at a time), app config | `/programs`, `/admin/app-config`, `/api/app-config` | `src/features/programs`, `appConfig` | docs/modules/programs.md |
+| PDF designer (visual templates: catalogue, price list, brochure, certificate, flyer, 16:9 slides; brand kit logos/tokens; From-my-PDF backgrounds; export in the browser) | `/engine/pdf`, `/seller/pdf`, `/admin/pdf` | `src/features/pdfdesigner` | docs/modules/pdfdesigner.md |
 | Invoicing / bill generator (Ignite+; admin has its own) | `/engine/invoices/*`, `/admin/invoices/*`, `/i/[token]`, `/api/invoicing/*` | `src/features/invoicing` | docs/modules/invoicing.md, invoicing-reports.md |
 | Webinars (state/city/country events, tickets, host, reminders) | `/webinars/*`, `/admin/webinars` | `src/features/webinars` | docs/modules/webinars.md |
 | Visibility: highlights, ranking, promotions, reviews | `/engine\|seller/promote`, `/admin/visibility` | `src/features/visibility`, `reviews` | docs/modules/visibility.md |

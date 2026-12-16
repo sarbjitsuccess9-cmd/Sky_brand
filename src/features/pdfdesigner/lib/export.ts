@@ -1,6 +1,7 @@
 // Builds the real PDF in the browser with pdf-lib: backgrounds from uploaded PDFs stay vector, logos/pictures are embedded,
 // text is real selectable text (fonts embedded + subset), shapes are vector. Uses the same text layout as the editor.
 import { PDFDocument, StandardFonts, rgb, pushGraphicsState, popGraphicsState, concatTransformationMatrix, clip, endPath, moveTo, lineTo, appendBezierCurve, closePath, type PDFFont, type PDFImage, type PDFPage, type PDFEmbeddedPage } from "pdf-lib";
+import "regenerator-runtime/runtime"; // @pdf-lib/fontkit's Indic shaper (Devanagari) needs it
 import fontkit from "@pdf-lib/fontkit";
 import { brandValues, fillTokens, isPlainAdj, type Adj, type Brand, type Doc, type El, type PicEl, type Page, type ShapeEl, type TextEl } from "../types";
 import { fontDef, fontFile, devaFile, type FontDef } from "./fontDefs";

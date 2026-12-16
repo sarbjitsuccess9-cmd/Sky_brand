@@ -7,7 +7,7 @@ import { audit } from "@/features/admin/audit";
 import type { ActionResult } from "@/features/admin/types";
 import { emitEvent } from "@/features/automation/emit";
 import { BooksAuthError, resolveBooks, type BooksAccess, type BooksNeed } from "./owner";
-import { BooksError, bankById, ensureBooks } from "./core";
+import { BooksError, bankById, ensureBooks, listParties } from "./core";
 import {
   addAccount, addBank, addTdsReceived, archiveParty, createBill, createEntry, depositTds, gstSettle, manualJournal, payBill, recordReturn, reverseEntryJournal, saveParty, saveSettings,
   setLockDate, setOpeningBalances, settleReturn, voidBill, voidEntry, voidReturn,
@@ -18,7 +18,7 @@ import {
   addItem, createFiling, event, getFiling, requestCaCase, saveBooksFile, setDeadlineStatus, setItemStatus, updateFiling, type Filing,
 } from "./filings";
 import { buildReport } from "./reports";
-import { loadTaxRates, addRate } from "./tax";
+import { loadTaxRates, addRate, tdsRates } from "./tax";
 import { computeTax, BLANK_INPUT, type TaxInput } from "./taxCalc";
 import { setConfig } from "./config";
 import { booksBase, currentFy, fyLabel, isDate, isReportId, num, r2, todayISO, type EntryKind, type ReturnKind } from "./types";
@@ -100,7 +100,7 @@ export const saveEntryAction: Act = async (_p, fd) =>
     const kind = s(fd, "kind") as EntryKind;
     await createEntry(a.owner, {
       kind, date: s(fd, "date") || todayISO(), partyId: id(fd, "partyId"), accountId: id(fd, "accountId"), bankId: id(fd, "bankId"), toBankId: id(fd, "toBankId"), amount: n(fd, "amount"),
-      gstRate: n(fd, "gstRate"), gstMode: s(fd, "gstMode") === "incl" ? "incl" : "excl", intra: s(fd, "intra") !== "0", itc: s(fd, "itc") !== "0", ref: s(fd, "ref"), note: s(fd, "note"), billId: id(fd, "billId"),
+      gstRate: n(fd, "gstRate"), gstMode: s(fd, "gstMode") === "incl" ? "incl" : "excl", intra: s(fd, "intra") !== "0", itc: fd.has("itc"), ref: s(fd, "ref"), note: s(fd, "note"), billId: id(fd, "billId"),
     }, a.actor.tag);
     return "Saved to your day book.";
   }, { action: "books.entry.create" });
@@ -116,9 +116,13 @@ export const voidEntryAction: Act = async (_p, fd) =>
 // ── bills ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export const saveBillAction: Act = async (_p, fd) =>
   run("edit", async (a) => {
+    const date = s(fd, "date") || todayISO();
+    const section = s(fd, "tdsSection") || null;
+    let tdsRate = n(fd, "tdsRate");
+    if (section && !(tdsRate > 0)) tdsRate = (await tdsRates(date)).find((t) => t.section === section)?.rate ?? 0;
     await createBill(a.owner, {
-      partyId: id(fd, "partyId") ?? 0, billNo: s(fd, "billNo"), date: s(fd, "date") || todayISO(), dueDate: s(fd, "dueDate") || null, accountId: id(fd, "accountId") ?? 0, amount: n(fd, "amount"),
-      gstRate: n(fd, "gstRate"), gstMode: s(fd, "gstMode") === "incl" ? "incl" : "excl", intra: s(fd, "intra") !== "0", itc: s(fd, "itc") !== "0", tdsSection: s(fd, "tdsSection") || null, tdsRate: n(fd, "tdsRate"), note: s(fd, "note"),
+      partyId: id(fd, "partyId") ?? 0, billNo: s(fd, "billNo"), date, dueDate: s(fd, "dueDate") || null, accountId: id(fd, "accountId") ?? 0, amount: n(fd, "amount"),
+      gstRate: n(fd, "gstRate"), gstMode: s(fd, "gstMode") === "incl" ? "incl" : "excl", intra: s(fd, "intra") !== "0", itc: fd.has("itc"), tdsSection: section, tdsRate, note: s(fd, "note"),
     }, a.actor.tag);
     return "Bill saved. It shows under what you owe.";
   }, { action: "books.bill.create" });
@@ -194,8 +198,17 @@ export const reverseJournalAction: Act = async (_p, fd) =>
 // ── returns, TDS, GST ──────────────────────────────────────────────────────────────────────────────────────────────────────
 export const recordReturnAction: Act = async (_p, fd) =>
   run("edit", async (a) => {
+    const kind = s(fd, "kind") as ReturnKind;
+    let partyId = id(fd, "partyId");
+    const typed = s(fd, "partyName");
+    if (!partyId && typed.length >= 2) {
+      // a name typed instead of picked becomes a party, so the dues show on its ledger
+      const supplierSide = kind === "purchase_return" || kind === "debit_note";
+      const same = (await listParties(a.owner)).find((p) => p.name.toLowerCase() === typed.toLowerCase());
+      partyId = same?.id ?? (await saveParty(a.owner, { kind: supplierSide ? "supplier" : "customer", name: typed }));
+    }
     await recordReturn(a.owner, {
-      kind: s(fd, "kind") as ReturnKind, date: s(fd, "date") || todayISO(), partyId: id(fd, "partyId"), partyName: s(fd, "partyName"), refText: s(fd, "refText"), amount: n(fd, "amount"), gstRate: n(fd, "gstRate"),
+      kind, date: s(fd, "date") || todayISO(), partyId, partyName: typed, refText: s(fd, "refText"), amount: n(fd, "amount"), gstRate: n(fd, "gstRate"),
       gstMode: s(fd, "gstMode") === "incl" ? "incl" : "excl", intra: s(fd, "intra") !== "0", reason: s(fd, "reason"), bankId: id(fd, "bankId"),
     }, a.actor.tag);
     return "Return recorded and posted to your books.";
@@ -317,7 +330,7 @@ export const uploadFileAction: Act = async (_p, fd) =>
     const f = await mine(a, id(fd, "filingId"));
     const kind = s(fd, "kind") === "ack" ? "ack" : s(fd, "kind") === "attachment" ? "attachment" : "item";
     const file = fd.get("file");
-    if (!(file instanceof File) || !file.size) throw new BooksError("Choose a file to upload (PDF, image, Excel or CSV - up to 10 MB).");
+    if (!(file instanceof File) || !file.size) throw new BooksError("Choose a file to upload (PDF, image, Excel or CSV - up to 15 MB).");
     const itemId = id(fd, "itemId");
     await saveBooksFile({ role: f.owner_role as "admin" | "entrepreneur", id: f.owner_id }, f.id, itemId, kind, file, a.actor.tag);
     if (itemId && kind === "item") await exec("UPDATE sky_books_filing_items SET status = 'received' WHERE id = ? AND filing_id = ? AND status = 'pending'", [itemId, f.id]);

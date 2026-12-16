@@ -63,9 +63,11 @@ export async function syncDeadlines(owner: Owner, fy: number): Promise<number> {
   const s = await ensureBooks(owner);
   const rules = await query<Rule>("SELECT rule_key, form_code, title, category, frequency, applies, due_day, due_month, month_offset, pct, note FROM sky_books_due_rules WHERE is_active = 1 AND effective_from <= ? ORDER BY id", [fyRange(fy).to]);
   const want = new Map<string, { rule: Rule; label: string; due: string }>();
+  const since = String((s as Settings & { created_at?: string }).created_at ?? "").slice(0, 10);
   for (const r of rules) {
     if (!appliesTo(r.applies, s)) continue;
-    for (const p of periodsFor(r, fy)) want.set(`${r.rule_key}|${p.label}`, { rule: r, ...p });
+    // periodic returns that fell due before the books were opened are history, not to-dos (annual ITR / ROC dates are always kept)
+    for (const p of periodsFor(r, fy)) if ((r.frequency === "annual" && r.category !== "advance_tax") || !since || p.due >= since) want.set(`${r.rule_key}|${p.label}`, { rule: r, ...p });
   }
   let added = 0;
   for (const [, w] of want) {
@@ -339,7 +341,7 @@ export async function requestCaCase(f: Filing): Promise<{ ok: boolean; code?: st
 }
 export async function caseInfo(code: string | null) {
   if (!code) return null;
-  return one<{ code: string; status: string; fee: number; fee_status: string; name: string }>("SELECT c.code, c.status, c.fee, c.fee_status, t.name FROM sky_doc_cases c JOIN sky_doc_types t ON t.id = c.type_id WHERE c.code = ?", [code]);
+  return one<{ id: number; code: string; status: string; fee: number; fee_status: string; name: string }>("SELECT c.id, c.code, c.status, c.fee, c.fee_status, t.name FROM sky_doc_cases c JOIN sky_doc_types t ON t.id = c.type_id WHERE c.code = ?", [code]);
 }
 
 /** Oversight: CA-style tax cases in docmgmt (ITR, GST/TDS returns) across all clients. */
