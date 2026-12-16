@@ -105,6 +105,8 @@ export const JOB_HANDLERS: Record<string, JobFn> = {
     return runSummary(await runPlanExpiry());
   },
   "leadgen.batches": async () => (await import("@/features/leadgen/admin/core")).runBatchSweep(), // LG
+  "books.sync": async () => (await import("@/features/books/jobs")).runBooksSync(), // FB
+  "books.reminders": async () => (await import("@/features/books/jobs")).runBooksReminders(), // FB
   "notifications.sweep": async () => {
     const { runNotificationSweep } = await import("@/features/notifications/sweep");
     const r = await runNotificationSweep();

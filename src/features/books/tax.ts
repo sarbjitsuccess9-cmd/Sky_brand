@@ -1,5 +1,5 @@
 import "server-only";
-import { query } from "@/lib/db";
+import { exec, query } from "@/lib/db";
 import type { RegimeRates, Slab, TaxRates } from "./taxCalc";
 import { currentFy } from "./types";
 
@@ -50,4 +50,13 @@ export async function tdsRates(asOf: string): Promise<TdsRate[]> {
 
 export async function allRates(): Promise<Row[]> {
   return query<Row>("SELECT id, group_key, regime, band, key_name, lower_amt, upper_amt, rate, amount, label, DATE_FORMAT(effective_from,'%Y-%m-%d') AS effective_from, DATE_FORMAT(effective_to,'%Y-%m-%d') AS effective_to, source_note FROM sky_books_rates ORDER BY group_key, regime, band, key_name, lower_amt, effective_from DESC").catch(() => []);
+}
+
+/** Staff add a dated rate: a later effective date supersedes the older row (the old one is kept for past years). */
+export async function addRate(r: { group: string; regime: string; band: string; key: string; lower: number; upper: number | null; rate: number; amount: number; label: string; from: string; note: string }) {
+  await exec(
+    `INSERT INTO sky_books_rates (group_key, regime, band, key_name, lower_amt, upper_amt, rate, amount, label, effective_from, source_note)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE upper_amt = VALUES(upper_amt), rate = VALUES(rate), amount = VALUES(amount), label = VALUES(label), source_note = VALUES(source_note)`,
+    [r.group, r.regime, r.band, r.key, r.lower, r.upper, r.rate, r.amount, r.label.slice(0, 160), r.from, r.note.slice(0, 200)],
+  );
 }

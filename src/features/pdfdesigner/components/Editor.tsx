@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
-  AlignCenterHorizontal, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, AlignCenterVertical, ArrowLeft, Circle, Download, Hand, Image as ImageIcon,
+  ArrowLeft, Circle, Download, Hand, Image as ImageIcon,
   Layers, Loader2, Minus, MousePointer2, Presentation, Redo2, Ruler, Settings2, Square, Type, Undo2, Wand2, ZoomIn, ZoomOut, Stamp, FileStack, Maximize, X, SquareDashed,
 } from "lucide-react";
 import { cn } from "@/lib/utils";

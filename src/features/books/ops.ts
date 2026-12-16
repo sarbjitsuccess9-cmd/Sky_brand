@@ -1,7 +1,7 @@
 import "server-only";
 import { exec, one, query, transaction } from "@/lib/db";
 import {
-  accountById, accountMap, assertUnlocked, bankById, BooksError, listBanks, need, partyById, postJournal, reverseJournal, type Account,
+  accountBalance, accountById, accountMap, assertUnlocked, bankById, BooksError, listBanks, need, partyById, postJournal, reverseJournal, type Account,
 } from "./core";
 import { fyOf, isDate, quarterOf, r2, type EntryKind, type Owner, type ReturnKind } from "./types";
 
@@ -373,4 +373,83 @@ export async function addBank(owner: Owner, b: { name: string; kind: string; las
   const aid = await addAccount(owner, { code: String(code), name: b.name, type: "asset", subtype: kind === "cash" ? "cash" : "bank" });
   const existing = await listBanks(owner);
   await exec("INSERT INTO sky_books_banks (owner_role, owner_id, name, kind, account_id, last4, is_default) VALUES (?,?,?,?,?,?,?)", [owner.role, owner.id, b.name.trim().slice(0, 120), kind, aid, (b.last4 ?? "").replace(/\D/g, "").slice(-4), existing.length ? 0 : 1]);
+}
+
+// ── parties, settings, manual journal, GST set-off ─────────────────────────────────────────────────────────────────────────
+export type PartyInput = { id?: number; kind: string; name: string; gstin?: string; pan?: string; mobile?: string; email?: string; stateCode?: string; tdsSection?: string; notes?: string };
+export async function saveParty(owner: Owner, p: PartyInput): Promise<number> {
+  const name = p.name.trim();
+  if (name.length < 2) throw new BooksError("Add the party's name.");
+  const kind = ["customer", "supplier", "both", "other"].includes(p.kind) ? p.kind : "customer";
+  const gstin = (p.gstin ?? "").trim().toUpperCase();
+  if (gstin && !/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(gstin)) throw new BooksError("That GSTIN doesn't look right (15 characters).");
+  const pan = (p.pan ?? "").trim().toUpperCase();
+  if (pan && !/^[A-Z]{5}\d{4}[A-Z]$/.test(pan)) throw new BooksError("A PAN looks like ABCDE1234F.");
+  const v = [kind, name.slice(0, 190), gstin, pan, (p.mobile ?? "").slice(0, 20), (p.email ?? "").slice(0, 150), (p.stateCode ?? gstin.slice(0, 2)).slice(0, 2), p.tdsSection ? p.tdsSection.slice(0, 10) : null, (p.notes ?? "").slice(0, 255)];
+  if (p.id) {
+    const r = await exec("UPDATE sky_books_parties SET kind=?, name=?, gstin=?, pan=?, mobile=?, email=?, state_code=?, tds_section=?, notes=? WHERE id = ? AND owner_role = ? AND owner_id = ?", [...v, p.id, owner.role, owner.id]);
+    if (!r.affectedRows) throw new BooksError("That party wasn't found.");
+    return p.id;
+  }
+  const r = await exec("INSERT INTO sky_books_parties (kind, name, gstin, pan, mobile, email, state_code, tds_section, notes, owner_role, owner_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)", [...v, owner.role, owner.id]);
+  return r.insertId;
+}
+export async function archiveParty(owner: Owner, id: number) {
+  const used = await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_books_lines l JOIN sky_books_journal j ON j.id = l.journal_id WHERE l.party_id = ? AND j.owner_role = ? AND j.owner_id = ?", [id, owner.role, owner.id]);
+  if (Number(used?.n ?? 0) > 0) throw new BooksError("This party has entries, so it can't be removed - it stays in your ledger.");
+  await exec("UPDATE sky_books_parties SET is_active = 0 WHERE id = ? AND owner_role = ? AND owner_id = ?", [id, owner.role, owner.id]);
+}
+
+export type SettingsPatch = { businessName: string; entityType: string; pan: string; gstin: string; gstRegistered: boolean; gstFiling: string; stateCode: string; tdsDeductor: boolean; auditApplicable: boolean; presumptive: string; taxRegime: string };
+export async function saveSettings(owner: Owner, s: SettingsPatch) {
+  const pan = s.pan.trim().toUpperCase();
+  if (pan && !/^[A-Z]{5}\d{4}[A-Z]$/.test(pan)) throw new BooksError("A PAN looks like ABCDE1234F.");
+  const gstin = s.gstin.trim().toUpperCase();
+  if (gstin && !/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(gstin)) throw new BooksError("That GSTIN doesn't look right (15 characters).");
+  if (s.gstRegistered && !gstin) throw new BooksError("Add your GSTIN, or switch off GST registered.");
+  const entity = ["proprietor", "individual", "partnership", "llp", "company"].includes(s.entityType) ? s.entityType : "proprietor";
+  await exec(
+    `UPDATE sky_books_settings SET business_name = ?, entity_type = ?, pan = ?, gstin = ?, gst_registered = ?, gst_filing = ?, state_code = ?, tds_deductor = ?, audit_applicable = ?, presumptive = ?, tax_regime = ? WHERE owner_role = ? AND owner_id = ?`,
+    [s.businessName.trim().slice(0, 190), entity, pan, gstin, s.gstRegistered ? 1 : 0, s.gstFiling === "quarterly" ? "quarterly" : "monthly", (gstin ? gstin.slice(0, 2) : s.stateCode).slice(0, 2), s.tdsDeductor ? 1 : 0, s.auditApplicable ? 1 : 0, ["44AD", "44ADA"].includes(s.presumptive) ? s.presumptive : "none", s.taxRegime === "old" ? "old" : "new", owner.role, owner.id],
+  );
+}
+export async function setLockDate(owner: Owner, date: string | null) {
+  if (date && !isDate(date)) throw new BooksError("Pick a valid date.");
+  await exec("UPDATE sky_books_settings SET lock_date = ? WHERE owner_role = ? AND owner_id = ?", [date || null, owner.role, owner.id]);
+}
+
+export async function manualJournal(owner: Owner, i: { date: string; memo: string; lines: { accountId: number; debit: number; credit: number; partyId?: number | null; note?: string }[] }, by: string) {
+  if (!isDate(i.date)) throw new BooksError("Pick a valid date.");
+  if (i.memo.trim().length < 3) throw new BooksError("Say what this entry is for.");
+  const ids = [...new Set(i.lines.map((l) => l.accountId))];
+  const have = ids.length ? await query<{ id: number }>("SELECT id FROM sky_books_accounts WHERE owner_role = ? AND owner_id = ? AND is_active = 1 AND id IN (?)", [owner.role, owner.id, ids]) : [];
+  if (have.length !== ids.length) throw new BooksError("One of the accounts wasn't found.");
+  const dr = r2(i.lines.reduce((s, l) => s + l.debit, 0)), cr = r2(i.lines.reduce((s, l) => s + l.credit, 0));
+  if (dr !== cr) throw new BooksError(`Debits (${dr}) and credits (${cr}) must match.`);
+  return postJournal(owner, { date: i.date, memo: i.memo.trim().slice(0, 250), source: "manual", by, lines: i.lines });
+}
+
+/** Set-off of GST for a period: output tax is cleared against input credit (IGST, then CGST, then SGST) and the rest is paid from a bank account. A working entry - the real challan is yours. */
+export async function gstSettle(owner: Owner, p: { date: string; bankId: number | null; memo?: string }, by: string) {
+  if (!isDate(p.date)) throw new BooksError("Pick a valid date.");
+  const m = await accountMap(owner);
+  const bal = async (k: string) => { const a = m.get(k); return a ? { a, v: await accountBalance(owner, a.id, p.date) } : null; };
+  const outs = (await Promise.all(["gst_out_cgst", "gst_out_sgst", "gst_out_igst", "gst_out_cess", "gst_out_generic"].map(bal))).filter((x): x is NonNullable<typeof x> => !!x).map((x) => ({ a: x.a, v: r2(-x.v) })).filter((x) => x.v > 0.004);
+  const ins = (await Promise.all(["gst_in_igst", "gst_in_cgst", "gst_in_sgst"].map(bal))).filter((x): x is NonNullable<typeof x> => !!x).map((x) => ({ a: x.a, v: x.v })).filter((x) => x.v > 0.004);
+  const outTotal = r2(outs.reduce((s, x) => s + x.v, 0));
+  if (outTotal <= 0.004) throw new BooksError("There is no GST payable to settle.");
+  let left = outTotal;
+  const lines: { accountId: number; debit?: number; credit?: number; note?: string }[] = outs.map((o) => ({ accountId: o.a.id, debit: o.v, note: "Output tax cleared" }));
+  for (const i of ins) {
+    if (left <= 0.004) break;
+    const use = r2(Math.min(i.v, left));
+    lines.push({ accountId: i.a.id, credit: use, note: "Input credit used" });
+    left = r2(left - use);
+  }
+  if (left > 0.004) {
+    const bank = await bankById(owner, p.bankId);
+    if (!bank) throw new BooksError("Pick the account the GST was paid from.");
+    lines.push({ accountId: bank.account_id, credit: left, note: "GST paid in cash" });
+  }
+  return postJournal(owner, { date: p.date, memo: p.memo?.slice(0, 250) || "GST set-off and payment", source: "tds", by, lines });
 }

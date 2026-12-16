@@ -112,7 +112,7 @@ export async function returnsLedger(owner: Owner, f: { q?: string; from?: string
     const sr = await query<Record<string, any>>( // eslint-disable-line @typescript-eslint/no-explicit-any
       `SELECT s.id, s.order_id, s.product_name, s.customer_name, s.refund_amount, s.status, s.reason, DATE_FORMAT(s.created_at,'%Y-%m-%d') AS d,
         (SELECT r.id FROM sky_books_returns r WHERE r.owner_role = ? AND r.owner_id = ? AND r.source = 'seller_return' AND r.source_id = s.id LIMIT 1) AS rec
-       FROM seller_returns s WHERE s.seller_role = ? AND s.seller_id = ? ORDER BY s.id DESC LIMIT 200`, [owner.role, owner.id, owner.role === "admin" ? "sky" : "entrepreneur", owner.role === "admin" ? 0 : owner.id]).catch(() => []);
+       FROM seller_returns s WHERE ${owner.role === "admin" ? "1 = 1" : "s.seller_role = 'entrepreneur' AND s.seller_id = ?"} ORDER BY s.id DESC LIMIT 200`, owner.role === "admin" ? [owner.role, owner.id] : [owner.role, owner.id, owner.id]).catch(() => []);
     for (const s of sr) out.push({ key: `m${s.id}`, origin: "marketplace", id: s.id, date: s.d, kind: "marketplace_return", party: s.customer_name ?? "", ref: `Order #${s.order_id} · ${s.product_name ?? ""}`.slice(0, 80), base: Number(s.refund_amount), gst: 0, total: Number(s.refund_amount), status: s.status, reason: s.reason, recorded: !!s.rec });
   }
   const q = f.q?.trim().toLowerCase();
