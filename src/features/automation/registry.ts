@@ -3,7 +3,7 @@ import { exec, one, query } from "@/lib/db";
 import { flag } from "@/features/admin/flags";
 import { notify, notifyTemplate, staffTargets } from "@/features/notifications/notify";
 import { recipientsFor } from "@/features/notifications/recipients";
-import { sendEmail } from "@/features/email/emailjs";
+import { sendEmail } from "@/features/email/mailer";
 import { autoReplyToChat, draftForRequest, suggestChatReply } from "./ai/chat";
 import { aiClassify, aiStatus } from "./ai";
 import { render, safeJson, getPath, type EventCtx } from "./conditions";

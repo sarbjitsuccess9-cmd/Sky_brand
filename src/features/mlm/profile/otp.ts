@@ -1,10 +1,10 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { allow } from "@/lib/rateLimit";
-import { createEmailOtp, verifyEmailOtp } from "@/features/email/emailjs";
+import { createEmailOtp, verifyEmailOtp } from "@/features/email/mailer";
 
 // Member-panel one-time codes (change password, confirm a new email). The code is generated, hashed, expired (10 min)
-// and attempt-limited by the shared EmailJS module (src/features/email/emailjs.ts); it is mailed to the member and
+// and attempt-limited by the shared email module (src/features/email/mailer.ts); it is mailed to the member and
 // never returned to the browser or put in a URL. This file only adds per-member throttling and the subject keys.
 
 export type OtpPurpose = "password" | "email";

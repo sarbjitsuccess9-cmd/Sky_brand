@@ -4,66 +4,86 @@ import { exec, one } from "@/lib/db";
 import { env } from "@/lib/env";
 import { allow, clientIp } from "@/lib/rateLimit";
 
-// Transactional email through the EmailJS REST API + one-time email codes. Docs: docs/modules/email.md.
-// Env: EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY, EMAILJS_PRIVATE_KEY.
-// The EmailJS dashboard must have "Allow EmailJS API for non-browser applications" switched on (Account → Security).
+// Transactional email through your OWN mailbox over SMTP (no paid email service). Docs: docs/modules/email.md.
+// Env: SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, MAIL_FROM  (e.g. your Hostinger mailbox).
 
-const cfg = () => ({
-  serviceId: process.env.EMAILJS_SERVICE_ID ?? "",
-  templateId: process.env.EMAILJS_TEMPLATE_ID ?? "",
-  publicKey: process.env.EMAILJS_PUBLIC_KEY ?? "",
-  privateKey: process.env.EMAILJS_PRIVATE_KEY ?? "",
-});
+const cfg = () => {
+  const port = Number(process.env.SMTP_PORT || 465);
+  return {
+    host: process.env.SMTP_HOST ?? "",
+    port,
+    secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE !== "false" && process.env.SMTP_SECURE !== "0" : port === 465,
+    user: process.env.SMTP_USER ?? "",
+    pass: process.env.SMTP_PASS ?? "",
+    from: process.env.MAIL_FROM || (process.env.SMTP_USER ? `Sky Brand <${process.env.SMTP_USER}>` : ""),
+  };
+};
 
-export const emailjsEnabled = () => {
+/** True when an SMTP mailbox is configured. */
+export const emailEnabled = () => {
   const c = cfg();
-  return Boolean(c.serviceId && c.templateId && c.publicKey && c.privateKey);
+  return Boolean(c.host && c.user && c.pass && c.from);
 };
 
 export type SendEmailInput = {
   to: string;
   subject: string;
-  /** Extra template variables (e.g. { message: "…", name: "Meera" }). `to_email` and `subject` are always added. */
+  /** `message` is the plain-text body. Other keys (name, link…) are accepted for older callers and ignored. */
   templateParams?: Record<string, string | number>;
-  /** Override the default template id (e.g. a separate "OTP" template). */
-  templateId?: string;
+  /** Optional ready-made HTML body. */
+  html?: string;
 };
 export type SendEmailResult = { sent: boolean; devNote?: string };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Simple branded HTML from a plain-text message (links become clickable). */
+function htmlFrom(text: string) {
+  const body = esc(text)
+    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#0a63c9">$1</a>')
+    .replace(/\n/g, "<br>");
+  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#14213d;max-width:560px;margin:0 auto;padding:20px">${body}<hr style="border:none;border-top:1px solid #e5e9f0;margin:24px 0 12px"><div style="font-size:12px;color:#6b7280">Sent by Sky Brand</div></div>`;
+}
+
+type Transport = { sendMail: (o: Record<string, unknown>) => Promise<unknown> };
+let transport: Transport | null = null;
+let transportKey = "";
+async function getTransport(): Promise<Transport> {
+  const c = cfg();
+  const key = `${c.host}|${c.port}|${c.secure}|${c.user}`;
+  if (transport && key === transportKey) return transport;
+  const nodemailer = await import("nodemailer");
+  transport = nodemailer.createTransport({ host: c.host, port: c.port, secure: c.secure, auth: { user: c.user, pass: c.pass }, pool: true, maxConnections: 3, connectionTimeout: 15000, socketTimeout: 20000 }) as unknown as Transport;
+  transportKey = key;
+  return transport;
+}
 
 /**
- * Sends one email. Never throws; returns { sent }. Without keys: development logs it to the server console
+ * Sends one email. Never throws; returns { sent }. Without SMTP settings: development logs it to the server console
  * (returns devNote), production logs a warning without the content.
- * Your EmailJS template should use {{to_email}} as "To email", {{subject}} as the subject and {{message}} in the body.
  */
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
   const to = input.to.trim().toLowerCase();
   if (!EMAIL_RE.test(to) || to.length > 150) return { sent: false };
-  const params = { ...(input.templateParams ?? {}), to_email: to, subject: input.subject.slice(0, 200) };
-  if (!emailjsEnabled()) {
+  const subject = input.subject.slice(0, 200);
+  const text = String(input.templateParams?.message ?? "").slice(0, 20000);
+  if (!emailEnabled()) {
     if (!env.isProd) {
-      console.info(`\n[email:dev] To: ${to}\n[email:dev] Subject: ${params.subject}\n[email:dev] ${JSON.stringify(input.templateParams ?? {})}\n`);
-      return { sent: false, devNote: "EmailJS keys not set — the email was printed to the server console." };
+      console.info(`\n[email:dev] To: ${to}\n[email:dev] Subject: ${subject}\n[email:dev] ${text}\n`);
+      return { sent: false, devNote: "SMTP settings not set — the email was printed to the server console." };
     }
-    console.warn(`[email] EmailJS is not configured; "${params.subject}" was not sent.`);
+    console.warn(`[email] SMTP is not configured; "${subject}" was not sent.`);
     return { sent: false };
   }
   const c = cfg();
   try {
-    const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ service_id: c.serviceId, template_id: input.templateId || c.templateId, user_id: c.publicKey, accessToken: c.privateKey, template_params: params }),
-    });
-    if (!res.ok) {
-      // Status + EmailJS's reason only — never the recipient or template values.
-      console.error(`[email] EmailJS refused "${params.subject}": ${res.status} ${(await res.text().catch(() => "")).slice(0, 160)}`);
-      return { sent: false };
-    }
+    const t = await getTransport();
+    await t.sendMail({ from: c.from, to, subject, text, html: input.html ?? htmlFrom(text) });
     return { sent: true };
   } catch (err) {
-    console.error("[email] Sending failed", (err as Error)?.message);
+    // Reason only — never the recipient or the message.
+    console.error(`[email] SMTP refused "${subject}":`, (err as Error)?.message?.slice(0, 200));
     return { sent: false };
   }
 }
@@ -99,9 +119,9 @@ export async function createEmailOtp(purpose: string, subjectKey: string, email:
     subject: "Your Sky Brand verification code",
     templateParams: { otp: code, code, message: `Your Sky Brand verification code is ${code}. It expires in ${ttl} minutes. If you didn't ask for it, you can ignore this email.`, expires_in: `${ttl} minutes` },
   });
-  if (!r.sent && !emailjsEnabled() && !env.isProd) {
+  if (!r.sent && !emailEnabled() && !env.isProd) {
     console.info(`[otp:dev] ${p} ${k} → code ${code} (valid ${ttl} min)`); // dev only — never reaches the browser
-    return { ok: true, sent: false, devNote: "EmailJS keys not set — the code was printed to the server console." };
+    return { ok: true, sent: false, devNote: "SMTP settings not set — the code was printed to the server console." };
   }
   if (!r.sent) return { ok: false, sent: false, error: "We couldn't send the email right now. Please try again shortly." };
   return { ok: true, sent: true };

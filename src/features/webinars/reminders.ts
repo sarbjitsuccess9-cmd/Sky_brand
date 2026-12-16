@@ -1,6 +1,6 @@
 import "server-only";
 import { exec, query } from "@/lib/db";
-import { emailjsEnabled } from "@/features/email/emailjs";
+import { emailEnabled } from "@/features/email/mailer";
 import { emailReminder } from "./notify";
 import type { Registration } from "./queries";
 
@@ -30,7 +30,7 @@ export async function runReminders(opts: { dry?: boolean; markUnsent?: boolean }
       const claim = await exec(`UPDATE webinar_registrations SET ${col} = UTC_TIMESTAMP() WHERE id = ? AND ${col} IS NULL`, [d.id]);
       if (!claim.affectedRows) continue;
       const r = await emailReminder(d, d, kind);
-      if (r.sent || (!emailjsEnabled() && opts.markUnsent)) result[kind].sent++;
+      if (r.sent || (!emailEnabled() && opts.markUnsent)) result[kind].sent++;
       else await exec(`UPDATE webinar_registrations SET ${col} = NULL WHERE id = ?`, [d.id]); // try again on the next run
     }
   }

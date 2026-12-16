@@ -1,6 +1,6 @@
 import "server-only";
 import { exec, one, query } from "@/lib/db";
-import { emailjsEnabled, sendEmail } from "@/features/email/emailjs";
+import { emailEnabled, sendEmail } from "@/features/email/mailer";
 import { env } from "@/lib/env";
 import { runDueBroadcasts } from "./broadcast";
 import { sendOnChannel } from "./core";
@@ -119,7 +119,7 @@ async function sendDigests(): Promise<number> {
     let reason = "everything was already read in the app";
     if (unread.length) {
       if (!rc?.email) reason = "no e-mail address on file";
-      else if (!emailjsEnabled()) reason = "e-mail provider not configured";
+      else if (!emailEnabled()) reason = "e-mail provider not configured";
       else {
         const lines = unread.map((i) => `• ${i.title}${i.body ? ` — ${i.body}` : ""}${i.link ? `\n  ${env.appUrl}${i.link}` : ""}`).join("\n");
         const r = await sendEmail({ to: rc.email, subject: `Your Sky Brand ${p.digest === "weekly" ? "weekly" : "daily"} summary (${unread.length})`, templateParams: { name: rc.name, message: `Hi ${rc.name},\n\nHere is what you missed:\n\n${lines}\n\n— Sky Brand` } });

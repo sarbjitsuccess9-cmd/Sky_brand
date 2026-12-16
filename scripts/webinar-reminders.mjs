@@ -1,9 +1,9 @@
-// Emails registrants 24 hours and 1 hour before a webinar (through src/features/email/emailjs.ts → sendEmail).
+// Emails registrants 24 hours and 1 hour before a webinar (through src/features/email/mailer.ts → sendEmail).
 // Safe to run as often as you like: every registration is claimed once per reminder (reminder_24h_at / reminder_1h_at).
 //
 //   node --env-file-if-exists=.env.local scripts/webinar-reminders.mjs            # send everything due now
 //   node --env-file-if-exists=.env.local scripts/webinar-reminders.mjs --dry      # only print who would get one
-//   node --env-file-if-exists=.env.local scripts/webinar-reminders.mjs --mark-unsent   # without EmailJS keys (dev), still mark as done
+//   node --env-file-if-exists=.env.local scripts/webinar-reminders.mjs --mark-unsent   # without SMTP settings (dev), still mark as done
 //
 // Not scheduled automatically. Run it every 15 minutes with cron, e.g.
 //   */15 * * * *  cd /app && node --env-file=.env.local scripts/webinar-reminders.mjs

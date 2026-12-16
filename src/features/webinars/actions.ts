@@ -7,7 +7,7 @@ import type { PoolConnection } from "mysql2/promise";
 import { exec, one, query, transaction } from "@/lib/db";
 import { allow, clientIp } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
-import { sendEmail } from "@/features/email/emailjs";
+import { sendEmail } from "@/features/email/mailer";
 import { emailPromoted, emailRegistration } from "./notify";
 import { hostProfile } from "./queries";
 import { crossCheck, makeSlug, registerSchema, staffSchema, toRow, webinarSchema } from "./schema";

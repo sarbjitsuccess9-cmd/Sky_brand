@@ -5,7 +5,7 @@ import { z } from "zod";
 import { exec, one, query, transaction } from "@/lib/db";
 import { env } from "@/lib/env";
 import { allow } from "@/lib/rateLimit";
-import { sendEmail } from "@/features/email/emailjs";
+import { sendEmail } from "@/features/email/mailer";
 import type { Owner } from "../types";
 import { rupees, todayISO, fmtDate } from "../money";
 import { resolveOwner, type InvoicingAccess } from "../owner";
@@ -178,7 +178,7 @@ export async function shareBill(input: { id: number }): Promise<Res<{ url: strin
 const reminderBody = (name: string, no: string, balance: number, due: string | null, link: string, biz: string) =>
   `Hi ${name || "there"}, a friendly reminder that bill ${no} for ${rupees(balance)} ${due ? `was due on ${fmtDate(due)}` : "is awaiting payment"}. You can view it here: ${link}\n\nThank you — ${biz}`;
 
-/** Returns a ready WhatsApp / email message for one bill (and a share link). The UI opens wa.me; email goes through EmailJS. */
+/** Returns a ready WhatsApp / email message for one bill (and a share link). The UI opens wa.me; email goes through your SMTP mailbox. */
 export async function prepareReminder(input: { id: number }): Promise<Res<{ message: string; mobile: string; link: string }>> {
   const c = await ctx();
   if (typeof c === "string") return bad(c);
@@ -200,7 +200,7 @@ export async function logWhatsappReminder(input: { id: number }): Promise<Res> {
   return good("Reminder logged.");
 }
 
-/** Emails reminders (EmailJS). Skips paid bills and bills without an email; max one per bill per 24h. */
+/** Emails reminders (SMTP). Skips paid bills and bills without an email; max one per bill per 24h. */
 export async function sendReminders(input: { ids: number[] }): Promise<Res<{ sent: number; skipped: number }>> {
   const c = await ctx();
   if (typeof c === "string") return bad(c);

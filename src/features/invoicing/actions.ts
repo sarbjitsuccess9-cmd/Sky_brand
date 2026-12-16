@@ -1,7 +1,7 @@
 "use server";
 
 import { env } from "@/lib/env";
-import { sendEmail } from "@/features/email/emailjs";
+import { sendEmail } from "@/features/email/mailer";
 import { resolveOwner, type InvoicingAccess } from "./owner";
 import * as svc from "./service";
 import * as q from "./queries";
@@ -91,7 +91,7 @@ export async function shareInvoiceAction(id: number, rotate = false) {
 export async function revokeShareAction(id: number) {
   return withOwner((a) => svc.revokeShare(a, id));
 }
-/** Email the bill's public link. Without EmailJS keys, development prints it to the server console. */
+/** Email the bill's public link. Without SMTP settings, development prints it to the server console. */
 export async function emailInvoiceAction(id: number, to: string, message: string) {
   return withOwner(async (a) => {
     const full = await q.getInvoice(a.owner, id);

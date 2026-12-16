@@ -1,5 +1,5 @@
 import "server-only";
-import { emailjsEnabled, sendEmail } from "@/features/email/emailjs";
+import { emailEnabled, sendEmail } from "@/features/email/mailer";
 import { pushConfigured, pushStored } from "@/features/appsupport/push";
 import { env } from "@/lib/env";
 import type { Channel } from "./types";
@@ -31,10 +31,10 @@ const push: ChannelAdapter = {
 
 const email: ChannelAdapter = {
   channel: "email",
-  configured: () => emailjsEnabled(),
+  configured: () => emailEnabled(),
   async send(m) {
     if (!m.to.email) return { status: "skipped", reason: "no e-mail address on file" };
-    if (!emailjsEnabled()) return { status: "skipped", reason: "e-mail provider not configured" };
+    if (!emailEnabled()) return { status: "skipped", reason: "e-mail provider not configured" };
     const open = m.link ? `\n\nOpen: ${abs(m.link)}` : "";
     const r = await sendEmail({
       to: m.to.email,

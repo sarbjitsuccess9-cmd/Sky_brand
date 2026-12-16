@@ -1,11 +1,11 @@
 import "server-only";
 import { env } from "@/lib/env";
-import { sendEmail } from "@/features/email/emailjs";
+import { sendEmail } from "@/features/email/mailer";
 import { dateLong, timeShort, tzAbbr } from "./time";
 import { utc } from "./types";
 import type { Registration } from "./queries";
 
-// Email copy for webinars (EmailJS template uses {{message}}). Used by actions and scripts/webinar-reminders.mjs.
+// Email copy for webinars (plain-text {message} body). Used by actions and scripts/webinar-reminders.mjs.
 type Ev = { slug: string; title: string; starts_at: string; mode: string; city: string | null; venue: string | null; join_url?: string | null };
 
 export const webinarUrl = (slug: string, token?: string) => `${env.appUrl}/webinars/${slug}${token ? `?t=${token}` : ""}`;

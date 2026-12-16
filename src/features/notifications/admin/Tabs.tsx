@@ -169,7 +169,7 @@ export async function SettingsTab({ topics }: { topics: TopicRow[] }) {
   const flag = (v: string | undefined, d = "1") => (v ?? d) !== "0";
   const providerNote: Record<Channel, string> = {
     push: status.push ? "Firebase connected" : "Firebase not configured — pushes are logged to the server console",
-    email: status.email ? "EmailJS connected" : "EmailJS keys not set — e-mails are skipped",
+    email: status.email ? "E-mail (SMTP) connected" : "SMTP settings not set — e-mails are skipped",
     whatsapp: "No provider connected (adapter ready)",
     sms: "No provider connected (adapter ready)",
   };
