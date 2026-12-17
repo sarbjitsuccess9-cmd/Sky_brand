@@ -1,0 +1,119 @@
+/* Occasions (workstream O): themed wordmark, art animation, banner, rush-hour highlight, in-app splash.
+   Imported once by OccasionProvider. Motion is opt-in: everything animated sits inside `prefers-reduced-motion: no-preference`. */
+
+/* ───────── themed wordmark ───────── */
+.occ-themed { position: relative; display: inline-block; }
+.occ-themed[data-ts] .logo-font > span:nth-child(1) { background-image: linear-gradient(54deg, var(--oc-s1), var(--oc-s2)); }
+.occ-themed[data-tk] .logo-font > span:nth-child(2) { background-image: linear-gradient(54deg, var(--oc-k1), var(--oc-k2)); }
+.occ-themed[data-tb] .logo-font > span:nth-child(3) { color: var(--oc-b); }
+/* on dark surfaces the same colours are lifted towards white so they stay readable */
+.occ-themed[data-dark][data-ts] .logo-font > span:nth-child(1) { background-image: linear-gradient(54deg, color-mix(in srgb, var(--oc-s1) 55%, #fff), color-mix(in srgb, var(--oc-s2) 60%, #fff)); }
+.occ-themed[data-dark][data-tk] .logo-font > span:nth-child(2) { background-image: linear-gradient(54deg, color-mix(in srgb, var(--oc-k1) 55%, #fff), color-mix(in srgb, var(--oc-k2) 60%, #fff)); }
+.occ-themed[data-dark][data-tb] .logo-font > span:nth-child(3) { color: color-mix(in srgb, var(--oc-b) 30%, #fff); }
+
+.occ-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.occ-mark-badge { position: absolute; right: -0.28rem; top: -0.28rem; width: 1.35rem; height: 1.35rem; overflow: visible; pointer-events: none; }
+
+/* ───────── art animation (classes are put on <g> elements inside the SVG strings) ───────── */
+.occ-a { transform-box: fill-box; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .occ-flick { animation: occ-flick 1.7s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+  .occ-glow { animation: occ-glow 5.5s ease-in-out infinite; transform-origin: 50% 100%; }
+  .occ-sway { transform-origin: 50% 100%; animation: occ-sway 4.4s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+  .occ-float { transform-origin: 50% 100%; animation: occ-float 4.8s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+  .occ-twinkle { transform-origin: 50% 50%; animation: occ-twinkle 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  .occ-spin { transform-origin: 50% 50%; animation: occ-spin 24s linear infinite; }
+  .occ-spin-slow { transform-origin: 50% 50%; animation: occ-spin 60s linear infinite; }
+  .occ-pulse { transform-origin: 50% 50%; animation: occ-pulse 2.8s ease-in-out infinite; }
+  .occ-pop { transform-origin: 50% 50%; animation: occ-pop 3.2s ease-out infinite; animation-delay: var(--d, 0s); }
+  .occ-puff { transform-origin: 50% 50%; animation: occ-puff 3.6s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+  .occ-wave { transform-origin: 0 50%; animation: occ-wave 3.4s ease-in-out infinite alternate; }
+}
+@keyframes occ-flick { 0% { transform: scale(1, 1) rotate(-1.5deg); } 50% { transform: scale(0.94, 1.08) rotate(1.2deg); } 100% { transform: scale(1.04, 0.95) rotate(-0.6deg); } }
+@keyframes occ-glow { 0%, 100% { opacity: 0.88; transform: scale(1); } 50% { opacity: 1; transform: scale(1.03); } }
+@keyframes occ-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes occ-float { from { transform: translateY(0); } to { transform: translateY(-2.4px); } }
+@keyframes occ-twinkle { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.1); } }
+@keyframes occ-spin { to { transform: rotate(360deg); } }
+@keyframes occ-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes occ-pop { 0% { transform: scale(0.6); opacity: 0; } 18% { opacity: 1; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1.2); opacity: 0; } }
+@keyframes occ-puff { from { transform: scale(0.88); opacity: 0.8; } to { transform: scale(1.12); opacity: 1; } }
+@keyframes occ-wave { from { transform: skewY(-1.4deg) scaleX(1); } to { transform: skewY(1.4deg) scaleX(1.01); } }
+
+/* ───────── banner ───────── */
+.occ-band { --oc-s1: #004099; --oc-s2: #24b2ff; position: relative; overflow: hidden; color: #fff; background: linear-gradient(100deg, color-mix(in srgb, var(--oc-s1) 66%, #05070d), color-mix(in srgb, var(--oc-s2) 46%, #05070d)); }
+.occ-band::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 140% at 100% 0, color-mix(in srgb, var(--oc-s2) 38%, transparent), transparent 62%); pointer-events: none; }
+.occ-band[data-tone="calm"] { color: var(--color-ink, #05070d); background: linear-gradient(100deg, color-mix(in srgb, var(--oc-s1) 9%, #fff), color-mix(in srgb, var(--oc-s2) 14%, #fff)); border-bottom: 1px solid color-mix(in srgb, var(--oc-s1) 14%, #e6ecf5); }
+.occ-band[data-tone="calm"]::before { background: radial-gradient(50% 140% at 100% 0, color-mix(in srgb, var(--oc-s2) 18%, transparent), transparent 62%); }
+.occ-band[data-tone="solemn"] { color: #e8ebf2; background: #0f1524; border-bottom: 1px solid #1e2740; }
+.occ-band[data-tone="solemn"]::before { background: radial-gradient(40% 160% at 0 100%, rgb(240 160 0 / 0.12), transparent 70%); }
+.occ-band .occ-sub { opacity: 0.86; }
+/* unlayered rules here beat Tailwind's layered utilities, so the show/hide per breakpoint lives in CSS */
+@media (max-width: 639px) { .occ-band .occ-desk { display: none; } }
+@media (min-width: 640px) { .occ-band .occ-mob { display: none; } }
+.occ-band[data-tone="solemn"] .occ-sub { opacity: 0.72; }
+.occ-badge { display: grid; place-items: center; flex: none; width: 2.6rem; height: 2.6rem; border-radius: 9999px; background: rgb(255 255 255 / 0.96); box-shadow: 0 1px 0 rgb(255 255 255 / 0.4) inset, 0 6px 16px -6px rgb(0 0 0 / 0.5); }
+.occ-band[data-tone="calm"] .occ-badge { box-shadow: 0 0 0 1px color-mix(in srgb, var(--oc-s1) 16%, #e3e9f4), 0 6px 14px -8px rgb(0 20 80 / 0.35); }
+.occ-badge svg { width: 78%; height: 78%; overflow: visible; }
+.occ-btn { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; border-radius: 9999px; padding: 0.4rem 0.95rem; font-size: 13px; font-weight: 700; background: #fff; color: #0b1b3a; transition: transform 0.15s, box-shadow 0.15s; }
+.occ-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.6); }
+.occ-band[data-tone="calm"] .occ-btn { background: var(--color-brand, #004099); color: #fff; }
+.occ-ghost { display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; min-width: 2.25rem; height: 2.25rem; padding: 0 0.6rem; font-size: 12.5px; font-weight: 600; background: rgb(255 255 255 / 0.14); color: inherit; }
+.occ-ghost:hover { background: rgb(255 255 255 / 0.24); }
+.occ-band[data-tone="calm"] .occ-ghost { background: rgb(0 30 90 / 0.06); }
+.occ-band[data-tone="calm"] .occ-ghost:hover { background: rgb(0 30 90 / 0.12); }
+.occ-history { position: relative; border-top: 1px solid rgb(255 255 255 / 0.16); background: rgb(0 0 0 / 0.16); }
+.occ-band[data-tone="calm"] .occ-history { border-top-color: rgb(0 30 90 / 0.1); background: rgb(255 255 255 / 0.6); }
+@media (prefers-reduced-motion: no-preference) {
+  .occ-band[data-tone="festive"]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.12) 50%, transparent 65%); transform: translateX(-100%); animation: occ-sheen 7s ease-in-out infinite; pointer-events: none; }
+  .occ-history { animation: occ-in 0.25s ease-out both; }
+}
+@keyframes occ-sheen { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes occ-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* In the installed app / Capacitor shell the banner is a card, not an edge-to-edge strip */
+html[data-app] .occ-band { margin: 0.75rem 0.75rem 0; border-radius: 1.4rem; border: 0; box-shadow: 0 14px 30px -18px rgb(0 20 80 / 0.55); }
+html[data-app] .occ-band .occ-sub { display: block; }
+html[data-app] .occ-badge { width: 3.1rem; height: 3.1rem; }
+
+/* ───────── rush hour ───────── */
+.occ-rush { position: relative; overflow: hidden; background: #070b16; color: #fff; font-size: 12.5px; }
+.occ-rush::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 64 153 / 0.85), rgb(36 178 255 / 0.55) 55%, rgb(255 183 3 / 0.4)); }
+.occ-rush[data-style="pulse"]::before { background: linear-gradient(90deg, rgb(120 20 60 / 0.9), rgb(255 90 60 / 0.55) 60%, rgb(255 183 3 / 0.45)); }
+.occ-rush[data-style="glow"]::before { background: linear-gradient(90deg, rgb(0 64 153 / 0.9), rgb(30 140 230 / 0.6) 60%, rgb(120 220 255 / 0.4)); }
+.occ-rush > * { position: relative; }
+.occ-live { position: relative; display: inline-flex; width: 0.55rem; height: 0.55rem; border-radius: 9999px; background: #ffd24a; }
+.occ-live::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  .occ-rush::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%); transform: translateX(-100%); animation: occ-sheen 3.6s ease-in-out infinite; pointer-events: none; }
+  .occ-rush[data-style="pulse"] .occ-chip { animation: occ-pulse 1.8s ease-in-out infinite; }
+  .occ-live::after { animation: occ-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
+}
+@keyframes occ-ping { 75%, 100% { transform: scale(2.6); opacity: 0; } }
+
+/* While a rush window is on, the sticky header gets a travelling light along its lower edge and the active
+   hero/offer blocks can opt in with .rush-glow (for the home hero: <section className="rush-glow">). */
+html[data-rush] header.sticky::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, #24b2ff 25%, #ffd24a 50%, #24b2ff 75%, transparent); background-size: 200% 100%; opacity: 0.9; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-rush] header.sticky::after { animation: occ-travel 2.8s linear infinite; }
+  html[data-rush] .rush-glow { animation: occ-halo 2.6s ease-in-out infinite alternate; }
+}
+html[data-rush] .rush-glow { box-shadow: 0 0 0 1px rgb(36 178 255 / 0.35), 0 10px 40px -12px rgb(36 178 255 / 0.6); }
+@keyframes occ-travel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes occ-halo { from { box-shadow: 0 0 0 1px rgb(36 178 255 / 0.25), 0 8px 28px -14px rgb(36 178 255 / 0.4); } to { box-shadow: 0 0 0 1px rgb(36 178 255 / 0.55), 0 14px 44px -10px rgb(255 210 74 / 0.55); } }
+/* a quiet day is a quiet site: no rush highlight on remembrance days */
+html[data-occ-tone="solemn"] header.sticky::after { display: none; }
+
+/* ───────── in-app splash ───────── */
+.occ-splash { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 2rem; text-align: center; color: #fff; background: radial-gradient(70% 55% at 50% 38%, color-mix(in srgb, var(--oc-s2, #24b2ff) 28%, #070b16), #070b16 72%); }
+.occ-splash[data-tone="solemn"] { background: #0b1020; }
+.occ-splash .occ-splash-logo { font-size: clamp(54px, 18vw, 92px); }
+@media (prefers-reduced-motion: no-preference) {
+  .occ-splash { animation: occ-fade 0.35s ease-out both; }
+  .occ-splash[data-out] { animation: occ-fade-out 0.4s ease-in both; }
+  .occ-splash .occ-splash-logo { animation: occ-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .occ-splash .occ-splash-copy { animation: occ-rise 0.9s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+}
+@keyframes occ-fade { from { opacity: 0; } }
+@keyframes occ-fade-out { to { opacity: 0; } }
+@keyframes occ-rise { from { opacity: 0; transform: translateY(14px) scale(0.97); } }

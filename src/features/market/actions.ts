@@ -8,9 +8,11 @@ import { clearFlagCache, getFlag } from "@/features/admin/flags";
 import type { ActionResult } from "@/features/admin/types";
 import { field } from "@/lib/utils";
 import { refreshMarket } from "./aggregate";
-import { getConfig, saveConfig } from "./config";
+import { getConfig, getDisplayConfig, saveConfig, saveDisplayConfig } from "./config";
+import { affectedFrom, LIMITS, validateKeys, type KeyInput, type Keyframe } from "./display";
+import { activeKeyframes, advanceDisplay, mapRevision, platformNow } from "./map";
 import { clearMarketCache, listSeries } from "./queries";
-import { METRICS, PANELS } from "./shared";
+import { METRICS, PANELS, toNaive } from "./shared";
 
 const ok = (message: string): ActionResult => { clearMarketCache(); revalidatePath("/admin/market"); revalidatePath("/market"); return { ok: true, message, ts: Date.now() }; };
 const fail = (message: string): ActionResult => ({ ok: false, message, ts: Date.now() });
@@ -65,6 +67,7 @@ export async function refreshNow(_p: ActionResult, fd: FormData): Promise<Action
   const s = await requirePermission("market", "edit");
   const rebuild = field(fd, "rebuild") === "1";
   const r = await refreshMarket({ rebuild, staffId: s.uid });
+  await advanceDisplay(rebuild ? { rebuildFrom: "all" } : {}).catch(() => {}); // a rebuilt real history re-draws the user line too (the map is kept)
   await audit({ action: rebuild ? "market.rebuild" : "market.refresh", module: "market", detail: r.skipped ?? r.note });
   if (r.skipped) return fail(r.skipped);
   return r.ok ? ok(rebuild ? `History rebuilt: ${r.ticks.toLocaleString("en-IN")} hourly points.` : `Refreshed: ${r.ticks} hourly points written.`) : fail(`Refresh failed: ${r.note}`);
@@ -76,6 +79,68 @@ export async function purgeIllustrative(): Promise<ActionResult> {
   const real = await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_market_ticks WHERE series = 'index' AND is_seed = 0");
   if (Number(real?.n ?? 0) === 0) return fail("There is no real history yet — keep the illustrative curve until the first real refresh.");
   const r = await exec("DELETE FROM sky_market_ticks WHERE is_seed = 1");
+  await advanceDisplay({ rebuildFrom: "all" }).catch(() => {});
   await audit({ action: "market.purge_seed", module: "market", detail: `Deleted ${r.affectedRows} illustrative ticks` });
   return ok(`Removed ${r.affectedRows.toLocaleString("en-IN")} illustrative points.`);
+}
+
+/* ── the map: keyframes the admin draws, applied to what users see ──────────────────────────────── */
+const nowOrFrom = (from: number | null, nowH: number, redrawPast: boolean) => (from === null ? null : redrawPast ? from : Math.max(from, nowH));
+
+/** Replace the active map with what the editor sends. Only hours from the first changed keyframe on are re-drawn (and, unless "re-draw history" is ticked, only from now on). */
+export async function saveMap(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+  const s = await requirePermission("market", "edit");
+  let raw: unknown;
+  try { raw = JSON.parse(field(fd, "keys") || "[]"); } catch { return fail("The map could not be read — reload the page and try again."); }
+  const nowH = await platformNow();
+  const v = validateKeys(raw, nowH);
+  if (!v.ok) return fail(v.error);
+  if ((await mapRevision()) !== field(fd, "rev")) return fail("Another admin changed the map while you were editing. Reload the page to see their version, then redo your change.");
+  const before = await activeKeyframes();
+  const byId = new Map(before.map((k) => [k.id, k]));
+  const sig = (k: KeyInput | Keyframe) => `${k.kind}|${k.at}|${k.until ?? ""}|${k.value ?? ""}|${k.ease}|${k.note ?? ""}`;
+  const keep = new Set<number>();
+  const nz = (ms: number | null) => (ms === null ? null : toNaive(ms));
+  for (const k of v.keys) {
+    const old = k.id !== undefined ? byId.get(k.id) : undefined;
+    if (old) {
+      keep.add(old.id);
+      if (sig(old) !== sig(k)) await exec("UPDATE sky_market_keyframes SET kind = ?, at_time = ?, until_time = ?, value = ?, ease = ?, note = ?, updated_by = ? WHERE id = ? AND status = 'active'", [k.kind, toNaive(k.at), nz(k.until), k.value, k.ease, k.note ?? null, s.uid, old.id]);
+    } else {
+      await exec("INSERT INTO sky_market_keyframes (series, kind, at_time, until_time, value, ease, note, created_by, updated_by) VALUES ('index', ?, ?, ?, ?, ?, ?, ?, ?)", [k.kind, toNaive(k.at), nz(k.until), k.value, k.ease, k.note ?? null, s.uid, s.uid]);
+    }
+  }
+  for (const k of before) if (!keep.has(k.id)) await exec("UPDATE sky_market_keyframes SET status = 'cleared', cleared_at = NOW(), updated_by = ? WHERE id = ?", [s.uid, k.id]);
+  const after = await activeKeyframes();
+  const from = nowOrFrom(affectedFrom(before, after), nowH, field(fd, "redraw") === "1");
+  const brief = (a: Keyframe[]) => a.map((k) => ({ kind: k.kind, at: toNaive(k.at), until: k.until ? toNaive(k.until) : undefined, value: k.value ?? undefined, ease: k.kind === "point" ? k.ease : undefined }));
+  await audit({ action: "market.map.save", module: "market", targetType: "chart", targetId: "index", detail: from === null ? "Map saved (no change)" : `Map saved: ${after.length} keyframes, user line re-drawn from ${toNaive(from)}`, before: brief(before), after: brief(after) });
+  if (from !== null) await advanceDisplay({ rebuildFrom: from });
+  return ok(from === null ? "Nothing changed." : `Map saved. Users' line glides to it — no jumps (${after.length} keyframe${after.length === 1 ? "" : "s"} active).`);
+}
+
+/** "Reset to real": clears every keyframe; the user line glides back to the real index. */
+export async function resetMapToReal(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+  const s = await requirePermission("market", "edit");
+  const before = await activeKeyframes();
+  if (!before.length) return fail("The map is already empty — users already see the real index.");
+  await exec("UPDATE sky_market_keyframes SET status = 'cleared', cleared_at = NOW(), updated_by = ? WHERE series = 'index' AND status = 'active'", [s.uid]);
+  const nowH = await platformNow();
+  const from = nowOrFrom(affectedFrom(before, []), nowH, field(fd, "redraw") === "1");
+  await audit({ action: "market.map.reset", module: "market", targetType: "chart", targetId: "index", detail: `Reset to real: ${before.length} keyframes cleared`, before: before.map((k) => ({ kind: k.kind, at: toNaive(k.at), value: k.value })), after: [] });
+  if (from !== null) await advanceDisplay({ rebuildFrom: from });
+  return ok("Reset to real data. Users' line glides back to the real index.");
+}
+
+export async function saveDisplaySettings(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+  const s = await requirePermission("market", "edit");
+  const before = await getDisplayConfig();
+  const step = n(fd, "max_step_pct", LIMITS.stepPct[0], LIMITS.stepPct[1]), day = n(fd, "max_day_pct", LIMITS.dayPct[0], LIMITS.dayPct[1]), noise = n(fd, "noise_pct", LIMITS.noisePct[0], LIMITS.noisePct[1]);
+  if (step === null || day === null || noise === null) return fail("One of the numbers is empty or out of range.");
+  if (day < step * 2) return fail("The 24-hour cap must be at least twice the hourly cap, or the line could never move.");
+  const next = { mapEnabled: field(fd, "map_enabled") === "1", maxStepPct: step, maxDayPct: day, noisePct: noise };
+  await saveDisplayConfig(next, s.uid);
+  await audit({ action: "market.map.settings", module: "market", detail: `Map ${next.mapEnabled ? "on" : "off"} · max ${step}%/h · ${day}%/24 h · wobble ${noise}%`, before, after: next });
+  await advanceDisplay({ rebuildFrom: await platformNow() }); // history stays; the new rules apply from this hour on
+  return ok(next.mapEnabled === before.mapEnabled ? "Display rules saved. They apply from this hour on." : next.mapEnabled ? "The map is on again — users' line glides to it." : "The map is off — users' line glides back to the real index.");
 }

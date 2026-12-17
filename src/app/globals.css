@@ -15,23 +15,23 @@
 
 .logo-font { font-family: "betanty", var(--font-instrument), "Brush Script MT", Georgia, serif; font-style: normal; }
 .logo-grad, .logo-grad-dark { -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
-.logo-grad { background-image: linear-gradient(54deg, #072e63, #26a5ec); }
-.logo-grad-dark { background-image: linear-gradient(54deg, #7cc4ff, #26a5ec); }
+.logo-grad { background-image: linear-gradient(54deg, #004099, #24b2ff); }
+.logo-grad-dark { background-image: linear-gradient(54deg, #2f8cf0, #7fd3ff); }
 
 /* ───────────────────────────── Sky Brand design tokens ─────────────────────────────
    Blue · white · black. Light content areas, deep "night" bands for drama.
    Use the token classes (bg-brand, text-ink, bg-night, border-line …) — never raw hex in components. */
 @theme {
-  --color-brand-50: #eef4ff;
-  --color-brand-100: #dce8ff;
-  --color-brand-200: #b9d1ff;
-  --color-brand-300: #85adff;
-  --color-brand-400: #4d86ff;
-  --color-brand: #1463ff;
-  --color-brand-600: #0b4fe0;
-  --color-brand-700: #083db0;
-  --color-brand-800: #072f86;
-  --color-glow: #22d3ee;
+  --color-brand-50: #eaf5ff;
+  --color-brand-100: #d6ebff;
+  --color-brand-200: #aedbff;
+  --color-brand-300: #74c3ff;
+  --color-brand-400: #24b2ff;
+  --color-brand: #004099;
+  --color-brand-600: #003580;
+  --color-brand-700: #002c6b;
+  --color-brand-800: #002255;
+  --color-glow: #24b2ff;
 
   --color-ink: #05070d;
   --color-night: #070b16;
@@ -133,13 +133,13 @@
     @apply font-mono text-[11px] font-medium uppercase tracking-[0.18em];
   }
   .text-gradient {
-    background: linear-gradient(100deg, #85adff 0%, #22d3ee 45%, #ffffff 100%);
+    background: linear-gradient(100deg, #74c3ff 0%, #24b2ff 45%, #ffffff 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
   .text-gradient-brand {
-    background: linear-gradient(100deg, #1463ff 0%, #22d3ee 100%);
+    background: linear-gradient(100deg, #004099 0%, #24b2ff 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;

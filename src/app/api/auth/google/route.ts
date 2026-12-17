@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { env, googleEnabled } from "@/lib/env";
+import { safePath } from "@/lib/safeRedirect";
 import { homeFor, parseRole } from "@/features/auth/userTypes";
 
 // Step 1 of Google sign-in: send the browser to Google's consent screen.
@@ -11,7 +12,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const as = parseRole(url.searchParams.get("as"));
   const rawNext = url.searchParams.get("next") || homeFor(as);
-  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : homeFor(as);
+  const next = safePath(rawNext, homeFor(as));
   if (!googleEnabled()) {
     return NextResponse.redirect(new URL(`/login?as=${as}&error=google_not_configured`, env.appUrl));
   }

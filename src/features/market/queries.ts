@@ -1,6 +1,7 @@
 import "server-only";
 import { one, query } from "@/lib/db";
 import { getConfig, type MarketConfig } from "./config";
+import { advanceDisplay, platformNow, storedDisplay } from "./map";
 import { DAY, HOUR, KIND_METRICS, METRICS, parseNaive, pctChange, type Metric, type Pt, type RawPt, type SeriesKind, type Tile, type TickerItem } from "./shared";
 
 export type SeriesRow = { series: string; kind: SeriesKind; label: string; enabled: number; ticker: number; sort_order: number; source: string; has_base: number };
@@ -49,9 +50,14 @@ export async function marketSnapshot(): Promise<Snapshot> {
   const series = (await listSeries()).filter((s) => s.enabled === 1);
   const idxRows = await query<TickRow>("SELECT series, bucket_at AS t, value, activity, orders, gmv, signups, searches, visits, is_seed FROM sky_market_ticks WHERE series = 'index' AND bucket_at >= NOW() - INTERVAL 91 DAY ORDER BY bucket_at").catch(() => []);
   const raw = idxRows.map(toRaw);
-  const points = raw.map(({ t, v }) => ({ t, v }));
+  // What users see is the persisted "user line" (real index through the admin map and the slew caps); raw ticks only feed the sector maths and the fallback.
+  await advanceDisplay().catch(() => {});
+  const disp = await storedDisplay((await platformNow().catch(() => Date.now())) - 91 * DAY);
+  const shown = disp.length ? disp : raw;
+  const points = shown.map(({ t, v }) => ({ t, v }));
   const latest = raw[raw.length - 1];
-  const seedRows = raw.filter((r) => r.seed);
+  const lastShown = shown[shown.length - 1];
+  const seedRows = shown.filter((r) => r.seed);
   const sectors = series.filter((s) => s.kind !== "index");
   const trows = sectors.length
     ? await query<TickRow>("SELECT series, bucket_at AS t, value, activity, orders, gmv, signups, searches, visits, is_seed FROM sky_market_ticks WHERE bucket_at >= NOW() - INTERVAL 8 DAY AND series <> 'index' ORDER BY bucket_at").catch(() => [])
@@ -78,17 +84,17 @@ export async function marketSnapshot(): Promise<Snapshot> {
   const tickerRows = series.filter((s) => s.ticker === 1).slice(0, 40);
   const ticker: TickerItem[] = [];
   for (const s of tickerRows) {
-    if (s.kind === "index" && latest) { const p = at(points, latest.t - DAY); ticker.push({ series: "index", label: "SKY INDEX", value: latest.v, chg24: p ? pctChange(latest.v, p.v) : 0 }); }
+    if (s.kind === "index" && lastShown) { const p = at(points, lastShown.t - DAY); ticker.push({ series: "index", label: "SKY INDEX", value: lastShown.v, chg24: p ? pctChange(lastShown.v, p.v) : 0 }); }
     else { const t = tiles.find((x) => x.series === s.series); if (t) ticker.push({ series: t.series, label: t.label, value: t.value, chg24: t.chg24 }); }
   }
-  const last30 = latest ? points.filter((p) => p.t > latest.t - 30 * DAY) : [];
-  const p24 = latest ? at(points, latest.t - DAY) : undefined;
-  const p7 = latest ? at(points, latest.t - 7 * DAY) ?? points[0] : undefined;
+  const last30 = lastShown ? points.filter((p) => p.t > lastShown.t - 30 * DAY) : [];
+  const p24 = lastShown ? at(points, lastShown.t - DAY) : undefined;
+  const p7 = lastShown ? at(points, lastShown.t - 7 * DAY) ?? points[0] : undefined;
   const quiet = (await one<{ svalue: string }>("SELECT svalue FROM sky_market_settings WHERE skey = 'quiet'").catch(() => null))?.svalue === "1";
   const lastRun = await one<{ at: string; status: string; mode: string; note: string | null }>("SELECT started_at AS at, status, mode, note FROM sky_market_runs ORDER BY id DESC LIMIT 1").catch(() => null);
   const data: Snapshot = {
-    at: latest?.t ?? null,
-    index: latest && p24 && p7 ? { value: latest.v, chg24: pctChange(latest.v, p24.v), chg7: pctChange(latest.v, p7.v), hi30: Math.max(...last30.map((p) => p.v)), lo30: Math.min(...last30.map((p) => p.v)) } : null,
+    at: lastShown?.t ?? null,
+    index: lastShown && p24 && p7 ? { value: lastShown.v, chg24: pctChange(lastShown.v, p24.v), chg7: pctChange(lastShown.v, p7.v), hi30: Math.max(...last30.map((p) => p.v)), lo30: Math.min(...last30.map((p) => p.v)) } : null,
     points, seedUntil: seedRows.length ? seedRows[seedRows.length - 1]!.t : null, tiles, ticker: ticker.slice(0, cfg.tickerMax), quiet, lastRun,
     cfg: { clientRefreshSec: cfg.clientRefreshSec, refreshMinutes: cfg.refreshMinutes, weights: cfg.weights, windowHours: cfg.windowHours, smoothing: cfg.smoothing },
   };

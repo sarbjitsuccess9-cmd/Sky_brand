@@ -5,8 +5,8 @@ import type { LogoFont, LogoShape, LogoStyle } from "./types";
 export const LOGO_SHAPES: LogoShape[] = ["squircle", "circle", "hexagon", "arch"];
 export const LOGO_FONTS: LogoFont[] = ["serif", "sans", "mono"];
 export const LOGO_PALETTES: { bg: string; fg: string }[] = [
-  { bg: "#1463ff", fg: "#ffffff" },
-  { bg: "#05070d", fg: "#22d3ee" },
+  { bg: "#0a6ad8", fg: "#ffffff" },
+  { bg: "#05070d", fg: "#24b2ff" },
   { bg: "#1b1712", fg: "#e8c48a" },
   { bg: "#0f2a22", fg: "#6adfae" },
   { bg: "#7a2e0e", fg: "#ffd27a" },
@@ -27,7 +27,7 @@ export function normaliseStyle(s: Partial<LogoStyle> | undefined): LogoStyle {
   return {
     shape: LOGO_SHAPES.includes(s?.shape as LogoShape) ? (s!.shape as LogoShape) : "squircle",
     font: LOGO_FONTS.includes(s?.font as LogoFont) ? (s!.font as LogoFont) : "serif",
-    bg: s?.bg && HEX.test(s.bg) ? s.bg : "#1463ff",
+    bg: s?.bg && HEX.test(s.bg) ? s.bg : "#0a6ad8",
     fg: s?.fg && HEX.test(s.fg) ? s.fg : "#ffffff",
   };
 }

@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { useCart } from "@/features/cart/CartProvider";
 import { saveCoupon } from "./useRepricedCart";
 
-const COLORS = ["#1463ff", "#22d3ee", "#ffb020", "#12b76a", "#85adff", "#ffffff"];
+const COLORS = ["#0a6ad8", "#24b2ff", "#ffb020", "#12b76a", "#85adff", "#ffffff"];
 
 /** Clears the cart after a successful order and throws a short burst of confetti. */
 export function Celebrate() {

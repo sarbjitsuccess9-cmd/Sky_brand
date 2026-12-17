@@ -1,3 +1,4 @@
+import { ipFromHeaders } from "@/lib/clientIp";
 import "server-only";
 import { createHash } from "node:crypto";
 import { cookies, headers } from "next/headers";
@@ -41,7 +42,7 @@ export async function guardMemberSession(memberId: number): Promise<boolean> {
   const p = await one<{ after: number | null }>("SELECT UNIX_TIMESTAMP(sessions_valid_after) AS after FROM mlm_member_profiles WHERE member_id = ?", [memberId]);
   if (p?.after && c.iat < p.after) return false;
   const h = await headers();
-  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || h.get("x-real-ip") || null;
+  const ip = (ipFromHeaders((n) => h.get(n)) === "unknown" ? null : ipFromHeaders((n) => h.get(n)));
   await exec("INSERT IGNORE INTO mlm_member_sessions (member_id, session_key, user_agent, ip) VALUES (?, ?, ?, ?)", [
     memberId,
     c.key,

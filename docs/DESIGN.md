@@ -36,3 +36,6 @@ a dark purple-glow agency site (glowing service cards), and a motion-graphics st
 
 ## Logo (Sky-brand wordmark)
 `src/components/layout/Logo.tsx`: flipped gradient "S" + gradient "ky" + "-brand", set in the **Betanty** font (`.logo-font`, `.logo-grad`, `.logo-grad-dark` in `globals.css`). The font file is licensed (free for personal use only) and is not in the repo — drop it at `public/fonts/betanty.woff2|otf|ttf` (see `public/fonts/README.md`). `Mark` = the flipped S on a dark tile for panel headers/loaders. Home-screen/PWA icons are raster files and still show the old mark until regenerated with `npm run native:icons`.
+
+## Magazine type scale (Round 8 · I)
+Hub pages and section openers use the editorial classes in `src/features/intent/editorial.css` (`.mag-kicker`, `.mag-title`, `.mag-display`, `.mag-lede`, `.mag-accent`) through `SectionHeading` and `components/ui/Editorial.tsx` (`Lane`, `Masthead`, `Kicker`). One calm hierarchy per section: numbered mono kicker → big headline with one italic serif accent → one-paragraph lede → content; sections 56 px (phone) to 96-104 px (desktop) apart; big panels `rounded-[28px]`. Brand colours are #004099 → #24B2FF (`brand` / `glow`).

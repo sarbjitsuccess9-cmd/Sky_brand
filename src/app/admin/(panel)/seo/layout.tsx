@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-const TABS = [["/admin/seo", "Overview & health"], ["/admin/seo/content", "Content & calendar"], ["/admin/seo/questions", "Question bank"], ["/admin/seo/compare", "Comparisons & facts"], ["/admin/seo/pages", "Pages & legal"], ["/admin/seo/settings", "Settings & social"]];
+const TABS = [["/admin/seo", "Overview & health"], ["/admin/seo/content", "Content & calendar"], ["/admin/seo/questions", "Question bank"], ["/admin/seo/compare", "Comparisons & facts"], ["/admin/seo/pages", "Pages & legal"], ["/admin/seo/testimonials", "Testimonials"], ["/admin/seo/samples", "Sample content"], ["/admin/seo/settings", "Settings & social"]];
 
 export default function SeoLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -6,6 +6,9 @@ import { exec, one } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { saveUpload, UploadError } from "@/lib/storage";
 import { getSeller } from "../identity";
+import { checkPassword } from "@/lib/passwordPolicy";
+import { createSession } from "@/lib/session";
+import { revokeSessionsFor } from "@/lib/sessionRevoke";
 import { fail, ok, type ActionResult } from "../result";
 
 // Seller Hub settings. Legacy tables are only updated in columns that exist there:
@@ -114,11 +117,14 @@ export async function changePasswordAction(_prev: ActionResult, fd: FormData): P
   const seller = await getSeller();
   const current = s(fd, "current") ?? "";
   const next = s(fd, "next") ?? "";
-  if (next.length < 8) return fail("Use at least 8 characters for your new password.");
   if (next !== (s(fd, "confirm") ?? "")) return fail("The two new passwords don't match.");
   const table = seller.role === "vendor" ? "vendor_list" : "b_vendor_list";
   const row = await one<{ password: string }>(`SELECT password FROM ${table} WHERE id = ?`, [seller.id]);
   if (!(await verifyPassword(current, row?.password)).ok) return fail("Your current password isn't right.");
+  const bad = await checkPassword(next, { email: seller.email, name: seller.name });
+  if (bad) return fail(bad);
   await exec(`UPDATE ${table} SET password = ? WHERE id = ?`, [await hashPassword(next), seller.id]);
-  return ok("Password changed");
+  await revokeSessionsFor(seller.role, seller.id, { reason: "Password changed", keepNewest: true });
+  await createSession({ uid: seller.id, role: seller.role, name: seller.name, email: seller.email });
+  return ok("Password changed. Other devices were signed out.");
 }

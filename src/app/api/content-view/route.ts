@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { exec } from "@/lib/db";
+import { allow, clientIp } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,8 @@ export const dynamic = "force-dynamic";
 const Body = z.object({ kind: z.enum(["post", "product"]), id: z.number().int().positive() });
 
 export async function POST(req: NextRequest) {
+  // One viewer cannot inflate a counter: 120 beats per minute per address.
+  if (!allow(`cv:${await clientIp()}`, 120, 60_000)) return new NextResponse(null, { status: 204 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return new NextResponse(null, { status: 204 });
   const { kind, id } = parsed.data;

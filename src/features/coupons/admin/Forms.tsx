@@ -12,7 +12,7 @@ const local = (v: string | null | undefined) => (v ? v.replace(" ", "T").slice(0
 function Check({ name, value, label, on }: { name: string; value: string; label: string; on?: boolean }) {
   return (
     <label className={chk}>
-      <input type="checkbox" name={name} value={value} defaultChecked={on} className="size-4 rounded border-line accent-[var(--color-brand,#1463ff)]" /> {label}
+      <input type="checkbox" name={name} value={value} defaultChecked={on} className="size-4 rounded border-line accent-[var(--color-brand,#0a6ad8)]" /> {label}
     </label>
   );
 }

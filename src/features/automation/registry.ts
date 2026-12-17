@@ -1,4 +1,5 @@
 import "server-only";
+import { safePath } from "@/lib/safeRedirect";
 import { exec, one, query } from "@/lib/db";
 import { flag } from "@/features/admin/flags";
 import { notify, notifyTemplate, staffTargets } from "@/features/notifications/notify";
@@ -92,7 +93,7 @@ const notifyH: Handler = async (ctx, p) => {
   if (!title) return err("The notification has no title.");
   const body = render(s(p.body), ctx.event, ctx.vars).slice(0, 600);
   const linkRaw = render(s(p.link), ctx.event, ctx.vars);
-  const link = linkRaw.startsWith("/") && !linkRaw.startsWith("//") ? linkRaw : "";
+  const link = safePath(linkRaw, "");
   const { targets, label } = await resolveTargets(ctx, s(p.to), s(p.to_value));
   if (!targets.length) return skip(`No one to notify (${label}).`);
   if (ctx.mode === "dry") return ok(`Would notify ${targets.length} (${label}): “${title}”`);

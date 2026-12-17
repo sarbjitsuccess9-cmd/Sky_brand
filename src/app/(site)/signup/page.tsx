@@ -1,4 +1,5 @@
 import { listJoinProducts } from "@/features/mlm/queries";
+import { safePath } from "@/lib/safeRedirect";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -26,5 +27,5 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   const proTypes = await listProTypeOptions();
   const role = parseRole(sp.as);
   const joinProducts = await listJoinProducts(); // the role switcher can reach "network" from any tab
-  return <AuthScreen mode="signup" initialRole={role} next={sp.next} shopTypes={shopTypes} proTypes={proTypes} sponsor={sp.sponsor?.slice(0, 50)} joinProducts={joinProducts} product={sp.product?.slice(0, 12)} prefill={prefill} />;
+  return <AuthScreen mode="signup" initialRole={role} next={sp.next ? safePath(sp.next, "") || undefined : undefined} shopTypes={shopTypes} proTypes={proTypes} sponsor={sp.sponsor?.slice(0, 50)} joinProducts={joinProducts} product={sp.product?.slice(0, 12)} prefill={prefill} />;
 }

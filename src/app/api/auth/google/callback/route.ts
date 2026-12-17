@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { exec } from "@/lib/db";
 import { env } from "@/lib/env";
+import { safePath } from "@/lib/safeRedirect";
 import { clientIp } from "@/lib/rateLimit";
 import { createSession, getSession } from "@/lib/session";
 import { parseRole, type PublicRole } from "@/features/auth/userTypes";
@@ -51,7 +52,7 @@ export async function GET(req: Request) {
   const role = state.as;
   const email = g.email.toLowerCase();
   const name = g.name || email.split("@")[0]!;
-  const next = state.next.startsWith("/") && !state.next.startsWith("//") ? state.next : "/";
+  const next = safePath(state.next, "/");
 
   // "Connect Google" while signed in: attach to the current account.
   const current = await getSession();

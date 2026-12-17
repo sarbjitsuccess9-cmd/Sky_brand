@@ -6,6 +6,7 @@ import { listLiveStores, listTemplates } from "@/features/storefront/queries";
 import { themeFor } from "@/features/storefront/theme";
 import { Img } from "@/components/ui/Bits";
 import { cn } from "@/lib/utils";
+import { SampleStoresStrip } from "@/features/business/components/SampleStores";
 
 export const metadata: Metadata = {
   title: "Stores on Sky Brand",
@@ -160,6 +161,7 @@ export default async function StoresPage({ searchParams }: Props) {
           </Link>
         </div>
       </section>
+      <SampleStoresStrip />
     </>
   );
 }

@@ -216,3 +216,85 @@ Burst by Shopify — Free Photo License. Source: https://www.shopify.com/stock-p
 | course-server | portrait-of-illuminated-laptop | Burst contributor (see source page) |
 | course-shop | a-woman-in-her-shop | Burst contributor (see source page) |
 | course-designer | designer-at-work | Burst contributor (see source page) |
+
+## Round 8 production content (Unsplash licence; fetched by photo id, see scripts/content/images.json)
+
+| Slot | Source | Licence |
+|---|---|---|
+| samples/hh-emerald-sofa | https://images.unsplash.com/photo-1555041469-a586c61ea9bc | Unsplash licence |
+| samples/hh-grey-sofa | https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e | Unsplash licence |
+| samples/hh-tan-sofa | https://images.unsplash.com/photo-1540574163026-643ea20ade25 | Unsplash licence |
+| samples/hh-stool | https://images.unsplash.com/photo-1503602642458-232111445657 | Unsplash licence |
+| samples/hh-vases | https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261 | Unsplash licence |
+| samples/hh-plates | https://images.unsplash.com/photo-1578749556568-bc2c40e68b61 | Unsplash licence |
+| samples/hh-chair | https://images.unsplash.com/photo-1598300042247-d088f8ab3a91 | Unsplash licence |
+| samples/hh-candle | https://images.unsplash.com/photo-1603006905003-be475563bc59 | Unsplash licence |
+| samples/hh-living | https://images.unsplash.com/photo-1556228453-efd6c1ff04f6 | Unsplash licence |
+| samples/rr-bag | https://images.unsplash.com/photo-1559056199-641a0ac8b55e | Unsplash licence |
+| samples/rr-beans | https://images.unsplash.com/photo-1447933601403-0c6688de566e | Unsplash licence |
+| samples/rr-latte | https://images.unsplash.com/photo-1509042239860-f550ce710b93 | Unsplash licence |
+| samples/rr-cup | https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd | Unsplash licence |
+| samples/rr-cheers | https://images.unsplash.com/photo-1495474472287-4d71bcdd2085 | Unsplash licence |
+| samples/sp-spices | https://images.unsplash.com/photo-1596040033229-a9821ebd058d | Unsplash licence |
+| samples/sp-chai | https://images.unsplash.com/photo-1544787219-7f47ccb76574 | Unsplash licence |
+| samples/sp-cups | https://images.unsplash.com/photo-1610701596007-11502861dcfa | Unsplash licence |
+| samples/kw-saree | https://images.unsplash.com/photo-1610030469983-98e550d6193c | Unsplash licence |
+| samples/kw-anarkali | https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b | Unsplash licence |
+| samples/kw-bag-tan | https://images.unsplash.com/photo-1590874103328-eac38a683ce7 | Unsplash licence |
+| samples/kw-bag-red | https://images.unsplash.com/photo-1584917865442-de89df76afd3 | Unsplash licence |
+| samples/kw-pearls | https://images.unsplash.com/photo-1515562141207-7a88fb7ce338 | Unsplash licence |
+| samples/kw-ring | https://images.unsplash.com/photo-1605100804763-247f67b3557e | Unsplash licence |
+| samples/kw-rack | https://images.unsplash.com/photo-1523381210434-271e8be1f52b | Unsplash licence |
+| samples/pf-code | https://images.unsplash.com/photo-1498050108023-c5249f4df085 | Unsplash licence |
+| samples/pf-desk | https://images.unsplash.com/photo-1519389950473-47ba0277781c | Unsplash licence |
+| samples/pf-team | https://images.unsplash.com/photo-1522202176988-66273c2fd55f | Unsplash licence |
+| samples/pf-dash | https://images.unsplash.com/photo-1460925895917-afdab827c52f | Unsplash licence |
+| samples/pf-studio | https://images.unsplash.com/photo-1556761175-5973dc0f32e7 | Unsplash licence |
+| samples/ga-veg1 | https://images.unsplash.com/photo-1488459716781-31db52582fe9 | Unsplash licence |
+| samples/ga-veg2 | https://images.unsplash.com/photo-1542838132-92c53300491e | Unsplash licence |
+| samples/ga-veg3 | https://images.unsplash.com/photo-1498837167922-ddd27525d352 | Unsplash licence |
+| samples/ga-veg4 | https://images.unsplash.com/photo-1464226184884-fa280b87c399 | Unsplash licence |
+| samples/ga-field | https://images.unsplash.com/photo-1500382017468-9049fed747ef | Unsplash licence |
+| samples/sn-solar | https://images.unsplash.com/photo-1509391366360-2e959784a276 | Unsplash licence |
+| samples/sn-charger | https://images.unsplash.com/photo-1593941707874-ef25b8b4a92b | Unsplash licence |
+| samples/sn-wind | https://images.unsplash.com/photo-1466611653911-95081537e5b7 | Unsplash licence |
+| samples/ff-yoga | https://images.unsplash.com/photo-1544367567-0f2fcb009e0b | Unsplash licence |
+| samples/ff-beach | https://images.unsplash.com/photo-1545205597-3d9d02c29597 | Unsplash licence |
+| samples/ff-strength | https://images.unsplash.com/photo-1517836357463-d25dfeac3438 | Unsplash licence |
+| samples/ff-core | https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b | Unsplash licence |
+| samples/pt-journal | https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8 | Unsplash licence |
+| samples/pt-nook | https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c | Unsplash licence |
+| samples/pt-spines | https://images.unsplash.com/photo-1495446815901-a7297e633e8d | Unsplash licence |
+| samples/pt-library | https://images.unsplash.com/photo-1481627834876-b7833e8f5570 | Unsplash licence |
+| samples/pt-apple | https://images.unsplash.com/photo-1503676260728-1c00da094a0b | Unsplash licence |
+| samples/fw-sparks | https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122 | Unsplash licence |
+| samples/fw-pcb | https://images.unsplash.com/photo-1581092918056-0c4c3acd3789 | Unsplash licence |
+| samples/fw-circuit | https://images.unsplash.com/photo-1518770660439-4636190af475 | Unsplash licence |
+| samples/fw-racks | https://images.unsplash.com/photo-1553413077-190dd305871c | Unsplash licence |
+| samples/fw-aisle | https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d | Unsplash licence |
+| samples/fw-robotics | https://images.unsplash.com/photo-1581091226825-a6a2a5aee158 | Unsplash licence |
+| samples/ss-flatlay | https://images.unsplash.com/photo-1612817288484-6f916006741a | Unsplash licence |
+| samples/ss-makeup | https://images.unsplash.com/photo-1571875257727-256c39da42af | Unsplash licence |
+| samples/ss-hair | https://images.unsplash.com/photo-1522337360788-8b13dee7a37e | Unsplash licence |
+| samples/ss-spa | https://images.unsplash.com/photo-1519415510236-718bdfcd89c8 | Unsplash licence |
+| samples/tt-bowl | https://images.unsplash.com/photo-1546069901-ba9599a7e63c | Unsplash licence |
+| samples/tt-cake | https://images.unsplash.com/photo-1565958011703-44f9829ba187 | Unsplash licence |
+| samples/tt-pancakes | https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445 | Unsplash licence |
+| samples/tt-salad | https://images.unsplash.com/photo-1512621776951-a57141f2eefd | Unsplash licence |
+| samples/tt-pasta | https://images.unsplash.com/photo-1473093295043-cdd812d0e601 | Unsplash licence |
+| samples/tt-grill | https://images.unsplash.com/photo-1555939594-58d7cb561ad1 | Unsplash licence |
+| editorial/ed-workspace | https://images.unsplash.com/photo-1556761175-5973dc0f32e7 | Unsplash licence |
+| editorial/ed-desk | https://images.unsplash.com/photo-1519389950473-47ba0277781c | Unsplash licence |
+| editorial/ed-team | https://images.unsplash.com/photo-1522202176988-66273c2fd55f | Unsplash licence |
+| editorial/ed-laptop | https://images.unsplash.com/photo-1498050108023-c5249f4df085 | Unsplash licence |
+| editorial/ed-warehouse | https://images.unsplash.com/photo-1565793298595-6a879b1d9492 | Unsplash licence |
+| editorial/ed-port | https://images.unsplash.com/photo-1578575437130-527eed3abbec | Unsplash licence |
+| editorial/ed-field | https://images.unsplash.com/photo-1500382017468-9049fed747ef | Unsplash licence |
+| editorial/ed-wind | https://images.unsplash.com/photo-1466611653911-95081537e5b7 | Unsplash licence |
+| editorial/ed-classroom | https://images.unsplash.com/photo-1509062522246-3755977927d7 | Unsplash licence |
+| editorial/ed-market | https://images.unsplash.com/photo-1488459716781-31db52582fe9 | Unsplash licence |
+| editorial/ed-books | https://images.unsplash.com/photo-1481627834876-b7833e8f5570 | Unsplash licence |
+| editorial/ed-cafe | https://images.unsplash.com/photo-1509042239860-f550ce710b93 | Unsplash licence |
+| editorial/ed-shopfront | https://images.unsplash.com/photo-1441986300917-64674bd600d8 | Unsplash licence |
+| editorial/ed-boutique | https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5 | Unsplash licence |
+| samples/logos/*.svg | Sky Brand original monograms | Sky Brand owned |

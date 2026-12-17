@@ -5,6 +5,7 @@ import { listRoles } from "@/features/admin/staff/queries";
 import { ADMIN_MODULES } from "@/features/admin/modules";
 import { PageHeader } from "@/features/admin/components/AdminUI";
 import { Badge } from "@/components/ui/Bits";
+import { RolesTabs } from "@/features/admin/roles/components/RolesTabs";
 
 export const metadata = { title: "Roles & permissions" };
 
@@ -18,6 +19,7 @@ export default async function RolesPage() {
         description="A role is a bundle of access: for each module, who can see, change, delete and export. Give people a role, then add exceptions on their own page."
         actions={canEdit && <Link href="/admin/roles/new" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13px] font-semibold text-white hover:bg-brand-600"><Plus className="size-4" /> New role</Link>}
       />
+      <RolesTabs active="roles" />
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {roles.map((r) => (
           <li key={r.id}>

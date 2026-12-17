@@ -52,7 +52,7 @@ export const cashfree: GatewayAdapter = {
   verifyWebhook(c, raw, h) {
     const sig = h.get("x-webhook-signature") ?? "";
     const ts = h.get("x-webhook-timestamp") ?? "";
-    if (!sig || !ts) return { ok: false };
+    if (!sig || !ts || !c.secret) return { ok: false };
     const expected = createHmac("sha256", c.secret).update(ts + raw).digest("base64");
     const a = Buffer.from(expected);
     const b = Buffer.from(sig);

@@ -60,7 +60,7 @@ export function CheckoutForm({ prefill, razorpay, signedIn }: { prefill: Prefill
         name: "Sky Brand",
         description: `Order ${rp.code}`,
         prefill: { name: rp.name, email: rp.email, contact: rp.phone },
-        theme: { color: "#1463ff" },
+        theme: { color: "#0a6ad8" },
         handler: async (resp: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
           const v = await verifyRazorpayAction({ code: rp.code, orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature });
           if (v.ok) router.push(`/checkout/success?code=${encodeURIComponent(rp.code)}`);

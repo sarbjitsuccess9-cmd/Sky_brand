@@ -14,17 +14,21 @@ export function Reveal({
   y = 24,
   className,
   as = "div",
+  "data-sec": dataSec,
 }: {
   children: React.ReactNode;
   delay?: number;
   y?: number;
   className?: string;
   as?: "div" | "section" | "li" | "article";
+  /** Home section key — lets the intent CSS re-order it (src/features/intent/config.ts). */
+  "data-sec"?: string;
 }) {
   const M = motion[as];
   return (
     <M
       className={className}
+      data-sec={dataSec}
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px -60px 0px" }}

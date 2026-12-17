@@ -13,6 +13,8 @@ export type Story = {
   brand: string;
   city: string;
   href: string;
+  /** Illustrative demo content: shown with a "Sample story" label, never as a customer review. */
+  sample?: boolean;
   stats: { label: string; value: string }[];
 };
 
@@ -38,14 +40,14 @@ export function FounderStories({ stories }: { stories: Story[] }) {
             </motion.div>
           </AnimatePresence>
           <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-transparent lg:to-ink" />
-          <span className="absolute bottom-4 left-4 rounded-full bg-brand px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider">Founder story</span>
+          <span className="absolute bottom-4 left-4 rounded-full bg-brand px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider">{s.sample ? "Sample story" : "Founder story"}</span>
         </div>
         <div className="relative flex flex-col justify-between gap-8 p-7 sm:p-10">
           <div className="pointer-events-none absolute right-6 top-2 select-none font-display text-[140px] font-extrabold leading-none tracking-tighter text-transparent [-webkit-text-stroke:1.5px_rgb(255_255_255/0.12)] sm:text-[200px]">
             {String(i + 1).padStart(2, "0")}
           </div>
           <div className="relative">
-            <p className="eyebrow text-glow">Built on Sky · real storefronts</p>
+            <p className="eyebrow text-glow">{s.sample ? "Sample story · illustrative, not a customer review" : "Built on Sky · real storefronts"}</p>
             <Quote className="mt-5 size-9 text-brand" />
             <AnimatePresence mode="wait">
               <motion.blockquote

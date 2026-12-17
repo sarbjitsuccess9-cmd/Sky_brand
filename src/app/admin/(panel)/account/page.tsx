@@ -5,6 +5,8 @@ import { getStaffAccess } from "@/features/admin/rbac";
 import { ADMIN_MODULES, MODULE_GROUPS } from "@/features/admin/modules";
 import { staffLogins } from "@/features/admin/staff/queries";
 import { changeOwnPassword, updateOwnProfile } from "@/features/admin/staff/actions";
+import { signOutEverywhereAction } from "@/features/auth/actions";
+import { Button } from "@/components/ui/Button";
 import { PageHeader, Panel, Table, td, th } from "@/features/admin/components/AdminUI";
 import { ActionForm, SubmitButton } from "@/features/admin/components/ActionForm";
 import { Badge } from "@/components/ui/Bits";
@@ -28,7 +30,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     <div>
       <PageHeader title="My account" description={`${s.email} · ${a?.roleName ?? "Staff"}`} />
       {sp.twofa && !hasTotp && (
-        <p className="mb-4 flex items-center gap-2 rounded-xl border border-warn/30 bg-warn/5 px-3.5 py-2.5 text-[13px]"><ShieldAlert className="size-4 shrink-0 text-warn" /> Your position needs two-step sign-in. Set it up below to carry on.</p>
+        <p className="mb-4 flex items-center gap-2 rounded-xl border border-warn/30 bg-warn/5 px-3.5 py-2.5 text-[13px]"><ShieldAlert className="size-4 shrink-0 text-warn" /> Two-step sign-in is required for your access level. Set it up below — nothing else in the console opens until it is on.</p>
       )}
       {(sp.reset || a?.mustReset) && (
         <p className="mb-4 flex items-center gap-2 rounded-xl border border-warn/30 bg-warn/5 px-3.5 py-2.5 text-[13px]"><ShieldAlert className="size-4 shrink-0 text-warn" /> An admin asked you to choose a new password before you carry on.</p>
@@ -37,13 +39,17 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <Panel title="Change password" action={<KeyRound className="size-4 text-faint" />}>
           <ActionForm action={changeOwnPassword} className="space-y-3" resetOnSuccess>
             <Field label="Current password" htmlFor="cur"><Input id="cur" name="current" type="password" autoComplete="current-password" required /></Field>
-            <Field label="New password" htmlFor="new" hint="8+ characters with letters and a number."><Input id="new" name="password" type="password" autoComplete="new-password" required minLength={8} /></Field>
-            <Field label="New password again" htmlFor="conf"><Input id="conf" name="confirm" type="password" autoComplete="new-password" required minLength={8} /></Field>
+            <Field label="New password" htmlFor="new" hint="12+ characters with letters and a number. Changing it signs you out of every other browser."><Input id="new" name="password" type="password" autoComplete="new-password" required minLength={12} /></Field>
+            <Field label="New password again" htmlFor="conf"><Input id="conf" name="confirm" type="password" autoComplete="new-password" required minLength={12} /></Field>
             <SubmitButton>Change password</SubmitButton>
           </ActionForm>
         </Panel>
         <Panel title="Two-step sign-in" action={<ShieldAlert className="size-4 text-faint" />}>
           <TotpSetup enabled={hasTotp} />
+        </Panel>
+        <Panel title="Sessions">
+          <p className="mb-3 text-[13px] text-muted">Signed in somewhere you no longer trust, or lost a laptop? This ends every sign-in of your account — in all browsers and devices, including this one — and you sign in again.</p>
+          <form action={signOutEverywhereAction}><Button type="submit" variant="outline" size="sm">Sign out everywhere</Button></form>
         </Panel>
         <Panel title="My details">
           <ActionForm action={updateOwnProfile} className="space-y-3">

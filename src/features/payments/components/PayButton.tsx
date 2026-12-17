@@ -81,7 +81,7 @@ export function PayButton({ input, label, className, variant = "primary", size =
         name: start.name,
         description: start.description,
         prefill: start.prefill,
-        theme: { color: "#1463ff" },
+        theme: { color: "#0a6ad8" },
         handler: async (r: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
           const v = await verifyPaymentAction({ paymentId: start.paymentId, orderId: r.razorpay_order_id, razorpayPaymentId: r.razorpay_payment_id, signature: r.razorpay_signature });
           setBusy(false);

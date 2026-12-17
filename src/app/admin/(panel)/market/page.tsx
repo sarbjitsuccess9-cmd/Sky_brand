@@ -6,9 +6,11 @@ import { PageHeader, Panel, StatCard, Table, td, th, LinkTabs } from "@/features
 import { ActionForm, AutoSubmitSelect, ConfirmButton, SubmitButton } from "@/features/admin/components/ActionForm";
 import { Badge } from "@/components/ui/Bits";
 import { Field, Input } from "@/components/ui/Form";
-import { getConfig } from "@/features/market/config";
+import { getConfig, getDisplayConfig } from "@/features/market/config";
+import { activeKeyframes, mapRevision, platformNow, realIndex, recentMapHistory, storedDisplay } from "@/features/market/map";
+import { MapEditor } from "@/features/market/components/MapEditor";
 import { dayDrill, listSeries, marketSnapshot, marketStats, recentRuns, seriesTicks } from "@/features/market/queries";
-import { purgeIllustrative, refreshNow, saveIndexSettings, saveTicker } from "@/features/market/actions";
+import { purgeIllustrative, refreshNow, saveDisplaySettings, saveIndexSettings, saveTicker } from "@/features/market/actions";
 import { arrow, DISCLAIMER, DAY, DOWN, fmtLevel, fmtPct, fmtStamp, METRIC_LABEL, METRICS, PANELS, UP } from "@/features/market/shared";
 import { MarketChart } from "@/features/market/components/MarketChart";
 import { Heatmap } from "@/features/market/components/Heatmap";
@@ -21,6 +23,7 @@ export const dynamic = "force-dynamic";
 
 const TABS = [
   { key: "overview", label: "Chart & drill-down" },
+  { key: "map", label: "Map the chart" },
   { key: "switches", label: "On / off switches" },
   { key: "index", label: "Index & refresh" },
   { key: "ticker", label: "Ticker & sectors" },
@@ -61,6 +64,7 @@ export default async function AdminMarketPage({ searchParams }: { searchParams: 
       <LinkTabs items={tabs} active={tab} />
 
       {tab === "overview" && <Overview sp={sp} snap={snap} list={list} />}
+      {tab === "map" && <MapTab canEdit={canEdit} />}
 
       {tab === "switches" && (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -239,6 +243,50 @@ async function Overview({ sp, snap, list }: { sp: { series?: string; day?: strin
       <Panel title="Sector heat map" action={<span className="text-[12px] text-muted">Click a tile to chart that sector</span>}>
         <Heatmap tiles={snap.tiles} drillBase="/admin/market?tab=overview" />
       </Panel>
+    </div>
+  );
+}
+
+const MAP_FROM_DAYS = 45;
+async function MapTab({ canEdit }: { canEdit: boolean }) {
+  const nowMs = await platformNow();
+  const [keys, rev, dcfg, real, stored, history] = await Promise.all([
+    activeKeyframes(), mapRevision(), getDisplayConfig(), realIndex(nowMs - MAP_FROM_DAYS * DAY), storedDisplay(nowMs - MAP_FROM_DAYS * DAY), recentMapHistory(8),
+  ]);
+  return (
+    <div className="space-y-4">
+      <p role="note" className="rounded-2xl border border-line bg-white px-4 py-3 text-[13px] text-muted">
+        <b className="text-ink">What this does.</b> Users see one line: the <b>real</b> index, unless you map it here. Draw a path (time &rarr; level), hold a level for a while, or pause the line. Users&rsquo; line then glides to your path slowly and naturally &mdash;
+        never faster than the caps below, with a tiny bounded wobble &mdash; and hours users have already seen are never rewritten unless you tick &ldquo;re-draw history&rdquo;. Every change is written to the audit log. <b>Reset to real</b> returns everyone to the real data.
+      </p>
+      <MapEditor nowMs={nowMs} real={real} stored={stored} keys={keys} cfg={dcfg} rev={rev} canEdit={canEdit} />
+      <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
+        <Panel title="Display rules">
+          <ActionForm action={saveDisplaySettings} className="space-y-4">
+            <fieldset disabled={!canEdit} className="space-y-4">
+              <label className="flex items-start gap-3 text-[14px]"><input type="checkbox" name="map_enabled" value="1" defaultChecked={dcfg.mapEnabled} className="mt-0.5 size-5 accent-brand" /><span><b>Apply the map</b><span className="block text-[12.5px] text-muted">Off = users see the real index only (the keyframes are kept). Switching takes effect from this hour on; the line glides, it does not jump.</span></span></label>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Field label="Max change per hour (%)" hint="Speed cap on every hour."><Input name="max_step_pct" type="number" step="0.1" min={0.2} max={5} defaultValue={dcfg.maxStepPct} /></Field>
+                <Field label="Max change per 24 h (%)" hint="Longer-horizon cap."><Input name="max_day_pct" type="number" step="1" min={2} max={60} defaultValue={dcfg.maxDayPct} /></Field>
+                <Field label="Natural wobble (±%)" hint="Tiny bounded noise on mapped parts."><Input name="noise_pct" type="number" step="0.05" min={0} max={1.5} defaultValue={dcfg.noisePct} /></Field>
+              </div>
+              {canEdit && <SubmitButton>Save display rules</SubmitButton>}
+            </fieldset>
+          </ActionForm>
+        </Panel>
+        <Panel title="Recent map changes" bodyClass="p-0">
+          <ul className="divide-y divide-line text-[13px]">
+            {history.map((h) => (
+              <li key={h.id} className="px-4 py-2.5">
+                <p className="flex flex-wrap items-center gap-2"><Badge tone={h.status === "active" ? "ok" : "muted"}>{h.status}</Badge><span className="font-semibold">{h.kind}</span>{h.value !== null && <span className="tabular-nums">{fmtLevel(Number(h.value))}</span>}</p>
+                <p className="text-[12px] text-muted">{h.at.slice(0, 16)}{h.until ? ` → ${h.until.slice(0, 16)}` : ""} · {h.cleared_at ? `cleared ${timeAgo(h.cleared_at)}` : `saved ${timeAgo(h.updated_at)}`}</p>
+              </li>
+            ))}
+            {!history.length && <li className="px-4 py-3 text-muted">Nothing mapped yet.</li>}
+          </ul>
+          <p className="border-t border-line px-4 py-2.5 text-[12px] text-muted">The full before/after of every save is in the <Link href="/admin/audit" className="font-semibold text-brand">audit log</Link> (module market).</p>
+        </Panel>
+      </div>
     </div>
   );
 }

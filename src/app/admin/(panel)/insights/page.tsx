@@ -62,7 +62,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
           {su.series.every((s) => s.total === 0) && <p className="mt-2 text-center text-[13px] text-muted">No sign-ups in this range.</p>}
         </Panel>
         <Panel title="Active members and visits">
-          <LineSeriesChart labels={labels(ac.keys)} series={[{ name: "Active members (visited or ordered)", values: ac.members, color: "#12b76a" }, { name: "Tracked visits", values: ac.visits, color: "#1463ff" }]} />
+          <LineSeriesChart labels={labels(ac.keys)} series={[{ name: "Active members (visited or ordered)", values: ac.members, color: "#12b76a" }, { name: "Tracked visits", values: ac.visits, color: "#0a6ad8" }]} />
           <p className="mt-2 text-[12px] text-muted">Visits and member activity come from the visit tracker (sky_sessions) and orders. Visitors who block tracking are not counted.</p>
         </Panel>
         <Panel title="Plans: revenue and activations" action={<span className="text-[12px] text-muted">Plan MRR ≈ {formatINR(pl.mrr)} from {pl.paidPlans} paid plan{pl.paidPlans === 1 ? "" : "s"}</span>}>

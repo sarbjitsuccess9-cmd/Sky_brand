@@ -44,3 +44,6 @@ The YOU-side workspace where an entrepreneur runs their business. Signed-in entr
 ## Schema added
 - `db/migrations/030_engine_cost_price.sql` — `product_list.cost_price DECIMAL(12,2) NULL` (landed cost for margins).
 - `db/migrations/070_engine_ui.sql` — `eb_ideas.votes INT NOT NULL DEFAULT 0` ("back this idea" counter).
+
+## Hiring (Round 8)
+`/engine/hiring` (nav item "Hiring"): post a role, choose Direct or "Hire through Sky", pipeline board per job, candidate view with notes, messages and interviews. Plan limits and moderation are set in `/admin/hiring?tab=settings`. Full details: `docs/modules/opportunities.md`.

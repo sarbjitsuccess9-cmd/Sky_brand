@@ -12,7 +12,7 @@
 
 /* Theme from any ancestor: --lq-checked, --lq-unchecked, --lq-surface, --lq-lens-track (all optional). */
 .lq {
-  --_c: var(--lq-checked, var(--color-brand, #1463ff));
+  --_c: var(--lq-checked, var(--color-brand, #0a6ad8));
   --_u: var(--lq-unchecked, color-mix(in oklch, currentColor 16%, transparent));
   --_s: var(--lq-surface, #fff);
   --_lt: var(--lq-lens-track, #d6dbe4);

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createHash } from "node:crypto";
+import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
+import { env } from "@/lib/env";
+import { peekStaffToken } from "@/features/admin/staff/invite";
 import { one } from "@/lib/db";
 import { Wordmark } from "@/components/layout/Logo";
 import { InviteForm } from "@/features/admin/components/InviteForm";
@@ -16,6 +19,8 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
      WHERE p.invite_hash = ? AND p.invite_expires_at > NOW() AND p.status = 'invited'`,
     [createHash("sha256").update(token).digest("hex")],
   ).catch(() => null);
+  // Links made by the newer one-time-link system arrive here too when an old e-mail template is used.
+  if (!p && (await peekStaffToken(token))) redirect(`/admin/setup-password?token=${encodeURIComponent(token)}`);
   return (
     <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-night px-4 py-10">
       <div className="grid-lines absolute inset-0 opacity-50" />
@@ -30,7 +35,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
               <p className="text-sm text-muted">{p ? `You've been added as ${p.role_name ?? "staff"}. Choose a password to get started.` : "This invite has expired or was already used."}</p>
             </div>
           </div>
-          {p ? <InviteForm token={token} /> : <Link href="/admin/login" className="text-sm font-semibold text-brand">Go to staff sign in →</Link>}
+          {p ? <InviteForm token={token} /> : <Link href={env.adminLoginPath} className="text-sm font-semibold text-brand">Go to staff sign in →</Link>}
         </div>
       </div>
     </div>

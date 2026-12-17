@@ -1,12 +1,17 @@
 import { NextResponse } from "next/server";
 import { can } from "@/features/admin/access";
 import { getSession } from "@/lib/session";
+import { sameOrigin } from "@/lib/origin";
+import { allow } from "@/lib/rateLimit";
+import { ipFromRequest } from "@/lib/clientIp";
 import { recordTourEvent } from "@/features/tutorials/progress";
 
 // The browser reports what happened in a tour: { slug, event: start|step|complete|skip|exit|replay|dismiss|view|offer|helpful|unhelpful, step, lang }.
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  if (!sameOrigin(req)) return NextResponse.json({ ok: false }, { status: 403 });
+  if (!allow(`tour:${ipFromRequest(req)}`, 120, 60_000)) return NextResponse.json({ ok: false }, { status: 429 });
   let b: { slug?: unknown; event?: unknown; step?: unknown; lang?: unknown; preview?: unknown } = {};
   try {
     b = await req.json();

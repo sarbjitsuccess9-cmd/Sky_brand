@@ -15,7 +15,7 @@ import { actor, fail, int, mayManage, ok, revokeStaffSessions, staffName } from 
 import { settingNum } from "./settings";
 import { beginTotp, confirmTotp, disableTotp, totpEnabled, verifyTotp } from "./totp";
 import { sealAudit } from "./seal";
-import { requestMeta } from "./gate";
+import { forgetGate, requestMeta } from "./gate";
 import { requirePermission } from "@/features/admin/access";
 
 /* ── two-step sign-in (own account) — called from a client component, so these return plain objects ─────────────────────────── */
@@ -30,6 +30,7 @@ export async function confirmTotpAction(code: string): Promise<{ ok: true; recov
   const r = await confirmTotp(s.uid, String(code ?? ""));
   if (!r.ok) return { ok: false, error: "That code didn't match. Check the time on your phone and try the newest code." };
   await audit({ action: "staff.2fa_on", module: "staff", targetType: "staff", targetId: s.uid, detail: "Two-step sign-in turned on" });
+  forgetGate(); // the "2-step is required" state must not linger for the next few seconds
   revalidatePath("/admin", "layout");
   return { ok: true, recovery: r.recovery };
 }
@@ -38,6 +39,7 @@ export async function disableTotpAction(code: string): Promise<{ ok: boolean; er
   if (!(await verifyTotp(s.uid, String(code ?? "")))) return { ok: false, error: "Enter a current code (or a recovery code) to turn it off." };
   await disableTotp(s.uid);
   await audit({ action: "staff.2fa_off", module: "staff", targetType: "staff", targetId: s.uid, detail: "Turned off by the person" });
+  forgetGate();
   revalidatePath("/admin", "layout");
   return { ok: true };
 }

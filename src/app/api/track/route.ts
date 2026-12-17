@@ -1,3 +1,4 @@
+import { ipFromHeaders } from "@/lib/clientIp";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { recordTrack, type TrackIn } from "@/features/users360/track/server";
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
   const v = Body.safeParse(body);
   if (!v.success) return NextResponse.json({ ok: false }, { status: 400 });
   const h = req.headers;
-  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+  const ip = ipFromHeaders((n) => h.get(n));
   let out: { ok: boolean; tracked: boolean; sid?: string; pv?: number };
   try {
     out = await recordTrack(

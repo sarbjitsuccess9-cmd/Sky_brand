@@ -6,6 +6,7 @@ import { Wordmark } from "@/components/layout/Logo";
 import { getStaffAccess } from "@/features/admin/rbac";
 import { AdminLoginForm } from "@/features/admin/components/AdminLoginForm";
 import { LOGIN_REASONS } from "@/features/admin/staff/legacy";
+import { safePath } from "@/lib/safeRedirect";
 
 export const metadata: Metadata = { title: "Staff sign in", robots: { index: false } };
 
@@ -21,7 +22,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
   const s = await getSession();
   // A signed-in staff member who has been suspended must not bounce between here and the console.
   const access = s?.role === "admin" ? await getStaffAccess() : null;
-  if (s?.role === "admin" && access?.status === "active") redirect(sp.next?.startsWith("/admin") ? sp.next : "/admin");
+  if (s?.role === "admin" && access?.status === "active") { const n = safePath(sp.next, "/admin"); redirect(n === "/admin" || n.startsWith("/admin/") ? n : "/admin"); }
   const blocked = access && access.status !== "active" ? access.status : sp.blocked;
   return (
     <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-night px-4 py-10">
@@ -40,13 +41,13 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
             </span>
             <div>
               <h1 className="font-display text-2xl font-bold tracking-tight">Staff sign in</h1>
-              <p className="text-sm text-muted">Orders, entrepreneurs, documents and content.</p>
             </div>
           </div>
+          {sp.set === "1" && <p role="status" className="mb-4 rounded-xl border border-ok/30 bg-ok/5 px-4 py-3 text-sm text-ok">Password saved. Sign in with it now — you will be asked to set up your 2-step code next if you hold full access.</p>}
           {blocked && (blockedMessage(blocked) ?? null) && (
             <p role="alert" className="mb-4 rounded-xl border border-warn/30 bg-warn/5 px-4 py-3 text-sm">{blockedMessage(blocked)}</p>
           )}
-          <AdminLoginForm next={sp.next} />
+          <AdminLoginForm next={safePath(sp.next, "")} />
           {process.env.NODE_ENV !== "production" && (
             <p className="mt-5 rounded-xl bg-mist px-3 py-2 text-center text-[12px] text-muted">Dev account: admin@skybrand.in · admin1234</p>
           )}

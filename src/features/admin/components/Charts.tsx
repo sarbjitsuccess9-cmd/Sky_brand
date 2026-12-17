@@ -59,8 +59,8 @@ export function AreaBarChart({
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`${lineLabel} and ${barLabel}`}>
         <defs>
           <linearGradient id="admin-area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1463ff" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#1463ff" stopOpacity="0" />
+            <stop offset="0%" stopColor="#0a6ad8" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#0a6ad8" stopOpacity="0" />
           </linearGradient>
         </defs>
         {ticks.map((t) => (
@@ -80,11 +80,11 @@ export function AreaBarChart({
         {line !== false && (
           <>
             <path d={area} fill="url(#admin-area)" />
-            <path d={path} fill="none" stroke="#1463ff" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
+            <path d={path} fill="none" stroke="#0a6ad8" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
             {last && (
               <>
-                <circle cx={x(points.length - 1)} cy={yL(last.line)} r="8" fill="#1463ff" opacity="0.15" />
-                <circle cx={x(points.length - 1)} cy={yL(last.line)} r="3.5" fill="#1463ff" />
+                <circle cx={x(points.length - 1)} cy={yL(last.line)} r="8" fill="#0a6ad8" opacity="0.15" />
+                <circle cx={x(points.length - 1)} cy={yL(last.line)} r="3.5" fill="#0a6ad8" />
               </>
             )}
           </>
@@ -139,8 +139,8 @@ export function StackedBars({ points, aLabel, bLabel }: { points: { label: strin
           return (
             <g key={i}>
               <title>{`Week of ${p.label}: ${p.a} ${aLabel.toLowerCase()}, ${p.b} ${bLabel.toLowerCase()}`}</title>
-              {p.a > 0 && <rect x={cx - bw / 2} y={pad.t + ih - ha} width={bw} height={ha} rx="3" fill="#1463ff" />}
-              {p.b > 0 && <rect x={cx - bw / 2} y={pad.t + ih - ha - hb} width={bw} height={hb} rx="3" fill="#22d3ee" />}
+              {p.a > 0 && <rect x={cx - bw / 2} y={pad.t + ih - ha} width={bw} height={ha} rx="3" fill="#0a6ad8" />}
+              {p.b > 0 && <rect x={cx - bw / 2} y={pad.t + ih - ha - hb} width={bw} height={hb} rx="3" fill="#24b2ff" />}
               {i % 3 === 0 && (
                 <text x={cx} y={H - 7} textAnchor="middle" fontSize="10" fill="#8e96a8">
                   {p.label}
@@ -155,7 +155,7 @@ export function StackedBars({ points, aLabel, bLabel }: { points: { label: strin
 }
 
 /* ── CS (Users & insights) additions ───────────────────────────────────────────────────────── */
-export const SERIES_COLORS = ["#1463ff", "#7c5cff", "#12b76a", "#ffb020", "#22d3ee", "#e5484d"];
+export const SERIES_COLORS = ["#0a6ad8", "#7c5cff", "#12b76a", "#ffb020", "#24b2ff", "#e5484d"];
 
 /** Several lines on one scale (e.g. signups per user type). Legend on top; hover titles on the dots. */
 export function LineSeriesChart({ labels, series, format = (v) => String(Math.round(v)) }: { labels: string[]; series: { name: string; values: number[]; color?: string }[]; format?: (v: number) => string }) {
@@ -248,7 +248,7 @@ export function StackedSeriesChart({ labels, series }: { labels: string[]; serie
 }
 
 /** Ranked horizontal bars (category, state…). */
-export function HBarList({ items, format = (v) => String(v), color = "#1463ff", empty = "No data in this range." }: { items: { label: string; value: number; sub?: string }[]; format?: (v: number) => string; color?: string; empty?: string }) {
+export function HBarList({ items, format = (v) => String(v), color = "#0a6ad8", empty = "No data in this range." }: { items: { label: string; value: number; sub?: string }[]; format?: (v: number) => string; color?: string; empty?: string }) {
   const max = Math.max(1, ...items.map((i) => i.value));
   if (!items.length) return <p className="py-4 text-center text-[13px] text-muted">{empty}</p>;
   return (

@@ -27,6 +27,12 @@ import { flag } from "@/features/admin/flags";
 import { FutureTeaser } from "@/features/ventures/components/Cards";
 import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
 import { HomeTiers } from "@/features/visibility/components/HomeTiers";
+import { ForYou } from "@/features/intent/components/ForYou";
+import { IdeasServicesDuo } from "@/features/intent/components/IdeasServicesDuo";
+import { ContinueRow } from "@/features/intent/components/ContinueRow";
+import { freshIdeasForHome, ideasForHome } from "@/features/intent/queries";
+import { listSectors } from "@/features/business/queries";
+import { TestimonialsSection } from "@/features/business/components/Testimonials";
 
 // SEO: the home page is canonical at "/" (other pages set their own via buildMetadata).
 export const metadata = { alternates: { canonical: "/" } };
@@ -34,7 +40,7 @@ export const metadata = { alternates: { canonical: "/" } };
 // US home — Sky Brand marketplace. Sections are ordered like the founder's reference: dense first screen,
 // then categories, entrepreneur offer, deals, B2B, purposes, editorial, businesses, trending, proof, services, stories.
 export default async function HomePage() {
-  const [hero, spotlight, adverts, features, categories, deals, trending, editorial, stores, stats] = await Promise.all([
+  const [hero, spotlight, adverts, features, categories, deals, trending, editorial, stores, stats, ideas, sectors, bulk, fresh] = await Promise.all([
     getBanners("hero"),
     getBanners("spotlight"),
     getBanners("advert"),
@@ -45,45 +51,55 @@ export default async function HomePage() {
     productsByIds([9, 10, 19]), // walnut lamp · oak armchair · leather tote — "raw textures"
     listStorefronts(6),
     getPlatformStats(),
+    ideasForHome(4),
+    listSectors(),
+    listProducts({ b2b: true, limit: 5 }).catch(() => []),
+    freshIdeasForHome(4),
   ]);
 
   return (
-    <div className="space-y-12 pb-16 pt-4 sm:space-y-16 lg:pt-6">
+    // One flex column so intent can re-order sections with CSS alone (src/features/intent/config.ts): each block carries data-sec.
+    <div className="ix-col gap-14 pb-20 pt-4 sm:gap-20 lg:gap-24 lg:pt-6">
       {/* 1 · Hero + side cards */}
-      <section className="wrap grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <section data-sec="hero" className="wrap grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <HeroSlider slides={hero} />
         <HeroAside deal={pickDealOfDay(deals)} />
       </section>
 
+      <div data-sec="foryou" className="-mt-6 space-y-6 sm:-mt-8">
+        <ForYou ideas={ideas} fresh={fresh} bulk={bulk} />
+        <ContinueRow />
+      </div>
+
       <AdSlot slot="home_hero" className="wrap" />
 
       {/* 2 · Trust strip */}
-      <section className="wrap -mt-6 sm:-mt-10">
+      <section data-sec="trust" className="wrap -mt-6 sm:-mt-10">
         <TrustStrip features={features} />
       </section>
 
       {/* 3 · Categories */}
-      <section className="wrap">
-        <SectionHeading eyebrow="16 categories · 1,200+ brands" title="Shop by" accent="category" href="/shop" hrefLabel="All products" />
+      <section data-sec="categories" className="wrap">
+        <SectionHeading eyebrow="Browse the marketplace" title="Shop by" accent="category" href="/shop" hrefLabel="All products" />
         <CategoryRail categories={categories} />
       </section>
 
       <AdSlot slot="home_rail" className="wrap" />
 
       {/* 3b · Highlighted → most viewed & used → top sellers → new sellers (products, services, courses) */}
-      <HomeTiers />
+      <div data-sec="tiers"><HomeTiers /></div>
 
       {/* 4 · Entrepreneur plan + work with us */}
-      <Reveal as="section" className="wrap">
+      <Reveal as="section" data-sec="entrepreneur" className="wrap">
         <EntrepreneurBanner />
       </Reveal>
 
-      <Reveal as="section" className="wrap">
+      <Reveal as="section" data-sec="creator" className="wrap">
         <BecomeInfluencerBanner variant="home" />
       </Reveal>
 
       {/* 5 · Today's deals */}
-      <section className="wrap">
+      <section data-sec="deals" className="wrap">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <h2 className="flex items-center gap-2 font-display text-[28px] font-bold tracking-[-0.03em] sm:text-4xl">
@@ -101,52 +117,59 @@ export default async function HomePage() {
       </section>
 
       {/* 6 · B2B + own brand */}
-      <Reveal as="section" className="wrap">
+      <Reveal as="section" data-sec="b2b" className="wrap">
         <SpotlightBanners banners={spotlight} />
       </Reveal>
 
       {(await flag("ventures_public", true)) && <FutureTeaser />}
 
       {/* 7 · Explore by purpose */}
-      <section className="wrap">
+      <section data-sec="purpose" className="wrap">
         <SectionHeading eyebrow="Whoever you are" title="Explore by" accent="purpose" description="Pick where you are in life — we'll show you where to begin." />
         <PurposeTabs />
       </section>
 
       {/* 8 · Editorial spotlight */}
-      <Reveal as="section" className="wrap">
+      <Reveal as="section" data-sec="editorial" className="wrap">
         <EditorialSpotlight picks={editorial} />
       </Reveal>
 
       {/* 9 · Featured business categories */}
-      <section className="wrap">
+      <section data-sec="duo" className="wrap">
+        <IdeasServicesDuo ideas={ideas} sectors={sectors.length} />
+      </section>
+
+      <section data-sec="businesses" className="wrap">
         <SectionHeading eyebrow="112 business types · one engine" title="Featured business" accent="categories" href="/you" hrefLabel="Explore all" />
         <BusinessCategoryGrid />
       </section>
 
       {/* 10 · Trending */}
-      <section className="wrap">
+      <section data-sec="trending" className="wrap">
         <SectionHeading eyebrow="What India is buying" title="Trending" accent="right now" href="/shop?sort=popular" />
         <TrendingTabs products={trending} />
       </section>
 
       {/* 11 · Stats */}
-      <Reveal as="section" className="wrap">
+      <Reveal as="section" data-sec="stats" className="wrap">
         <StatsBand stats={stats} />
       </Reveal>
 
       {/* 12 · How we help */}
-      <section className="wrap">
+      <section data-sec="help" className="wrap">
         <HelpServices />
       </section>
 
       {/* 13 · Founder stories */}
-      <Reveal as="section" className="wrap">
+      <Reveal as="section" data-sec="stories" className="wrap empty:hidden">
         <FounderStories stories={storiesFromStores(stores)} />
       </Reveal>
 
+      {/* 13b · Real, consented testimonials (renders nothing until staff add some) */}
+      <div data-sec="testimonials" className="empty:hidden"><TestimonialsSection on="home" /></div>
+
       {/* 14 · Education · network · affiliate */}
-      <section className="wrap">
+      <section data-sec="education" className="wrap">
         <AdvertBanners banners={adverts} />
       </section>
 

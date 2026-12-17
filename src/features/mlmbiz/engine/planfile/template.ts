@@ -20,7 +20,7 @@ export const SKYPLAN_TEMPLATE = {
     overflow: "spill",
     _help_overflow: "When the wanted slot is full: \"spill\" = place them in the next free slot, \"reject\" = refuse.",
     visibility: { _help: "What a member can see of their team.", levelsDown: 5, levelsUp: 1, showNames: true, showVolumes: false },
-    display: { _help: "Hints for how the tree is drawn.", orientation: "down", legColors: ["#1463ff", "#16a34a"], nodeLabel: "{name} · {volume}" },
+    display: { _help: "Hints for how the tree is drawn.", orientation: "down", legColors: ["#0a6ad8", "#16a34a"], nodeLabel: "{name} · {volume}" },
   },
   volume: {
     _help: "WHAT COUNTS AS LEG VOLUME AND HOW LEGS ARE PAIRED (a binary on money).",

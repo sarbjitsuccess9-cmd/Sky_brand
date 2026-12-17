@@ -401,6 +401,8 @@ export function MobileMenu({ categories }: { categories: Category[] }) {
                 {[
                   ["/shop/deals", "Today's deals"],
                   ["/business", "Start any business"],
+                  ["/ideas", "Business ideas"],
+                  ["/services", "Services"],
                   ["/experts", "Talk to an expert"],
                   ["/learn", "Degrees & Courses"],
                   ["/webinars", "Webinars & events"],

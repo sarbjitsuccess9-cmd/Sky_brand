@@ -54,6 +54,9 @@ export default async function BusinessDirectoryPage({ searchParams }: Props) {
               <Link href="/start" className="inline-flex h-12 items-center gap-2 rounded-full border border-white/25 px-6 text-[15px] font-semibold transition hover:border-white">
                 I have my own idea <ArrowRight className="size-4" />
               </Link>
+              <Link href="/ideas" className="inline-flex h-12 items-center gap-2 rounded-full px-3 text-[15px] font-semibold text-white/80 transition hover:text-white">
+                Browse by budget <ArrowRight className="size-4" />
+              </Link>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3">

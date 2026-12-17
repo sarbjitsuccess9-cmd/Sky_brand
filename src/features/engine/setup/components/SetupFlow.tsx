@@ -227,7 +227,7 @@ export function SetupFlow({ init, types }: { init: SetupInitial; types: TypeChoi
               <Input id="phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98200 00000" className="h-14 text-[17px]" autoComplete="tel" />
             </div>
             <label className="flex cursor-pointer items-start gap-2.5 text-[14px]">
-              <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-1 size-4 accent-[#1463ff]" />
+              <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-1 size-4 accent-[#0a6ad8]" />
               <span>Yes, this is my number — Sky Brand may call or WhatsApp me about my business.</span>
             </label>
           </div>

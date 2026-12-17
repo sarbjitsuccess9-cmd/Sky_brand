@@ -100,7 +100,7 @@ export function MlmNote({ commission, kind }: { commission: number | null; kind?
 }
 
 /** Seller card — brand, rating, member since. No phone/email: contact goes through the platform chat. */
-export function SellerCard({ s, id, storeHref, productId, productName }: { s: SellerCardData; id: number; storeHref?: string | null; productId: number; productName: string }) {
+export function SellerCard({ s, id, storeHref, productId, productName, sample = false }: { s: SellerCardData; id: number; storeHref?: string | null; productId: number; productName: string; sample?: boolean }) {
   const official = s.role === "sky";
   return (
     <div className="rounded-3xl border border-line p-5">
@@ -113,7 +113,7 @@ export function SellerCard({ s, id, storeHref, productId, productName }: { s: Se
           </p>
         </div>
       </div>
-      <dl className="mt-4 grid grid-cols-3 gap-2 text-center text-[12px]">
+      {!sample && <dl className="mt-4 grid grid-cols-3 gap-2 text-center text-[12px]">
         <div className="rounded-xl bg-mist p-2.5">
           <dt className="flex items-center justify-center gap-1 text-muted"><Star className="size-3.5 fill-gold text-gold" /> Rating</dt>
           <dd className="mt-0.5 text-[14px] font-bold">{s.reviews ? s.rating.toFixed(1) : "New"}{s.reviews ? <span className="font-normal text-muted"> ({s.reviews})</span> : null}</dd>
@@ -126,17 +126,17 @@ export function SellerCard({ s, id, storeHref, productId, productName }: { s: Se
           <dt className="flex items-center justify-center gap-1 text-muted"><CalendarDays className="size-3.5" /> Member since</dt>
           <dd className="mt-0.5 text-[14px] font-bold">{s.since ? formatDate(s.since, { month: "short", year: "numeric" }) : "2024"}</dd>
         </div>
-      </dl>
+      </dl>}
       <div className="mt-4 flex flex-wrap gap-2">
-        <LiveChatButton topic={`seller:${id}`} context={`Product #${productId} · ${productName} · seller ${s.role}:${id}`} label="Ask the seller" variant="solid" className="flex-1" />
+        {!sample && <LiveChatButton topic={`seller:${id}`} context={`Product #${productId} · ${productName} · seller ${s.role}:${id}`} label="Ask the seller" variant="solid" className="flex-1" />}
         {storeHref && (
           <Link href={storeHref} className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-line px-5 text-[14px] font-semibold hover:border-ink">Visit store</Link>
         )}
-        {(s.role === "entrepreneur" || s.role === "vendor" || s.role === "retailer") && (
+        {!sample && (s.role === "entrepreneur" || s.role === "vendor" || s.role === "retailer") && (
           <UrgentCallButton targetRole={s.role} targetId={id} businessName={s.name} context={`Product #${productId} · ${productName}`} className="flex-1" />
         )}
       </div>
-      <p className="mt-3 flex items-center gap-1.5 text-[11.5px] text-muted"><Lock className="size-3.5" /> Chat keeps your number and email private — only the team and the seller see messages about this order.</p>
+      {sample ? <p className="mt-3 text-[12.5px] text-muted">A labelled sample brand: it has no real seller to message, and no orders or reviews.</p> : <p className="mt-3 flex items-center gap-1.5 text-[11.5px] text-muted"><Lock className="size-3.5" /> Chat keeps your number and email private — only the team and the seller see messages about this order.</p>}
     </div>
   );
 }

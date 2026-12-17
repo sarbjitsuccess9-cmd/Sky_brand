@@ -6,7 +6,7 @@ import type { ComponentType } from "../engine/types";
 import type { ModelKind, Story } from "./model";
 import { inr } from "./model";
 
-const C = { T: "#1463ff", L: "#0ea5e9", R: "#f97316", M: "#8b5cf6", G: "#12b76a", K: "#ffb020", D: "#cbd5e1" } as const;
+const C = { T: "#0a6ad8", L: "#0ea5e9", R: "#f97316", M: "#8b5cf6", G: "#12b76a", K: "#ffb020", D: "#cbd5e1" } as const;
 type K = keyof typeof C;
 type N = [number, number, K];
 type Spec = { n: N[]; e: [number, number][]; coins: [number, number][]; big?: number[] };
@@ -64,7 +64,7 @@ export function ModelArt({ kind, className }: { kind: ModelKind; className?: str
   return (
     <svg viewBox="0 0 160 110" className={className} role="img" aria-hidden>
       <defs>
-        <linearGradient id={`${g}a`} x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#38bdf8" /><stop offset="1" stopColor="#1463ff" /></linearGradient>
+        <linearGradient id={`${g}a`} x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#38bdf8" /><stop offset="1" stopColor="#0a6ad8" /></linearGradient>
         <linearGradient id={`${g}b`} x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#c4b5fd" /><stop offset="1" stopColor="#7c5cff" /></linearGradient>
         <linearGradient id={`${g}c`} x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#6ee7b7" /><stop offset="1" stopColor="#059669" /></linearGradient>
         <linearGradient id={`${g}d`} x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#fdba74" /><stop offset="1" stopColor="#ea580c" /></linearGradient>
@@ -73,7 +73,7 @@ export function ModelArt({ kind, className }: { kind: ModelKind; className?: str
       {kind === "pack" && (
         <g className="mlb-float">
           <rect x="38" y="42" width="84" height="58" rx="8" fill={`url(#${g}a)`} />
-          <rect x="30" y="30" width="100" height="20" rx="6" fill="#0b4fe0" />
+          <rect x="30" y="30" width="100" height="20" rx="6" fill="#004099" />
           <rect x="74" y="30" width="12" height="70" fill="#ffb020" />
           <path d="M80 30 C60 6 40 20 64 30 M80 30 C100 6 120 20 96 30" fill="none" stroke="#ffb020" strokeWidth="6" strokeLinecap="round" />
           <circle cx="132" cy="28" r="17" fill="#ffb020" stroke="#fff" strokeWidth="3" /><text x="132" y="34" textAnchor="middle" fontSize="18" fontWeight="800" fill="#7c2d12">₹</text>

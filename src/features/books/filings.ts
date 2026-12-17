@@ -1,7 +1,7 @@
 import "server-only";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { exec, one, query } from "@/lib/db";
 import { privateRoot } from "@/lib/storage";
 import { emitEvent } from "@/features/automation/emit";
@@ -188,7 +188,7 @@ const FILING_COLS = `f.id, f.code, f.owner_role, f.owner_id, f.kind, f.title, f.
   f.refund_amount, f.assignee_kind, f.assignee_id, f.doc_case_code, f.comp_json, f.notes, f.created_at, f.updated_at`;
 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const makeCode = () => "FL-" + Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
+const makeCode = () => "FL-" + Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
 
 export type FilingInput = {
   kind: string; title?: string; clientName: string; clientPan?: string; clientType?: string; fy: number; periodLabel?: string; formType?: string; regime?: string; dueDate?: string | null; deadlineId?: number | null; notes?: string;

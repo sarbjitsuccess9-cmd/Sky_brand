@@ -43,7 +43,7 @@ function StructureView({ file }: { file: SkyPlan }) {
     <div className="space-y-3">
       <div className="overflow-x-auto rounded-3xl border-2 border-line bg-sky-50/50 p-3">
         <svg viewBox={`0 0 ${W} 190`} className="mx-auto h-[210px] min-w-[300px]" style={{ width: Math.min(W, 640) }} role="img" aria-label={t("sk.structure")}>
-          <circle cx={W / 2} cy={rootY} r="18" fill="#1463ff" /><text x={W / 2} y={rootY + 4} textAnchor="middle" fontSize="11" fontWeight="800" fill="#fff">{t("rc.root").slice(0, 6)}</text>
+          <circle cx={W / 2} cy={rootY} r="18" fill="#0a6ad8" /><text x={W / 2} y={rootY + 4} textAnchor="middle" fontSize="11" fontWeight="800" fill="#fff">{t("rc.root").slice(0, 6)}</text>
           {legs === 0 && <text x={W / 2} y={kidY + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill="#5b6476">{t("sk.noTree")}</text>}
           {Array.from({ length: legs }, (_, i) => {
             const cx = (W / legs) * (i + 0.5);

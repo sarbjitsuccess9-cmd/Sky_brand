@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { ipFromHeaders } from "@/lib/clientIp";
 import { exec, query } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { getStaffAccess } from "./rbac";
@@ -33,7 +34,7 @@ const json = (v: unknown) => {
 async function reqMeta() {
   try {
     const h = await headers();
-    return { ip: clip((h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || h.get("x-real-ip"), 45), ua: clip(h.get("user-agent"), 255) };
+    return { ip: clip(ipFromHeaders((n) => h.get(n)), 45), ua: clip(h.get("user-agent"), 255) };
   } catch {
     return { ip: null, ua: null };
   }

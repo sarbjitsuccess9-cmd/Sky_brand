@@ -1,7 +1,7 @@
 /* Sky characters ("Skye" and friends). Colours come from the brand tokens in globals.css; animation only when the visitor has not asked for reduced motion. */
 .sk { display: block; overflow: visible; max-width: 100%; height: auto; }
 
-.sk-tone-sky    { --sk-a: var(--color-brand-400, #4d86ff); --sk-b: var(--color-brand, #1463ff);   --sk-c: var(--color-brand-700, #083db0); --sk-d: var(--color-brand-800, #072f86); }
+.sk-tone-sky    { --sk-a: var(--color-brand-400, #24b2ff); --sk-b: var(--color-brand, #0a6ad8);   --sk-c: var(--color-brand-700, #002c6b); --sk-d: var(--color-brand-800, #002255); }
 .sk-tone-sunny  { --sk-a: #ffd36b;                         --sk-b: var(--color-gold, #ffb020);    --sk-c: #c47a00;                         --sk-d: #8a5200; }
 .sk-tone-mint   { --sk-a: #5fe0a4;                         --sk-b: var(--color-ok, #12b76a);      --sk-c: #0b8a4f;                         --sk-d: #07643a; }
 .sk-tone-violet { --sk-a: #a58fff;                         --sk-b: var(--color-violet, #7c5cff);  --sk-c: #5a3ed6;                         --sk-d: #3f2aa3; }
@@ -33,7 +33,7 @@
 .sk-page-line { stroke: var(--color-line, #e3e8f1); stroke-width: 3; stroke-linecap: round; }
 .sk-ok     { fill: var(--color-ok, #12b76a); }
 .sk-violet { fill: var(--color-violet, #7c5cff); }
-.sk-glow   { fill: var(--color-glow, #22d3ee); }
+.sk-glow   { fill: var(--color-glow, #24b2ff); }
 .sk-sale   { fill: var(--color-sale, #e5484d); }
 .sk-gold   { fill: var(--color-gold, #ffb020); }
 .sk-flame-out { fill: var(--color-gold, #ffb020); }

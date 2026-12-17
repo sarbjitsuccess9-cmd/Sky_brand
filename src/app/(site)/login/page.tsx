@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { safePath } from "@/lib/safeRedirect";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { homeFor, parseRole } from "@/features/auth/userTypes";
@@ -15,7 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <AuthScreen
       mode="login"
       initialRole={parseRole(sp.as)}
-      next={sp.next}
+      next={sp.next ? safePath(sp.next, "") || undefined : undefined}
       error={sp.error}
       notice={sp.reset === "1" ? "Password updated. Sign in with your new password." : undefined}
       showDemo={process.env.NODE_ENV !== "production"}

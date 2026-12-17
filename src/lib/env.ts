@@ -1,4 +1,5 @@
 import "server-only";
+import { resolveAdminLoginPath } from "./adminPath";
 
 function read(name: string, fallback = ""): string {
   return process.env[name] ?? fallback;
@@ -28,6 +29,7 @@ export const env = {
     keyId: read("RAZORPAY_KEY_ID"),
     keySecret: read("RAZORPAY_KEY_SECRET"),
   },
+  adminLoginPath: resolveAdminLoginPath(read("ADMIN_LOGIN_PATH")),
   isProd: process.env.NODE_ENV === "production",
 };
 

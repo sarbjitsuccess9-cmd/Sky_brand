@@ -1,3 +1,4 @@
+import { ipFromHeaders } from "@/lib/clientIp";
 import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSession } from "@/lib/session";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 // advertiser's own clicks are not charged), then send the visitor on. Where they go is read from the stored campaign, never from the URL.
 export async function GET(req: NextRequest, { params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  const ip = ipFromHeaders((n) => req.headers.get(n));
   const existing = req.cookies.get("sky_vid")?.value;
   const vid = existing && /^[a-f0-9]{16,32}$/.test(existing) ? existing : randomBytes(12).toString("hex");
   const s = await getSession().catch(() => null);

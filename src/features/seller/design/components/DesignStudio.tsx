@@ -37,7 +37,7 @@ const MOCKUPS: { value: Mockup; label: string }[] = [
 ];
 const BACKGROUNDS = [
   ["#f5f7fa", "#e3e6ed"],
-  ["#1463ff", "#0a1f5c"],
+  ["#0a6ad8", "#0a1f5c"],
   ["#141824", "#31374a"],
   ["#ffe8d6", "#ffb38a"],
   ["#d9f99d", "#4ade80"],
@@ -45,9 +45,9 @@ const BACKGROUNDS = [
   ["#e9d5ff", "#7c3aed"],
   ["#ffffff", "#ffffff"],
 ];
-const PRODUCT_COLOURS = ["#ffffff", "#141824", "#1463ff", "#ef4444", "#f59e0b", "#10b981", "#a78bfa", "#c2b8a3"];
+const PRODUCT_COLOURS = ["#ffffff", "#141824", "#0a6ad8", "#ef4444", "#f59e0b", "#10b981", "#a78bfa", "#c2b8a3"];
 const BADGES = [
-  { text: "NEW", bg: "#1463ff", color: "#ffffff" },
+  { text: "NEW", bg: "#0a6ad8", color: "#ffffff" },
   { text: "SALE −20%", bg: "#ef4444", color: "#ffffff" },
   { text: "FREE DELIVERY", bg: "#10b981", color: "#ffffff" },
   { text: "HANDMADE", bg: "#141824", color: "#ffffff" },
@@ -237,7 +237,7 @@ export function DesignStudio({ products, shop }: { products: { id: number; name:
   const [photo, setPhoto] = useState<string>(products[0]?.image ?? "");
   const [layers, setLayers] = useState<Layer[]>(() => [
     { id: "t1", kind: "text", text: shop || "Your brand", x: 540, y: 500, scale: 1, color: "#141824", size: 72, font: "display", bold: true },
-    { id: "t2", kind: "text", text: "Made with love", x: 540, y: 590, scale: 1, color: "#1463ff", size: 34, font: "serif", bold: false },
+    { id: "t2", kind: "text", text: "Made with love", x: 540, y: 590, scale: 1, color: "#0a6ad8", size: 34, font: "serif", bold: false },
   ]);
   const [selected, setSelected] = useState<string | null>("t1");
   const [tick, setTick] = useState(0); // re-render when an image finishes loading
@@ -318,7 +318,7 @@ export function DesignStudio({ products, shop }: { products: { id: number; name:
           const b = layerBox(ctx, l);
           ctx.setLineDash([14, 10]);
           ctx.lineWidth = 4;
-          ctx.strokeStyle = "#1463ff";
+          ctx.strokeStyle = "#0a6ad8";
           ctx.strokeRect(b.x - 12, b.y - 12, b.w + 24, b.h + 24);
         }
         ctx.restore();

@@ -1,5 +1,6 @@
 "use server";
 
+import { requirePermission } from "@/features/admin/access";
 import { redirect } from "next/navigation";
 import { exec, one, query } from "@/lib/db";
 import { field } from "@/lib/utils";
@@ -197,7 +198,8 @@ export async function claimLoan(_p: ActionResult, fd: FormData): Promise<ActionR
   await audit({ action: "loan.claim", module: "funding", targetType: "loan", targetId: id });
   return ok("Application is yours. Open it in the lender desk to call the applicant.", "/admin/desk");
 }
-export async function queryEscalationsFor(uid: number) {
+export async function queryEscalationsFor(_uid?: number) {
+  const uid = (await requirePermission("desk", "view")).uid; // public endpoint: always the signed-in person's own, never a caller-supplied id
   return query<{ id: number; direction: string; subject_type: string | null; subject_id: string | null; from_staff: number; to_staff: number; reason: string; context: string | null; status: string; response: string | null; channel_id: number | null; created_at: string; from_name: string; to_name: string; auto_raised: number }>(
     `SELECT e.*, TRIM(CONCAT(f.firstname,' ',f.lastname)) AS from_name, TRIM(CONCAT(t.firstname,' ',t.lastname)) AS to_name FROM sky_escalations e JOIN users f ON f.id = e.from_staff JOIN users t ON t.id = e.to_staff
      WHERE e.from_staff = ? OR e.to_staff = ? ORDER BY (e.status IN ('open','accepted')) DESC, e.id DESC LIMIT 60`, [uid, uid],

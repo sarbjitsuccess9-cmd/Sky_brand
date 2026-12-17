@@ -7,6 +7,7 @@ import { loadStore } from "@/features/storefront/load";
 import { StoreFrame } from "@/features/storefront/components/StoreFrame";
 import { StoreBuyBox, StoreProductCard } from "@/features/storefront/components/StoreClient";
 import { storeProductMetadata } from "@/features/seo/storefront";
+import { SampleBanner, SampleBuyNote } from "@/features/business/components/SampleNotice";
 import { discountPercent, formatINR, toNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +16,7 @@ type Params = { params: Promise<{ slug: string; id: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { id } = await params;
   const p = await getProduct(Number.parseInt(id, 10) || 0);
+  if (p?.is_sample === 1) return { title: `${p.name} (sample)`, robots: { index: false, follow: false } };
   return p ? storeProductMetadata(p) : { robots: { index: false } }; // SEO module: canonical points at /shop/p/<id-slug>
 }
 
@@ -24,7 +26,9 @@ export default async function StoreProductPage({ params }: Params) {
   const { store, isOwner, templates } = await loadStore(slug);
   const product = await getProduct(Number.parseInt(id, 10) || 0);
   if (!product || product.eb_vendor_id !== store.ownerId) notFound();
-  const [reviews, more] = await Promise.all([getReviews(product.id, 6), listProducts({ ebVendorId: store.ownerId, limit: 9 })]);
+  const sample = store.isSample && product.is_sample === 1;
+  if (store.isSample !== (product.is_sample === 1)) notFound();
+  const [reviews, more] = await Promise.all([sample ? Promise.resolve([]) : getReviews(product.id, 6), listProducts({ ebVendorId: store.ownerId, limit: 9, sample })]);
   const t = store.theme;
   const off = discountPercent(product.price, product.reg_price);
   const avg = reviews.length ? reviews.reduce((n, r) => n + Number(r.rating), 0) / reviews.length : Number(product.rating) || 0;
@@ -33,6 +37,7 @@ export default async function StoreProductPage({ params }: Params) {
 
   return (
     <StoreFrame store={store} isOwner={isOwner} templates={templates}>
+      {sample && <SampleBanner themed />}
       <div className="mx-auto w-full max-w-[1560px] px-4 py-8 sm:px-6 lg:px-8">
         <Link href={`/store/${slug}`} className="inline-flex items-center gap-2 text-[13px] text-[var(--s-muted)] hover:text-[var(--s-ink)]">
           <ArrowLeft className="size-4" /> Back to {store.business.name}
@@ -62,13 +67,19 @@ export default async function StoreProductPage({ params }: Params) {
             <h1 className={cn("mt-2 text-4xl leading-[1.02] sm:text-5xl", t.headingClass, upper && "uppercase")}>{product.name}</h1>
             {product.headline && <p className="mt-3 text-[17px] text-[var(--s-muted)]">{product.headline}</p>}
             <div className="mt-4 flex items-center gap-2 text-[14px]">
-              <span className="flex">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className={cn("size-4", i < Math.round(avg) ? "fill-gold text-gold" : "text-[var(--s-line)]")} />
-                ))}
-              </span>
-              <span className="font-semibold">{avg.toFixed(1)}</span>
-              <a href="#reviews" className="text-[var(--s-muted)] underline-offset-4 hover:underline">{reviews.length} reviews</a>
+              {sample ? (
+                <span className="text-[var(--s-muted)]">No reviews (sample listing)</span>
+              ) : (
+                <>
+                  <span className="flex">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star key={i} className={cn("size-4", i < Math.round(avg) ? "fill-gold text-gold" : "text-[var(--s-line)]")} />
+                    ))}
+                  </span>
+                  <span className="font-semibold">{avg.toFixed(1)}</span>
+                  <a href="#reviews" className="text-[var(--s-muted)] underline-offset-4 hover:underline">{reviews.length} reviews</a>
+                </>
+              )}
             </div>
             <div className="mt-6 flex flex-wrap items-baseline gap-3 border-y border-[var(--s-line)] py-5">
               <span className={cn("text-4xl", t.headingClass)}>{formatINR(product.price)}</span>
@@ -81,7 +92,7 @@ export default async function StoreProductPage({ params }: Params) {
               <span className="w-full text-[12px] text-[var(--s-muted)]">Inclusive of all taxes · {product.pack_name}{product.pack_info ? ` · ${product.pack_info}` : ""}</span>
             </div>
             <div className="mt-6">
-              <StoreBuyBox p={product} pill={t.pill} stock={toNumber(product.stock)} />
+              {sample ? <SampleBuyNote pill={t.pill} /> : <StoreBuyBox p={product} pill={t.pill} stock={toNumber(product.stock)} />}
             </div>
             <ul className="mt-6 grid gap-2 text-[14px] sm:grid-cols-2">
               {[

@@ -277,7 +277,7 @@ export function StageEditor({ s }: { s?: Stage }) {
       <label className={label}>Key<input name="stage_key" required readOnly={!!s} defaultValue={s?.stage_key} placeholder="demo_booked" pattern="[a-z0-9_]+" className={cn(input, "mt-1 w-32", s && "bg-mist")} /></label>
       <label className={label}>Name<input name="label" required defaultValue={s?.label} maxLength={60} className={cn(input, "mt-1 w-36")} /></label>
       <label className={label}>Type<select name="kind" defaultValue={s?.kind ?? "open"} className={cn(input, "mt-1 w-24")}><option value="open">Open</option><option value="won">Won</option><option value="lost">Lost</option></select></label>
-      <label className={label}>Colour<input name="color" type="color" defaultValue={s?.color ?? "#1463ff"} className="mt-1 block h-9 w-12 rounded-xl border border-line bg-white p-1" /></label>
+      <label className={label}>Colour<input name="color" type="color" defaultValue={s?.color ?? "#0a6ad8"} className="mt-1 block h-9 w-12 rounded-xl border border-line bg-white p-1" /></label>
       <label className={label}>Order<input name="sort_order" type="number" defaultValue={s?.sort_order ?? 50} className={cn(input, "mt-1 w-20")} /></label>
       <label className={label}>Shown<select name="is_active" defaultValue={s?.is_active ?? 1} className={cn(input, "mt-1 w-20")}><option value="1">Yes</option><option value="0">No</option></select></label>
       <SubmitButton size="sm" variant={s ? "outline" : "dark"} className="h-9">{s ? "Save" : "Add stage"}</SubmitButton>

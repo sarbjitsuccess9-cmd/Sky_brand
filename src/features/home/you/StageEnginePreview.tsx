@@ -26,12 +26,12 @@ function Spark({ data }: { data: number[] }) {
     <svg viewBox="0 0 300 96" className="h-24 w-full" preserveAspectRatio="none" aria-hidden>
       <defs>
         <linearGradient id="se-spark" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#1463ff" stopOpacity=".35" />
-          <stop offset="1" stopColor="#1463ff" stopOpacity="0" />
+          <stop offset="0" stopColor="#0a6ad8" stopOpacity=".35" />
+          <stop offset="1" stopColor="#0a6ad8" stopOpacity="0" />
         </linearGradient>
       </defs>
       <polygon points={`0,96 ${pts} 300,96`} fill="url(#se-spark)" />
-      <polyline points={pts} fill="none" stroke="#1463ff" strokeWidth="2.5" strokeLinejoin="round" />
+      <polyline points={pts} fill="none" stroke="#0a6ad8" strokeWidth="2.5" strokeLinejoin="round" />
     </svg>
   );
 }

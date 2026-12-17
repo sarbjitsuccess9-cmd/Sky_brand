@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
 import { refreshMarket } from "@/features/market/aggregate";
+import { advanceDisplay } from "@/features/market/map";
 import { clearMarketCache } from "@/features/market/queries";
 
 // Hourly cron for the Sky market chart (pages also refresh it lazily when it is older than the interval in /admin/market):
@@ -22,6 +23,7 @@ function allowed(req: NextRequest): boolean {
 export async function POST(req: NextRequest) {
   if (!allowed(req)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const r = await refreshMarket({ rebuild: req.nextUrl.searchParams.get("rebuild") === "1" });
+  await advanceDisplay(req.nextUrl.searchParams.get("rebuild") === "1" ? { rebuildFrom: "all" } : {}).catch(() => {});
   clearMarketCache();
   return NextResponse.json(r);
 }

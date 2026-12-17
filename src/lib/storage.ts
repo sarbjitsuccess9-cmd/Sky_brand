@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { env } from "./env";
+import { sanitizeSvg, sniffFile } from "./uploadSniff";
 
 // Saves an uploaded File to disk and returns its public URL (/uploads/...).
 // Swap this one file for S3/R2 later — callers only see the returned URL.
@@ -36,15 +37,22 @@ export function privateRoot(...parts: string[]) {
 
 export async function saveUpload(file: File | null | undefined, folder: string): Promise<string | null> {
   if (!file || typeof file === "string" || file.size === 0) return null;
-  const ext = ALLOWED[file.type];
-  if (!ext) throw new UploadError("Upload a JPG, PNG, WebP, GIF, SVG, HEIC or PDF file.");
+  if (!ALLOWED[file.type]) throw new UploadError("Upload a JPG, PNG, WebP, GIF, SVG, HEIC or PDF file.");
   if (file.size > MAX_BYTES) throw new UploadError("Files must be 10 MB or smaller.");
-
-  const safeFolder = folder.replace(/[^a-z0-9/_-]/gi, "").replace(/^\/+|\/+$/g, "") || "misc";
+  // The real type comes from the file's own first bytes. The browser's claimed type and the file name are never trusted:
+  // the stored name gets its extension from what the file IS, so a script or HTML page can never be saved as (or served as) something else.
+  let buf = Buffer.from(await file.arrayBuffer());
+  const kind = sniffFile(buf);
+  if (!kind || !Object.values(ALLOWED).includes(kind.ext)) throw new UploadError("That file doesn't look like a JPG, PNG, WebP, GIF, SVG, HEIC or PDF. Please check it and try again.");
+  if (kind.mime === "image/svg+xml") {
+    buf = Buffer.from(sanitizeSvg(buf.toString("utf8")), "utf8");
+    if (!buf.toString("utf8", 0, 4096).toLowerCase().includes("<svg")) throw new UploadError("That SVG could not be read.");
+  }
+  const safeFolder = folder.replace(/[^a-z0-9/_-]/gi, "").replace(/\.\.+/g, "").replace(/^\/+|\/+$/g, "") || "misc";
   const month = new Date().toISOString().slice(0, 7).replace("-", "");
   const dir = path.join(uploadRoot(), safeFolder, month);
   await mkdir(dir, { recursive: true });
-  const name = `${randomBytes(10).toString("hex")}.${ext}`;
-  await writeFile(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
+  const name = `${randomBytes(10).toString("hex")}.${kind.ext}`;
+  await writeFile(path.join(dir, name), buf);
   return `/uploads/${safeFolder}/${month}/${name}`;
 }

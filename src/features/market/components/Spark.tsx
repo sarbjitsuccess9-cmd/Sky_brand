@@ -15,7 +15,7 @@ export function Spark({ points, days = 7, tone = "light", className = "h-14 w-fu
   const X = (t: number) => pad + ((t - t0) / Math.max(1, t1 - t0)) * (W - pad * 2);
   const Y = (v: number) => H - pad - ((v - lo) / span) * (H - pad * 2);
   const d = pts.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ");
-  const col = tone === "dark" ? "#22d3ee" : "#1463ff";
+  const col = tone === "dark" ? "#24b2ff" : "#0a6ad8";
   const id = `mk-sp-${tone}`;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className={className} preserveAspectRatio="none" aria-hidden>

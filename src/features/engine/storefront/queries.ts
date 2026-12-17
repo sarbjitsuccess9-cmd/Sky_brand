@@ -9,7 +9,7 @@ export async function listTemplates(): Promise<Template[]> {
 
 export type TemplateConfig = { bg: string; ink: string; accent: string; soft: string; font: string; hero: string; radius: string };
 export function templateConfig(t: Pick<Template, "config"> | undefined): TemplateConfig {
-  const d: TemplateConfig = { bg: "#ffffff", ink: "#0b1020", accent: "#1463ff", soft: "#f2f6ff", font: "sans", hero: "split", radius: "lg" };
+  const d: TemplateConfig = { bg: "#ffffff", ink: "#0b1020", accent: "#0a6ad8", soft: "#f2f6ff", font: "sans", hero: "split", radius: "lg" };
   try {
     return { ...d, ...(t?.config ? (JSON.parse(t.config) as Partial<TemplateConfig>) : {}) };
   } catch {

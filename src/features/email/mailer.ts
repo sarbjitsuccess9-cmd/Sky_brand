@@ -35,7 +35,8 @@ export type SendEmailInput = {
 };
 export type SendEmailResult = { sent: boolean; devNote?: string };
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// No list separators, quotes, brackets or colons: one plain address only (stops "a@x.com,b@y.com" style recipient tricks).
+const EMAIL_RE = /^[^\s@,;<>()"'\\:]+@[^\s@,;<>()"'\\:]+\.[^\s@,;<>()"'\\:]{2,}$/;
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Simple branded HTML from a plain-text message (links become clickable). */
@@ -66,7 +67,7 @@ async function getTransport(): Promise<Transport> {
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
   const to = input.to.trim().toLowerCase();
   if (!EMAIL_RE.test(to) || to.length > 150) return { sent: false };
-  const subject = input.subject.slice(0, 200);
+  const subject = input.subject.replace(/[\r\n]+/g, " ").slice(0, 200); // no header injection through a subject line
   const text = String(input.templateParams?.message ?? "").slice(0, 20000);
   if (!emailEnabled()) {
     if (!env.isProd) {

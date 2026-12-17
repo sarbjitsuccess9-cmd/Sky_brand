@@ -3,22 +3,23 @@ import { Flame, GraduationCap, Headphones, Package, Rocket, Search, Store, Truck
 import { listCategories } from "@/features/catalog/queries";
 import { getAppConfig } from "@/features/appConfig/queries";
 import { AnnouncementBar } from "@/features/appConfig/components/AnnouncementBar";
-import { Logo } from "./Logo";
+import { OccasionLogo } from "./OccasionLogo";
 import { AccountMenu, CartIcons, MegaMenu, MobileMenu, MobileSearch, ScopeLoaderHost, ScopeToggle } from "./HeaderClient";
 import { HeaderBell } from "./SessionIsland";
 
+// `key` = data-nav: the intent CSS (src/features/intent/config.ts) lifts the links that matter to this visitor. No server-side personalisation.
 const NAV = [
-  { href: "/shop", label: "Products" },
-  { href: "/business", label: "Start any business" },
-  { href: "/experts", label: "Experts" },
-  { href: "/you#plans", label: "Plans" },
-  { href: "/learn", label: "Degrees & Courses", hot: true },
-  { href: "/webinars", label: "Webinars" },
-  { href: "/stores", label: "Stores" },
-  { href: "/mlm", label: "MLM" },
-  { href: "/sales", label: "Sales" },
-  { href: "/shop?b2b=1", label: "B2B & Bulk" },
-  { href: "/support", label: "Support" },
+  { href: "/shop", label: "Products", key: "products" },
+  { href: "/business", label: "Start any business", key: "business" },
+  { href: "/ideas", label: "Ideas", key: "ideas" },
+  { href: "/services", label: "Services", key: "services" },
+  { href: "/experts", label: "Experts", key: "experts" },
+  { href: "/you#plans", label: "Plans", key: "plans" },
+  { href: "/learn", label: "Degrees & Courses", hot: true, key: "learn" },
+  { href: "/webinars", label: "Webinars", key: "webinars" },
+  { href: "/stores", label: "Stores", key: "stores" },
+  { href: "/mlm", label: "MLM", key: "mlm" },
+  { href: "/shop?b2b=1", label: "B2B & Bulk", key: "b2b" },
 ];
 
 export async function SiteHeader() {
@@ -49,7 +50,7 @@ export async function SiteHeader() {
       <div className="relative border-b border-line bg-white/90 backdrop-blur-xl">
         <div className="wrap flex h-16 items-center gap-2 sm:gap-3 lg:h-[72px] lg:gap-6">
           <MobileMenu categories={categories} />
-          <Logo />
+          <OccasionLogo />
           <form action="/shop" className="hidden h-12 flex-1 items-center rounded-full border border-line bg-mist pl-2 transition focus-within:border-brand focus-within:bg-white focus-within:ring-4 focus-within:ring-brand/10 lg:flex">
             <select name="cat" aria-label="Category" className="h-9 max-w-40 rounded-full bg-white px-3 text-[13px] font-medium text-ink shadow-card outline-none">
               <option value="">All</option>
@@ -79,17 +80,17 @@ export async function SiteHeader() {
             <nav className="flex flex-1 items-center gap-1 overflow-x-auto no-scrollbar">
               {NAV.map((n) =>
                 "hot" in n && n.hot ? (
-                  <Link key={n.href} href={n.href} data-testid="nav-courses" className="relative mx-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-brand to-glow px-3.5 py-1.5 text-[13px] font-bold text-white shadow-glow transition hover:-translate-y-0.5 hover:brightness-110">
+                  <Link key={n.href} href={n.href} data-nav={n.key} data-testid="nav-courses" className="relative mx-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-brand to-glow px-3.5 py-1.5 text-[13px] font-bold text-white shadow-glow transition hover:-translate-y-0.5 hover:brightness-110">
                     <GraduationCap className="size-4" /> {n.label}
                     <span className="absolute -right-1 -top-1 flex size-3"><span className="absolute inline-flex size-full animate-ping rounded-full bg-gold opacity-75" /><span className="relative inline-flex size-3 rounded-full bg-gold" /></span>
                   </Link>
                 ) : (
-                  <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-medium text-ink/80 transition hover:bg-mist hover:text-ink">
+                  <Link key={n.href} href={n.href} data-nav={n.key} className="whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-medium text-ink/80 transition hover:bg-mist hover:text-ink">
                     {n.label}
                   </Link>
                 ),
               )}
-              <Link href="/shop/deals" className="flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-semibold text-sale transition hover:bg-sale/5">
+              <Link href="/shop/deals" data-nav="deals" className="flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-semibold text-sale transition hover:bg-sale/5">
                 <Flame className="size-4" /> Deals
               </Link>
             </nav>

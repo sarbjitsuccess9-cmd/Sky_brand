@@ -1,4 +1,5 @@
 import "server-only";
+import { safePath } from "@/lib/safeRedirect";
 import { readFileSync } from "node:fs";
 import { SignJWT, importPKCS8 } from "jose";
 import { exec, query } from "@/lib/db";
@@ -88,7 +89,7 @@ async function fcmSend(a: ServiceAccount, d: Device, m: Required<Pick<PushMessag
   return "error";
 }
 
-const clean = (link?: string) => (link && link.startsWith("/") && !link.startsWith("//") ? link.slice(0, 300) : "");
+const clean = (link?: string) => (link ? safePath(link, "").slice(0, 300) : "");
 
 /** Device opt-in group a topic belongs to (devices store `orders,support,offers`); other topics always go out. */
 const DEVICE_GROUP: Record<string, "orders" | "support" | "offers"> = { orders: "orders", payments: "orders", support: "support", messages: "support", offers: "offers" };

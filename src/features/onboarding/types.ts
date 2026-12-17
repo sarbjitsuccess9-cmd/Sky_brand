@@ -53,7 +53,7 @@ export const EMPTY_DRAFT: WizardDraft = {
   brandName: "",
   logoUrl: null,
   logoKind: null,
-  logoStyle: { shape: "squircle", bg: "#1463ff", fg: "#ffffff", font: "serif" },
+  logoStyle: { shape: "squircle", bg: "#0a6ad8", fg: "#ffffff", font: "serif" },
   country: "IN",
   state: "",
   city: "",

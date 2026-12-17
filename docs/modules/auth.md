@@ -37,3 +37,6 @@ One sign-in page for six account types (staff stay on `/admin/login`). Each type
 
 ## Tables
 - Migration `043_user_types_auth.sql`: `google_id` (+ index) on vendor_list, b_vendor_list, m_vendor_list, f_distributor_list; new `sky_password_resets` (role, user_id, token_hash, expires_at, used_at). The PHP `password_resets` table is untouched.
+
+## Security hardening (Round 8)
+Passwords go through `checkPassword` (`lib/passwordPolicy.ts`: 8+ characters for members, 12+ for staff, common-password list, no e-mail/name, max 72 bytes, breach list). A password reset or change revokes the account's other sessions (`revokeSessionsFor`). Every `?next=` goes through `safePath()` (`lib/safeRedirect.ts`); JSON/server-action endpoints that use the session cookie call `sameOrigin()` (`lib/origin.ts`). Client address for rate limits is `clientIp()` / `ipFromHeaders()` (`lib/clientIp.ts`, honours `TRUSTED_IP_HEADER` / `TRUSTED_PROXY_HOPS`). See `docs/SECURITY.md`.

@@ -9,6 +9,8 @@ A platform **activity index** — how busy Sky Brand is — shown as a compact c
 | `/market` | Public/member page: ticker strip, area/candlestick chart (1D/7D/30D/All), sector heat-map (categories / states / member types, 24 h or 7 d), movers, "how the index is made". 404 when `market_chart` is off; signed-out visitors are sent to sign-in when only `market_chart_public` is off. Staff always see it while the global switch is on. |
 | `/admin/market` | Tabs: Chart & drill-down (any series; click a candle/point → hourly table + per-sector contribution for that day; heat-map tiles open the sector), On/off switches, Index & refresh, Ticker & sectors, Export. Module `market` (view / edit / delete / export). |
 | `/admin/market/export?series=index\|all\|<series>&days=30` | CSV of hourly ticks (export permission, audited). |
+| `/admin/market?tab=map` | **Map the chart** (round 8, migration 145): draw/drag keyframes, hold, pause, reset to real, preview as user, display rules, recent changes. Permission `market:edit` (view-only otherwise). |
+| `GET /api/market/index?days=7` | Public, cacheable read of the line users see (`Cache-Control: public, s-maxage=60, stale-while-revalidate=300`, ETag/304). 404 when `market_chart` or `market_chart_public` is off. |
 | `POST /api/market/refresh[?rebuild=1]` | Cron endpoint, header `x-automation-secret: $AUTOMATION_SECRET` (open in dev without a secret). Pages also refresh lazily (`after()`) when no run happened within the refresh interval. |
 
 ## Switches (feature flags in `sky_feature_flags`, seeded by 099)
@@ -30,3 +32,15 @@ Times are the database clock (platform clock), shown without time-zone conversio
 
 ## Wiring (panels)
 `<MarketCard panel="customer|engine|seller|network" tone="light|dark|seller" />` — renders nothing when switched off. Placed in `src/app/(site)/account/page.tsx`, `src/app/engine/page.tsx`, `src/app/seller/page.tsx` (`tone="seller"`), `src/app/network/page.tsx` (`tone="dark"`). Admin nav item in `features/admin/modules.ts` (+ `chart` icon in `AdminNav.tsx`).
+
+## Admin-mapped chart (round 8, migration 145)
+Users no longer see the raw index directly. They see the **user line** = the real index (`sky_market_ticks`, never modified) run through `computeDisplay()` (`display.ts`, pure and client-safe, so the editor previews with the very same code):
+
+`target(t)` = the admin's mapped path when one covers `t`, else the real value; `display(t) = display(t-1h)` moved towards `target(t)` but never faster than **max change per hour** (default 1.2 %) and **per 24 h** (default 15 %), so the line glides and never jumps. Mapped parts get a tiny deterministic, bounded wobble (default ±0.25 %, `wobble()`), real parts get none. Same inputs always draw the same line.
+
+Keyframes (`sky_market_keyframes`, soft-deleted via `status='cleared'`): **point** (time -> level; the path eases to the next point: ease in/out, straight, or step), **hold** (flat level over a range), **pause** (freeze the user line over a range). Priority pause > hold > path > real; before the first and after the last point the line follows real again (gliding back at the capped speed). Times are whole hours on the platform clock, at most 60 keyframes, levels 5-1000, ranges up to 30 days, times from 120 days back to 90 days ahead (`validateKeys`).
+
+The user line is persisted hourly in `sky_market_display` (`advanceDisplay()` in `map.ts`, called from `marketSnapshot`, the refresh route and the admin actions). Hours older than 2 h before the newest real tick are frozen: **editing the map re-draws only from the first changed keyframe on, and (unless "also re-draw history" is ticked) only from the current hour on**, so what users already saw is never silently rewritten (`affectedFrom()`). "Rebuild history" and "Remove illustrative data" re-draw the whole user line (the map is kept). Display rules (`map_enabled`, `map_max_step_pct`, `map_max_day_pct`, `map_noise_pct` in `sky_market_settings`) apply from the current hour on; switching the map off glides back to real.
+
+Actions (`actions.ts`, all `requirePermission("market","edit")` + `audit()` with before/after): `saveMap` (full list from the editor, optimistic revision check `mapRevision()` so two admins cannot overwrite each other), `resetMapToReal`, `saveDisplaySettings`. Audit actions: `market.map.save|reset|settings`. The editor (`components/MapEditor.tsx`): click to add points, drag handles (pointer or arrow keys, Shift = bigger steps, Delete), keyframe table as the keyboard-friendly twin, span 3D-30D incl. the future, legend, "where users' line will go" projection, per-keyframe "reached about N h in (rate cap)", draft vs currently-live preview with the real card/chart.
+`/market` says in "How the index is made" that the team may editorially adjust the line; the disclaimer "not a financial product" is unchanged. Sector tiles/heat-map stay on real data.

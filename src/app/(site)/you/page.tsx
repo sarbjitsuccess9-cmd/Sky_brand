@@ -21,6 +21,10 @@ import { ExpertsShowcase } from "@/features/experts/components/ExpertsShowcase";
 import { flag } from "@/features/admin/flags";
 import { FutureTeaser } from "@/features/ventures/components/Cards";
 import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
+import { IdeasServicesDuo } from "@/features/intent/components/IdeasServicesDuo";
+import { ideasForHome } from "@/features/intent/queries";
+import { listSectors } from "@/features/business/queries";
+import { TestimonialsSection } from "@/features/business/components/Testimonials";
 
 export const metadata: Metadata = {
   title: "YOU · Business Engine",
@@ -30,7 +34,7 @@ export const metadata: Metadata = {
 const DEMO_STORE_ID = 201; // Halo Decor — used for the live Stage ↔ Engine preview
 
 export default async function YouPage() {
-  const [modules, plans, stores, tutorials, demoProducts, demoStats, trialMonths, trialPlan] = await Promise.all([
+  const [modules, plans, stores, tutorials, demoProducts, demoStats, trialMonths, trialPlan, ideaCards, sectors] = await Promise.all([
     listBusinessModules(),
     getPlans(),
     listStorefronts(5),
@@ -39,7 +43,10 @@ export default async function YouPage() {
     getStorePreviewStats(DEMO_STORE_ID),
     freeTrialMonths(),
     getSetting("trial_plan", "ignite"),
+    ideasForHome(4),
+    listSectors(),
   ]);
+  const sectorCount = sectors.length;
 
   return (
     <div className="pb-16">
@@ -56,30 +63,31 @@ export default async function YouPage() {
         </Marquee>
       </div>
 
-      <div className="space-y-16 pt-14 sm:space-y-20 sm:pt-16">
+      {/* Flex column: intent re-orders these blocks with CSS (data-sec, src/features/intent/config.ts). */}
+      <div className="ix-col gap-16 pt-14 sm:gap-24 sm:pt-20">
         <section className="wrap"><BecomeInfluencerBanner variant="you" /></section>
 
         {(await flag("ventures_public", true)) && <FutureTeaser />}
 
         {/* Five steps */}
-        <section className="wrap">
+        <section data-sec="steps" className="wrap">
           <SectionHeading eyebrow="The Business Engine" title="Five steps. Then it's" accent="real." description="No forms, no jargon. Each step asks one thing — and a human finishes anything you skip." />
           <StepsStory />
         </section>
 
         {/* Stage ↔ Engine */}
-        <Reveal as="section" className="wrap">
+        <Reveal as="section" data-sec="stage" className="wrap">
           <SectionHeading eyebrow="Stage ↔ Engine" title="One business, two" accent="faces." description="Stage is the storefront your customers visit. Engine is where you run brand, products, suppliers, documents and orders — drag, drop, done." />
           <StageEnginePreview products={demoProducts} stats={demoStats} slug="halo-decor" hero={media.banner.pedestal} />
         </Reveal>
 
         {/* Personas */}
-        <section className="wrap">
+        <section data-sec="personas" className="wrap">
           <div className="mb-8 grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-end">
-            <h2 className="font-display text-[34px] font-extrabold leading-[1.02] tracking-[-0.035em] sm:text-5xl">
-              For everyone stuck between the life they have and the life they <span className="font-serif font-normal italic text-brand">planned.</span>
+            <h2 className="mag-title">
+              For everyone stuck between the life they have and the life they <span className="mag-accent">planned.</span>
             </h2>
-            <p className="text-[15px] leading-relaxed text-muted">
+            <p className="mag-lede text-muted">
               Most people don&apos;t lack ideas. They lack a starting line that fits around a job, a family, a degree or a quiet month. This is that starting line.
             </p>
           </div>
@@ -87,28 +95,35 @@ export default async function YouPage() {
         </section>
 
         {/* Business explorer */}
-        <Reveal as="section" className="wrap">
+        <Reveal as="section" data-sec="build" className="wrap">
           <SectionHeading eyebrow={`${modules.length} business types`} title="What will you" accent="build?" description="Pick a type to open the wizard pre-set for it — or start from your own idea." />
           <BusinessExplorer modules={modules} />
         </Reveal>
 
+        {/* Ideas & services doors */}
+        <section data-sec="duo" className="wrap">
+          <IdeasServicesDuo ideas={ideaCards} sectors={sectorCount} />
+        </section>
+
         {/* Plans */}
-        <section id="plans" className="wrap scroll-mt-32">
+        <section id="plans" data-sec="plans" className="wrap scroll-mt-32">
           <SectionHeading eyebrow="Entrepreneur plan" title="Start free. Pay when it's" accent="working." description={`Every new business gets ${trialMonths} months of the full plan — no card, no catch.`} />
           <PlansGrid plans={plans} trialPlan={trialPlan} trialMonths={trialMonths} />
         </section>
 
         {/* Live storefronts */}
-        <Reveal as="section" className="wrap">
+        <Reveal as="section" data-sec="live" className="wrap">
           <SectionHeading eyebrow="Live on Sky" title="Businesses like" accent="yours." description="Learn from founders who started where you are — open their stores, see what they sell." href="/shop" hrefLabel="Shop them all" />
           <StorefrontFeed stores={stores} />
         </Reveal>
+
+        <div data-sec="testimonials" className="empty:hidden"><TestimonialsSection on="you" /></div>
 
         {/* Experts — real people, every speciality */}
         <ExpertsShowcase />
 
         {/* Tutorials */}
-        <Reveal as="section" className="wrap">
+        <Reveal as="section" data-sec="school" className="wrap">
           <SectionHeading eyebrow="Founder school" title="Learn what they're doing —" accent="and what you can do too." href="/learn" hrefLabel="All lessons" />
           <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
             {tutorials.map((t) => (

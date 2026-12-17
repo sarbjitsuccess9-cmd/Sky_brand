@@ -7,6 +7,7 @@ import type { ShopParams } from "@/features/shop/params";
 import { after } from "next/server";
 import { logShopSearch } from "@/features/seo/searchLog";
 import { isFilteredListing } from "@/features/seo/metadata";
+import { ShopHint } from "@/features/intent/components/ShopHint";
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<ShopParams> }): Promise<Metadata> {
   const sp = await searchParams;
@@ -33,6 +34,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <ShopHero title={title} accent={accent} subtitle={subtitle} crumbs={sp.b2b === "1" ? [{ href: "/shop?b2b=1", label: "B2B & bulk" }] : []} />
+      <ShopHint bulkView={sp.b2b === "1"} />
       <div className="wrap py-6 sm:py-8">
         <CategoryStrip activeId={cat?.id} />
         <AdSlot slot="search_top" query={sp.q} categoryId={cat?.id} className="mt-6" />

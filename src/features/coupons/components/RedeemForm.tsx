@@ -15,7 +15,7 @@ export function RedeemForm({ token, label, plans }: { token: string; label: stri
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {plans.map((p, i) => (
               <label key={p.plan_id} className="flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-white p-3 text-[14px] has-[:checked]:border-brand has-[:checked]:bg-brand-50">
-                <input type="radio" name="plan" value={p.plan_id} defaultChecked={i === 1 || plans.length === 1} className="accent-[var(--color-brand,#1463ff)]" /> {p.plan_name}
+                <input type="radio" name="plan" value={p.plan_id} defaultChecked={i === 1 || plans.length === 1} className="accent-[var(--color-brand,#0a6ad8)]" /> {p.plan_name}
               </label>
             ))}
           </div>

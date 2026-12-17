@@ -69,6 +69,8 @@ export type ProductFilters = {
   limit?: number;
   offset?: number;
   includeHidden?: boolean; // Engine/Admin: include status=0 products
+  /** Sample storefront products (is_sample = 1, status 2): only the sample-aware pages ask for these (see features/business/samples.ts). */
+  sample?: boolean;
 };
 
 const PRICE = "CAST(p.price AS DECIMAL(12,2))";
@@ -90,8 +92,9 @@ const SELECT_CARD = `
 function where(f: ProductFilters): { sql: string; params: unknown[] } {
   const w: string[] = ["p.delete_flag = 0"];
   const params: unknown[] = [];
-  if (!f.includeHidden) w.push("p.status = 1", SELLER_LIVE_SQL);
-  const view = f.view ?? (f.b2b ? "b2b" : f.ebVendorId || f.sellerId || f.includeHidden ? "any" : "retail_shop");
+  if (f.sample) w.push("p.is_sample = 1", "p.status = 2");
+  else if (!f.includeHidden) w.push("p.status = 1", SELLER_LIVE_SQL);
+  const view = f.view ?? (f.b2b ? "b2b" : f.ebVendorId || f.sellerId || f.includeHidden || f.sample ? "any" : "retail_shop");
   if (view !== "any") w.push(channelWhere(view));
   if (f.ids) (w.push(f.ids.length ? "p.id IN (?)" : "1 = 0"), f.ids.length && params.push(f.ids));
   if (f.categoryId) (w.push("p.category_id = ?"), params.push(f.categoryId));
@@ -184,12 +187,14 @@ export type ProductDetail = ProductCardData & {
   images: string[];
   seller_city: string | null;
   seller_logo: string | null;
+  /** 1 = sample product (browse-only, never indexed or sold). */
+  is_sample: number;
 };
 
 // generateMetadata() and the page both load the product: one query pair per request.
 export const getProduct = cache(async (id: number): Promise<ProductDetail | null> => {
   const p = await one<ProductCardData & Omit<ProductDetail, "images">>(
-    `SELECT x.*, pl.description, pl.key_text, pl.has_variants, pl.variant_options, pl.sku, pl.pack_info, pl.warranty, pl.tax, pl.date_created, e2.business_city AS seller_city, e2.profile_image AS seller_logo
+    `SELECT x.*, pl.description, pl.key_text, pl.has_variants, pl.variant_options, pl.sku, pl.pack_info, pl.warranty, pl.tax, pl.date_created, pl.is_sample, e2.business_city AS seller_city, e2.profile_image AS seller_logo
      FROM (${SELECT_CARD} WHERE p.id = ? AND p.delete_flag = 0) x
      JOIN product_list pl ON pl.id = x.id
      LEFT JOIN eb_vendor_list e2 ON e2.id = x.eb_vendor_id`,

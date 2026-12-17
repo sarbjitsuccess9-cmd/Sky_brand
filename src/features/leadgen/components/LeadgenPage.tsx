@@ -85,7 +85,7 @@ function AccessBanner({ s, m, access }: { s: Skin; m: Member; access: Awaited<Re
             ? `Upgrade to ${PLAN_LABEL[LEADGEN_MIN_PLAN]} or higher for unlimited lead generation — or buy a pack and pay only for the impressions you use. Ad history stays free.`
             : "Buy a pack and pay only for the impressions you use. Ad history stays free. Want it all-in? Talk to us.";
   return (
-    <div className={cn("relative mb-5 overflow-hidden rounded-2xl p-5", locked ? "bg-gradient-to-br from-ink to-night-3 text-white" : "bg-gradient-to-br from-brand to-[#0b4fe0] text-white")}>
+    <div className={cn("relative mb-5 overflow-hidden rounded-2xl p-5", locked ? "bg-gradient-to-br from-ink to-night-3 text-white" : "bg-gradient-to-br from-brand to-[#004099] text-white")}>
       <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-glow/30 blur-[70px]" />
       <div className="relative flex flex-wrap items-center gap-4">
         <span className="grid size-12 place-items-center rounded-2xl bg-white/15">{icon}</span>

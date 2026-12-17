@@ -160,6 +160,7 @@ export async function deleteCouponAction(_p: ActionResult, fd: FormData): Promis
 
 /** id / e-mail / mobile → account id for a role. */
 export async function resolveAccount(role: string, ident: string): Promise<{ id: number; label: string } | null> {
+  await requirePermission("coupons", "edit"); // a "use server" export is a public endpoint: without this anyone could look up accounts by e-mail / mobile
   const t = ident.trim();
   if (!t) return null;
   const table = role === "customer" ? { t: "client_list", name: "CONCAT(firstname,' ',lastname)", email: "email", mobile: "COALESCE(NULLIF(mobile,''), contact)" } : { t: "eb_vendor_list", name: "name", email: "email", mobile: "mobile" };

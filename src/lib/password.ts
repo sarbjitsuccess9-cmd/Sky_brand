@@ -2,9 +2,12 @@ import "server-only";
 import bcrypt from "bcryptjs";
 import { createHash, timingSafeEqual } from "node:crypto";
 
+// Cost 12 (~4x the work of the old 10) for every NEW hash; existing hashes keep verifying and are not rewritten (the PHP system shares these tables).
+const BCRYPT_COST = 12;
+
 /** bcrypt with PHP's "$2y$" prefix, so PHP password_verify() accepts hashes written by this app too. */
 export async function hashPassword(plain: string): Promise<string> {
-  return (await bcrypt.hash(plain, 10)).replace(/^\$2[ab]\$/, () => "$2y$");
+  return (await bcrypt.hash(plain, BCRYPT_COST)).replace(/^\$2[ab]\$/, () => "$2y$");
 }
 
 // Off by default: the PHP app shares these tables and may still compare md5() itself, so signing in here must not

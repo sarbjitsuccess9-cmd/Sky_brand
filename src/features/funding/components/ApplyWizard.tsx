@@ -256,7 +256,7 @@ export function ApplyWizard({ view, theme, productId, onCancel }: { view: Fundin
             </p>
           </div>
           <label className="flex cursor-pointer items-start gap-3 text-[13.5px]">
-            <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand,#1463ff)]" />
+            <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand,#0a6ad8)]" />
             <span className={t.text}>I agree that Sky Brand and its lending partners may contact me and review the details and documents I&apos;ve shared, to assess my loan application.</span>
           </label>
         </div>

@@ -19,6 +19,7 @@ export const ADMIN_MODULES: ModuleDef[] = [
   { key: "positions", label: "Positions, staff types & accountability", group: "People" },
   { key: "offices", label: "Companies, offices & GST", group: "People" },
   { key: "scoring", label: "Staff scoring & reviews", group: "People" },
+  { key: "hiring", label: "Hiring: opportunities, HR desk & pipelines", group: "People" },
   { key: "orders", label: "Orders & returns", group: "Commerce" },
   { key: "products", label: "Products, categories & inventory", group: "Commerce" },
   { key: "plans", label: "Plans, trials & billing", group: "Commerce" },
@@ -35,6 +36,7 @@ export const ADMIN_MODULES: ModuleDef[] = [
   { key: "tutorials", label: "Tutorials & guides", group: "Content" },
   { key: "ventures", label: "Future ventures & modern business systems", group: "Content" },
   { key: "pdf", label: "PDF designer (starter templates, fonts, limits)", group: "Content" },
+  { key: "occasions", label: "Occasions, festival logos & rush hours", group: "Content" },
   { key: "support", label: "Live chat, callbacks & requests", group: "Support" },
   { key: "messages", label: "Messages & notifications", group: "Support" },
   { key: "market", label: "Sky market chart & trading insight", group: "Insight" },
@@ -77,12 +79,14 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/staff-hours", label: "Login hours", icon: "calendar", module: "staff", keywords: "shift timing holidays ip allow list roster leave passes" },
   { href: "/admin/staff-hr", label: "Staff lifecycle", icon: "filecheck", module: "staff", keywords: "onboarding kyc training quiz access review notices attendance leave 2fa break glass" },
   { href: "/admin/scoring", label: "Scoring & reviews", icon: "chart", module: "scoring", keywords: "score leaderboard csat badges targets qa review weights monthly report" },
+  { href: "/admin/hiring", label: "Hiring desk", icon: "briefcase", module: "hiring", keywords: "opportunities jobs candidates applications hr screening shortlist interview offer hired pipeline funnel time to hire" },
   { href: "/admin/offices", label: "Companies & offices", icon: "boxes", module: "offices", keywords: "gst gstin company branch org chart timeline invoice series" },
   // Commerce
   { href: "/admin/orders", label: "Orders", icon: "cart", module: "orders", badge: "orders", keywords: "shipping fulfilment" },
   { href: "/admin/products", label: "Products", icon: "package", module: "products", keywords: "catalog inventory stock" },
   { href: "/admin/categories", label: "Categories", icon: "folder", module: "products" },
   { href: "/admin/banners", label: "Banners", icon: "image", module: "products", keywords: "home hero adverts" },
+  { href: "/admin/occasions", label: "Occasions & rush hours", icon: "calendar", module: "occasions", keywords: "festival logo diwali holi shaheedi republic independence calendar history banner rush hour offers splash app icon" },
   { href: "/admin/sales", label: "Upcoming sales", icon: "percent", module: "products", keywords: "offers discounts" },
   { href: "/admin/plans", label: "Plans & trial", icon: "tags", module: "plans", keywords: "pricing subscription spark ignite" },
   { href: "/admin/coupons", label: "Coupons & grants", icon: "percent", module: "coupons", keywords: "promo code discount link grant trial free months plan expiry renewal grace downgrade referral campaign" },
@@ -142,6 +146,7 @@ const EXTRA_ROUTES: [string, string | null][] = [
   ["/admin/customers", "customers"],
   ["/admin/staff", "staff"],
   ["/admin/roles", "staff"],
+  ["/admin/door", null], // custom login types (Admin → Roles → Login types) send people here first
 ];
 
 /** Which permission module guards a path. `null` = open to any active staff member; `undefined` = unknown route. */

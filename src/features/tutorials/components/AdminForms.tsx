@@ -98,7 +98,7 @@ export function TourMetaForm({ tour, allTours, canEdit }: { tour?: TourRow; allT
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-faint">Who sees it <span className="font-normal normal-case text-muted">(none ticked = everyone in the panel)</span></p>
           <div className="flex flex-wrap gap-x-4 gap-y-1.5">
             {AUDIENCE_ROLES.map((r) => (
-              <label key={r} className="flex items-center gap-1.5 text-[13px] font-medium capitalize"><input type="checkbox" name="audience" value={r} defaultChecked={aud.includes(r)} className="size-4 accent-[#1463ff]" /> {r}</label>
+              <label key={r} className="flex items-center gap-1.5 text-[13px] font-medium capitalize"><input type="checkbox" name="audience" value={r} defaultChecked={aud.includes(r)} className="size-4 accent-[#0a6ad8]" /> {r}</label>
             ))}
           </div>
         </div>
@@ -109,7 +109,7 @@ export function TourMetaForm({ tour, allTours, canEdit }: { tour?: TourRow; allT
           <Fld label="Academy link" className="sm:col-span-2"><input name="learn_href" defaultValue={tour?.learn_href ?? ""} className={input} placeholder="/learn/some-course" /></Fld>
         </div>
         <Fld label="Intro loop / video (optional)" hint="https:// or /media path to a short silent mp4/webm. Shown on the public tutorial page."><input name="video_url" defaultValue={tour?.video_url ?? ""} className={input} /></Fld>
-        <label className="flex items-start gap-2 text-[13px] font-medium"><input type="checkbox" name="auto_offer" value="1" defaultChecked={!!tour?.auto_offer} className="mt-0.5 size-4 accent-[#1463ff]" /> <span>Offer this tour the first time someone opens the page<span className="block text-[12px] font-normal text-muted">A small card asks &ldquo;Want a quick tour?&rdquo;. They can say not now and it never nags again.</span></span></label>
+        <label className="flex items-start gap-2 text-[13px] font-medium"><input type="checkbox" name="auto_offer" value="1" defaultChecked={!!tour?.auto_offer} className="mt-0.5 size-4 accent-[#0a6ad8]" /> <span>Offer this tour the first time someone opens the page<span className="block text-[12px] font-normal text-muted">A small card asks &ldquo;Want a quick tour?&rdquo;. They can say not now and it never nags again.</span></span></label>
         {EXTRA_LANGS.map((l) => (
           <div key={l.code} className="rounded-2xl border border-line p-3">
             <p className="mb-2 text-[12px] font-bold">{l.label} <span className="font-normal text-muted">({l.native}). Empty fields fall back to English.</span></p>
@@ -146,7 +146,7 @@ export function StepForm({ tourId, step, canEdit, canDelete, index, count, defau
           <Fld label="Picture (upload)" hint="JPG, PNG, WebP or SVG up to 10 MB. 16:9 looks best."><input type="file" name="image_file" accept="image/*" className="block w-full text-[12.5px]" /></Fld>
           <Fld label="…or picture link"><input name="image_url" placeholder="/media/… or https://…" className={input} /></Fld>
         </div>
-        {step?.image && <label className="flex items-center gap-2 text-[12.5px]"><input type="checkbox" name="image_remove" value="1" className="size-4 accent-[#1463ff]" /> Remove the current picture ({step.image.split("/").pop()})</label>}
+        {step?.image && <label className="flex items-center gap-2 text-[12.5px]"><input type="checkbox" name="image_remove" value="1" className="size-4 accent-[#0a6ad8]" /> Remove the current picture ({step.image.split("/").pop()})</label>}
         <Fld label="Short loop (optional)" hint="https:// or /media mp4/webm. Plays muted and loops; hidden for people who prefer reduced motion."><input name="video_url" defaultValue={step?.video_url ?? ""} className={input} /></Fld>
         <div className="grid gap-3 sm:grid-cols-2">
           <Fld label="Button label (optional)"><input name="cta_label" defaultValue={step?.cta_label ?? ""} maxLength={80} className={input} placeholder="Open billing" /></Fld>

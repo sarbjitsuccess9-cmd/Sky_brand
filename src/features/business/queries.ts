@@ -182,3 +182,53 @@ export async function businessTypeForWizard(slug: string) {
 }
 
 export { formatInvestment, MODE_LABEL } from "./format";
+
+// ── Extra guidance for flagship types (migration 135, seed 135) ─────────────────────────────────
+export type BusinessTypeExtra = {
+  type_slug: string;
+  who_its_for: string | null;
+  startup_band: string | null;
+  skills: string[];
+  typical_products: string[];
+  typical_services: string[];
+  margin_note: string | null;
+  gst_note: string | null;
+  plan_fit: string | null;
+  plan_note: string | null;
+  faqs: { q: string; a: string }[];
+  seo_title: string | null;
+  seo_description: string | null;
+  hero_image: string | null;
+};
+
+export const getBusinessTypeExtra = cache(async (slug: string): Promise<BusinessTypeExtra | null> => {
+  const r = await one<Omit<BusinessTypeExtra, "skills" | "typical_products" | "typical_services" | "faqs"> & { skills: unknown; typical_products: unknown; typical_services: unknown; faqs: unknown }>(
+    "SELECT * FROM sky_business_type_extra WHERE type_slug = ? LIMIT 1",
+    [slug],
+  ).catch(() => null); // table missing before migration 135
+  if (!r) return null;
+  return { ...r, skills: jsonArray<string>(r.skills), typical_products: jsonArray<string>(r.typical_products), typical_services: jsonArray<string>(r.typical_services), faqs: jsonArray<{ q: string; a: string }>(r.faqs) };
+});
+
+// ── Ideas and services (migration 135, seed 138) — read by the /ideas and /services hubs ─────────
+export type Idea = {
+  slug: string; title: string; summary: string; body: string | null; audience: string; business_type: string | null;
+  investment_min: number | null; investment_max: number | null; effort: string | null; first_steps: string[]; tags: string[]; image: string; seo_title: string | null; seo_description: string | null;
+};
+type IdeaRow = Omit<Idea, "first_steps" | "tags" | "image"> & { first_steps: unknown; tags: string | null; image: string | null };
+const ideaOf = (r: IdeaRow): Idea => ({ ...r, investment_min: num(r.investment_min), investment_max: num(r.investment_max), first_steps: jsonArray<string>(r.first_steps), tags: String(r.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean), image: resolveImage(r.image) });
+const IDEA_COLS = "slug, title, summary, body, audience, business_type, investment_min, investment_max, effort, first_steps, tags, image, seo_title, seo_description";
+
+/** Published ideas; `audience` narrows (first-business | side-income | b2b | online | local | creator). */
+export const listIdeas = cache(async (audience = ""): Promise<Idea[]> =>
+  (await query<IdeaRow>(`SELECT ${IDEA_COLS} FROM sky_ideas WHERE status = 'published' AND (? = '' OR audience = ?) ORDER BY sort_order, id`, [audience, audience]).catch(() => [] as IdeaRow[])).map(ideaOf));
+export const getIdea = cache(async (slug: string): Promise<Idea | null> => {
+  const r = await one<IdeaRow>(`SELECT ${IDEA_COLS} FROM sky_ideas WHERE slug = ? AND status = 'published'`, [slug]).catch(() => null);
+  return r ? ideaOf(r) : null;
+});
+
+export type ServiceItem = { slug: string; name: string; category: string; summary: string; description: string | null; who_for: string | null; deliverables: string[]; timeline: string | null; cta_label: string | null; cta_href: string | null; icon: string | null; image: string };
+type ServiceRow = Omit<ServiceItem, "deliverables" | "image"> & { deliverables: unknown; image: string | null };
+export const listServiceCatalog = cache(async (category = ""): Promise<ServiceItem[]> =>
+  (await query<ServiceRow>("SELECT slug, name, category, summary, description, who_for, deliverables, timeline, cta_label, cta_href, icon, image FROM sky_service_catalog WHERE status = 'published' AND (? = '' OR category = ?) ORDER BY sort_order, id", [category, category]).catch(() => [] as ServiceRow[]))
+    .map((r) => ({ ...r, deliverables: jsonArray<string>(r.deliverables), image: resolveImage(r.image) })));

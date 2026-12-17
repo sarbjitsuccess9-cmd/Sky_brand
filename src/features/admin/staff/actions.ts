@@ -6,10 +6,12 @@ import { redirect } from "next/navigation";
 import { exec, one, query, transaction } from "@/lib/db";
 import { env } from "@/lib/env";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { checkPassword } from "@/lib/passwordPolicy";
+import { revokeSessionsFor } from "@/lib/sessionRevoke";
+import { createStaffInvite } from "./invite";
 import { allowShared, clientIp } from "@/lib/rateLimit";
 import { createSession, requireRole } from "@/lib/session";
 import { field } from "@/lib/utils";
-import { sendMail } from "@/features/auth/mail";
 import { requirePermission } from "../access";
 import { audit, auditAs } from "../audit";
 import { ACTIONS, ADMIN_MODULES, type Action } from "../modules";
@@ -81,21 +83,6 @@ async function roleFor(a: StaffAccess, roleId: number): Promise<{ role: { id: nu
   return { role };
 }
 
-function validPassword(pw: string): string | null {
-  if (pw.length < 8) return "Use at least 8 characters.";
-  if (!/[a-zA-Z]/.test(pw) || !/\d/.test(pw)) return "Mix letters and at least one number.";
-  return null;
-}
-
-function inviteLink(token: string) {
-  return `${env.appUrl}/admin/invite/${token}`;
-}
-async function newInvite(uid: number, by: number) {
-  const token = randomBytes(24).toString("base64url");
-  await exec("UPDATE sky_staff_profiles SET invite_hash = ?, invite_expires_at = NOW() + INTERVAL 7 DAY, invited_by = ? WHERE user_id = ?", [sha256(token), by, uid]);
-  return token;
-}
-
 /* ── Create / edit staff ──────────────────────────────────────────────────────── */
 export async function createStaff(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const { s, a } = await actor();
@@ -112,7 +99,7 @@ export async function createStaff(_p: ActionResult, fd: FormData): Promise<Actio
   if ("error" in rr && !("role" in rr)) return fail(rr.error);
   const role = (rr as { role: { id: number; role_key: string; name: string; is_all: number } }).role;
   if (mode === "password") {
-    const e = validPassword(password);
+    const e = await checkPassword(password, { email, name, staff: true });
     if (e) return fail(e);
   }
   if (await one("SELECT id FROM users WHERE email = ? OR username = ?", [email, email])) return fail("A staff account with this e-mail already exists.");
@@ -134,10 +121,8 @@ export async function createStaff(_p: ActionResult, fd: FormData): Promise<Actio
   });
   let q = "";
   if (mode === "invite") {
-    const token = await newInvite(uid, s.uid);
-    const link = inviteLink(token);
-    const sent = await sendMail({ to: email, subject: "You're invited to the Sky-brand staff console", text: `Hi ${first},\n\n${s.name} added you to the Sky-brand staff console as ${role.name}.\nChoose your password here (valid for 7 days):\n${link}\n` });
-    q = `?invite=${encodeURIComponent(token)}${sent ? "&mailed=1" : ""}`;
+    const inv = await createStaffInvite(uid, "invite", { by: s.uid });
+    if (inv.ok) q = `?invite=${encodeURIComponent(inv.token)}${inv.emailed ? "&mailed=1" : ""}`;
   }
   await audit({ action: "staff.create", module: "staff", targetType: "staff", targetId: uid, detail: `${name} <${email}> as ${role.name} (${mode})`, after: { role: role.name, mode } });
   revalidatePath("/admin", "layout");
@@ -270,15 +255,17 @@ export async function setStaffPassword(_p: ActionResult, fd: FormData): Promise<
   const err = manageError(a, t);
   if (err) return fail(err);
   const pw = field(fd, "password");
-  const e = validPassword(pw);
+  const e = await checkPassword(pw, { email: t.email, name: t.name, staff: true });
   if (e) return fail(e);
   await ensureProfile(uid, s.uid);
   await exec("UPDATE users SET password = ? WHERE id = ?", [await hashPassword(pw), uid]);
+  await revokeSessionsFor("admin", uid, { by: s.uid, reason: "Password set by an administrator" });
   await exec("UPDATE sky_staff_profiles SET must_reset = ?, password_changed_at = NOW() WHERE user_id = ?", [fd.get("must_reset") ? 1 : 0, uid]);
   await audit({ action: "staff.password_set", module: "staff", targetType: "staff", targetId: uid, detail: `New password set for ${t.name}` });
   return ok("Password set. Share it with them in person — it isn't stored anywhere readable.");
 }
 
+/** "Send invite / reset link": a fresh one-time link. New people (invite pending) get a 7-day invite; everyone else a 30-minute reset link. Their current password and sessions stay until they use it. */
 export async function reissueInvite(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const { s, a } = await actor();
   const uid = int(fd, "uid");
@@ -286,13 +273,12 @@ export async function reissueInvite(_p: ActionResult, fd: FormData): Promise<Act
   if (!t) return fail("Staff member not found.");
   const err = manageError(a, t);
   if (err) return fail(err);
+  if (!await allowShared(`staff-link:${s.uid}`, 20, 60 * 60_000)) return fail("That is a lot of links in an hour. Wait a little.");
   await ensureProfile(uid, s.uid);
-  const token = await newInvite(uid, s.uid);
-  await exec("UPDATE sky_staff_profiles SET status = 'invited' WHERE user_id = ? AND status = 'active'", [uid]);
-  const sent = await sendMail({ to: t.email, subject: "Your Sky-brand staff console link", text: `Choose your password here (valid for 7 days):\n${inviteLink(token)}\n` });
-  await audit({ action: "staff.invite", module: "staff", targetType: "staff", targetId: uid, detail: `New invite link for ${t.name}` });
+  const inv = await createStaffInvite(uid, t.status === "invited" ? "invite" : "reset", { by: s.uid });
+  if (!inv.ok) return fail(inv.error);
   revalidatePath("/admin", "layout");
-  redirect(`/admin/staff/${uid}?invite=${encodeURIComponent(token)}${sent ? "&mailed=1" : ""}`);
+  redirect(`/admin/staff/${uid}?invite=${encodeURIComponent(inv.token)}${inv.emailed ? "&mailed=1" : ""}`);
 }
 
 export async function deleteStaff(_p: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -398,7 +384,7 @@ export async function changeOwnPassword(_p: ActionResult, fd: FormData): Promise
   const cur = field(fd, "current");
   const pw = field(fd, "password");
   if (pw !== field(fd, "confirm")) return fail("The two new passwords don't match.");
-  const e = validPassword(pw);
+  const e = await checkPassword(pw, { email: s.email, name: s.name, staff: true });
   if (e) return fail(e);
   const u = await one<{ password: string }>(`SELECT password FROM users WHERE id = ? AND ${staffRowSql("")}`, [s.uid]);
   if (!u || !(await verifyPassword(cur, u.password)).ok) return fail("Your current password isn't right.");
@@ -406,6 +392,9 @@ export async function changeOwnPassword(_p: ActionResult, fd: FormData): Promise
   await exec("UPDATE users SET password = ? WHERE id = ?", [await hashPassword(pw), s.uid]);
   await exec("UPDATE sky_staff_profiles SET must_reset = 0, password_changed_at = NOW() WHERE user_id = ?", [s.uid]);
   await audit({ action: "staff.password_change", module: "staff", targetType: "staff", targetId: s.uid, detail: "Changed own password" });
+  // every OTHER browser is signed out; this one gets a fresh sign-in
+  await revokeSessionsFor("admin", s.uid, { by: s.uid, reason: "Password changed", keepNewest: true });
+  await createSession({ uid: s.uid, role: "admin", name: s.name, email: s.email });
   revalidatePath("/admin", "layout");
   return ok("Password changed.");
 }
@@ -441,7 +430,8 @@ export async function acceptInvite(_p: ActionResult, fd: FormData): Promise<Acti
   const pw = field(fd, "password");
   if (!await allowShared(`admin-invite:${await clientIp()}`, 10, 10 * 60_000)) return fail("Too many tries. Wait a few minutes.");
   if (pw !== field(fd, "confirm")) return fail("The two passwords don't match.");
-  const e = validPassword(pw);
+  const p0 = await one<{ email: string; name: string }>(`SELECT u.email, TRIM(CONCAT(u.firstname,' ',u.lastname)) AS name FROM sky_staff_profiles p JOIN users u ON u.id = p.user_id WHERE p.invite_hash = ?`, [sha256(token)]);
+  const e = await checkPassword(pw, { email: p0?.email, name: p0?.name, staff: true });
   if (e) return fail(e);
   const p = await one<{ user_id: number; email: string; name: string; role_name: string | null }>(
     `SELECT p.user_id, u.email, TRIM(CONCAT(u.firstname,' ',u.lastname)) AS name, r.name AS role_name
@@ -454,6 +444,7 @@ export async function acceptInvite(_p: ActionResult, fd: FormData): Promise<Acti
   await exec("UPDATE sky_staff_profiles SET status = 'active', invite_hash = NULL, invite_expires_at = NULL, must_reset = 0, password_changed_at = NOW(), last_login_at = NOW(), last_login_ip = ? WHERE user_id = ?", [await clientIp(), p.user_id]);
   await exec("INSERT INTO sky_staff_logins (user_id, login, success, reason, ip, user_agent) VALUES (?,?,1,'invite_accepted',?,NULL)", [p.user_id, p.email, await clientIp()]);
   await auditAs({ id: p.user_id, name: p.name, email: p.email, role: p.role_name ?? undefined }, { action: "staff.invite_accepted", module: "staff", targetType: "staff", targetId: p.user_id, detail: "Accepted invite and set a password" });
+  await revokeSessionsFor("admin", p.user_id, { reason: "Password set from an invite", keepNewest: true });
   await createSession({ uid: p.user_id, role: "admin", name: p.name, email: p.email });
   redirect("/admin");
 }

@@ -17,13 +17,13 @@ const CSS = `
 .sbl-glow{position:absolute;width:70vmin;height:70vmin;border-radius:50%;background:radial-gradient(closest-side,rgba(34,211,238,.38),rgba(20,99,255,.22) 55%,transparent);filter:blur(10px);animation:sbl-glow 2s ease-in-out both}
 .sbl-stage{position:relative;display:grid;place-items:center;gap:22px;text-align:center}
 .sbl-logo{position:relative;width:132px;height:132px;display:grid;place-items:center}
-.sbl-ring{position:absolute;inset:-14px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 30%,#22d3ee,#1463ff,transparent 80%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:sbl-spin 1.4s cubic-bezier(.5,.1,.3,1) both,sbl-fade-in .4s ease both}
+.sbl-ring{position:absolute;inset:-14px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 30%,#24b2ff,#0a6ad8,transparent 80%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:sbl-spin 1.4s cubic-bezier(.5,.1,.3,1) both,sbl-fade-in .4s ease both}
 .sbl-tile{animation:sbl-pop .6s cubic-bezier(.2,.9,.3,1.2) both}
 .sbl-s{opacity:0;animation:sbl-fade-in .9s .35s ease forwards}
 .sbl-dot{transform-origin:35.6px 34.6px;animation:sbl-dot .5s 1.2s cubic-bezier(.2,1.6,.4,1) both}
-.sbl-name{font-family:var(--font-display,inherit);font-weight:800;font-size:clamp(26px,6vw,40px);letter-spacing:.04em;background:linear-gradient(100deg,#fff 0 35%,#22d3ee 48%,#fff 60% 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sbl-sweep 1.4s .9s ease-in-out both,sbl-rise .6s .7s ease both}
+.sbl-name{font-family:var(--font-display,inherit);font-weight:800;font-size:clamp(26px,6vw,40px);letter-spacing:.04em;background:linear-gradient(100deg,#fff 0 35%,#24b2ff 48%,#fff 60% 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sbl-sweep 1.4s .9s ease-in-out both,sbl-rise .6s .7s ease both}
 .sbl-sub{font-size:14px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.6);animation:sbl-rise .6s 1s ease both}
-.sbl-bar{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#1463ff,#22d3ee);transform-origin:left;animation:sbl-bar var(--sbl-d,2s) linear both}
+.sbl-bar{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#0a6ad8,#24b2ff);transform-origin:left;animation:sbl-bar var(--sbl-d,2s) linear both}
 .sbl-mute{position:absolute;right:16px;top:calc(env(safe-area-inset-top,0px) + 16px);display:flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);font-size:12px;font-weight:600;color:#fff}
 @keyframes sbl-in{from{opacity:0}to{opacity:1}}
 @keyframes sbl-out{to{opacity:0;transform:scale(1.03)}}

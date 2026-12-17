@@ -71,3 +71,13 @@ Leads CRM, the enquiry engine and documentation management have their own docs: 
 `/admin/keywords` (module `keywords`) and `/admin/ads` (module `ads`) are in the nav (`modules.ts`); the missing `/admin/notifications` (module `messages`) item was added. Full spec, tables, serving contract and wiring: [keywords-ads.md](keywords-ads.md).
 
 > **Staff v2** (login hours, position ladder, staff types, recorded staff chat, scoring, retention/backups, offices/GST, HR & security): see `staff-v2.md`. Staff rows are recognised only through `src/features/admin/staff/legacy.ts`.
+
+## Staff sign-in security (Round 8, workstream S)
+Full write-up: `docs/SECURITY.md` (findings), `docs/ADMIN_FIRST_LOGIN.md` (first password, secret address, env vars).
+- **Routes:** `/admin/setup-password?token=` (public, one-time, 30 min; `setupPasswordAction`), `POST /api/admin/touch` (idle-timeout heartbeat), `POST /api/csp-report`. The sign-in page answers at `ADMIN_LOGIN_PATH` when set (proxy rewrites it to `/admin/login`; `/admin/login` and `/admin` then 404 for signed-out visitors). Use `env.adminLoginPath` / `toStaffLogin()` (lib/session.ts) for every staff redirect, never a literal `/admin/login`.
+- **Tables (migration 120):** `sky_staff_tokens` (hashed setup/reset/invite tokens), `sky_auth_lock` (progressive lockout by `acct:<email>` / `ip:<addr>`), `sky_staff_devices` (known browser + network fingerprints).
+- **Code:** `staff/invite.ts` (`createStaffInvite(staffId, kind)`, `finishStaffPassword`, `staffSetupLink`), `staff/lockout.ts`, `staff/defaultCredential.ts` (starter password detection/refusal), `staff/devices.ts` (new-device audit + e-mail), `staff/login.ts` (`authenticateStaff`), `components/IdleGuard.tsx`, `lib/{clientIp,safeRedirect,origin,ipAllow,adminPath,passwordPolicy,uploadSniff}.ts`, `scripts/admin-set-password.mjs`, `scripts/security-check.mjs`.
+- **Rules:** staff passwords 12+ characters; staff session = JWT bound to browser family (`uh`) + signed `sky_act` idle stamp (12 h absolute, 30 min idle); Owner/full-access need TOTP in production; the seed starter password is refused in production once another super-admin exists.
+
+## Hiring desk, role templates, panels and login types (Round 8)
+Module `hiring` (`/admin/hiring`), role templates, panels, login types (`/staff/<slug>`), landing pages and per-person scope (office/city/team) are documented in `docs/modules/opportunities.md`. Developers register a new module with one line in `ADMIN_MODULES` + one in `ADMIN_NAV` (`src/features/admin/modules.ts`); `loadAccessFor` (rbac.ts) narrows permissions to the role's panel.

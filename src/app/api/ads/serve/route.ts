@@ -1,3 +1,4 @@
+import { ipFromHeaders } from "@/lib/clientIp";
 import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSession } from "@/lib/session";
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
   const ua = req.headers.get("user-agent") ?? "";
   const empty = NextResponse.json({ ads: [] }, { headers: { "Cache-Control": "no-store" } });
   if (!/^[a-z][a-z0-9_]{2,39}$/.test(slot) || isBot(ua)) return empty;
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  const ip = ipFromHeaders((n) => req.headers.get(n));
   const existing = req.cookies.get("sky_vid")?.value;
   const vid = existing && /^[a-f0-9]{16,32}$/.test(existing) ? existing : randomBytes(12).toString("hex");
   const s = await getSession().catch(() => null);

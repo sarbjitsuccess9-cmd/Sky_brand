@@ -1,5 +1,6 @@
 import "server-only";
 import { exec, query } from "@/lib/db";
+import { DISPLAY_DEFAULTS, LIMITS, type DisplayCfg } from "./display";
 import { METRICS, type Metric } from "./shared";
 
 /** The index definition and display settings, edited at /admin/market (table sky_market_settings). */
@@ -52,5 +53,23 @@ export async function saveConfig(c: MarketConfig, by: number | null) {
     ["backfill_days", String(c.backfillDays)], ["refresh_minutes", String(c.refreshMinutes)], ["client_refresh_sec", String(c.clientRefreshSec)],
     ["min_activity", String(c.minActivity)], ["ticker_max", String(c.tickerMax)],
   ];
+  for (const [k, v] of pairs) await exec("INSERT INTO sky_market_settings (skey, svalue, updated_by) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE svalue = VALUES(svalue), updated_by = VALUES(updated_by)", [k, v, by]);
+}
+
+/** How the line USERS see is drawn from the real index and the admin map (sky_market_settings, keys map_*). */
+export async function getDisplayConfig(): Promise<DisplayCfg> {
+  const rows = await query<{ skey: string; svalue: string | null }>("SELECT skey, svalue FROM sky_market_settings WHERE skey LIKE 'map\\_%'").catch(() => []);
+  const m = new Map(rows.map((r) => [r.skey, r.svalue ?? ""]));
+  const d = DISPLAY_DEFAULTS;
+  return {
+    mapEnabled: m.has("map_enabled") ? m.get("map_enabled") !== "0" : d.mapEnabled,
+    maxStepPct: num(m.get("map_max_step_pct"), d.maxStepPct, LIMITS.stepPct[0], LIMITS.stepPct[1]),
+    maxDayPct: num(m.get("map_max_day_pct"), d.maxDayPct, LIMITS.dayPct[0], LIMITS.dayPct[1]),
+    noisePct: num(m.get("map_noise_pct"), d.noisePct, LIMITS.noisePct[0], LIMITS.noisePct[1]),
+  };
+}
+
+export async function saveDisplayConfig(c: DisplayCfg, by: number | null) {
+  const pairs: [string, string][] = [["map_enabled", c.mapEnabled ? "1" : "0"], ["map_max_step_pct", String(c.maxStepPct)], ["map_max_day_pct", String(c.maxDayPct)], ["map_noise_pct", String(c.noisePct)]];
   for (const [k, v] of pairs) await exec("INSERT INTO sky_market_settings (skey, svalue, updated_by) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE svalue = VALUES(svalue), updated_by = VALUES(updated_by)", [k, v, by]);
 }

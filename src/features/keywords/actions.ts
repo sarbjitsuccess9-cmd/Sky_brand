@@ -141,6 +141,7 @@ export async function deleteClusterAction(_p: ActionResult, fd: FormData): Promi
 /* ── Mapping a keyword to a page ──────────────────────────────────────────────────────── */
 /** Turns what staff typed into a real site path (checked against the database where the target is an entity). */
 export async function resolveTarget(type: TargetType, raw: string): Promise<{ ok: true; path: string; title: string | null } | { ok: false; error: string }> {
+  await requirePermission(MODULE, "view");
   const ref = raw.trim();
   if (!ref) return { ok: false, error: "Say which page this keyword belongs to." };
   const cleanPath = (p: string) => {

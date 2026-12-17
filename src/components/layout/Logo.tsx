@@ -1,7 +1,5 @@
-import { useId } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { MARK_PATH, MARK_TRANSFORM } from "@/lib/brandMark";
 
 /**
  * Sky-brand wordmark: a flipped gradient "S", "ky" in the same gradient, then "-brand" — all set in the Betanty font
@@ -18,29 +16,19 @@ export function Logo({ dark, compact, className, href = "/" }: { dark?: boolean;
 
 export function Wordmark({ dark, className }: { dark?: boolean; className?: string }) {
   const grad = dark ? "logo-grad-dark" : "logo-grad";
+  // The script font's swashes (the flipped S, the tail of "y") overflow a 1-line-high box, and `background-clip:text` paints only
+  // inside that box — that is what cut the logo in half. Each gradient glyph therefore gets vertical/horizontal padding that is
+  // cancelled by an equal negative margin: same layout size, nothing clipped. Whole row is `overflow-visible` + vertically centred.
   return (
-    <span className={cn("logo-font flex items-center text-[34px] leading-none sm:text-[40px]", className)} aria-hidden>
-      <span className={cn("-mr-[0.08em] inline-block rotate-180", grad)}>S</span>
-      <span className={cn("pl-[0.045em]", grad)}>ky</span>
+    <span className={cn("logo-font flex items-center overflow-visible text-[34px] leading-none sm:text-[40px]", className)} aria-hidden>
+      <span className={cn("inline-block rotate-180 px-[0.14em] py-[0.32em] -ml-[0.14em] -mr-[0.22em] -my-[0.32em] leading-none", grad)}>S</span>
+      <span className={cn("inline-block pl-[0.045em] pr-[0.14em] py-[0.32em] -mr-[0.14em] -my-[0.32em] leading-none", grad)}>ky</span>
       <span className={cn("ml-0.5 mt-[0.18em] self-center text-[0.76em]", dark ? "text-white" : "text-ink")}>-brand</span>
     </span>
   );
 }
 
-/** The flipped gradient "S" on a dark tile — used where only a small mark fits (panel headers, app icon, loaders). */
+/** The round "S" mark (the brand icon / favicon) — panel headers, loaders, certificates. */
 export function Mark({ className }: { className?: string }) {
-  // Unique gradient id per instance: a shared id breaks every other copy when the first one is hidden.
-  const gid = `sky-mark-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  return (
-    <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden>
-      <defs>
-        <linearGradient id={gid} x1="10" y1="40" x2="38" y2="8" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#26A5EC" />
-          <stop offset="1" stopColor="#7CC4FF" />
-        </linearGradient>
-      </defs>
-      <rect width="48" height="48" rx="14" fill="#05070D" />
-      <path d={MARK_PATH} transform={MARK_TRANSFORM} fill={`url(#${gid})`} />
-    </svg>
-  );
+  return <img src="/media/brand/mark-round.webp" alt="" width={64} height={64} decoding="async" className={cn("rounded-full object-contain", className)} aria-hidden />;
 }

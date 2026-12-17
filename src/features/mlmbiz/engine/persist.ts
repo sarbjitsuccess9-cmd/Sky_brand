@@ -5,6 +5,7 @@
 // recursive CTE (max SPONSOR_DEPTH levels), per-member stats (group PV, directs per leg, leg counters, matched cycles) are stored
 // columns kept up to date incrementally — never a scan of the whole programme. Only the cycle close reads everyone.
 // Money safety: every ledger row has a UNIQUE idem_key; an order is applied once (commission_run_at, programme row locked).
+import { randomInt } from "node:crypto";
 import { buildTree, closeCycle, evaluateEvent, legCaps, legMinOf, matrixWidth, newMState, r2, rankFor, rankRewards, rankUps, structureOf } from "./evaluate";
 import { M, renderMsg } from "./messages/en";
 import type { HeldItem, MState, Msg, Payout, Plan, PayoutRules, Side, SimNode, State } from "./types";
@@ -316,7 +317,7 @@ export async function closeCycleRun(q: Q, programId: number, cycleKey?: string):
 
 // ── members & placement ─────────────────────────────────────────────────────────────────────────────────────────────
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const newCode = () => Array.from({ length: 7 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
+const newCode = () => Array.from({ length: 7 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
 
 export async function createMember(q: Q, m: { programId: number; name: string; email: string; mobile?: string | null; passwordHash?: string | null; state?: string | null; city?: string | null; sponsorId?: number | null; preferredSide?: Side | null; root?: boolean; activated?: boolean; offerId?: string | null }): Promise<number> {
   for (let i = 0; i < 8; i++) {

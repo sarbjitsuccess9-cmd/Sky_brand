@@ -17,7 +17,7 @@ export function LeaderCouponForm({ code, maxPercent }: { code: string; maxPercen
       <fieldset className="text-[12px] font-semibold text-white/55">
         Works on
         <div className="mt-2 flex flex-wrap gap-3 text-[13px] text-white">
-          {(["products", "services", "franchise"] as const).map((a) => <label key={a} className="flex items-center gap-1.5 capitalize"><input type="checkbox" name="applies" value={a} defaultChecked className="size-4 accent-[#22d3ee]" /> {a}</label>)}
+          {(["products", "services", "franchise"] as const).map((a) => <label key={a} className="flex items-center gap-1.5 capitalize"><input type="checkbox" name="applies" value={a} defaultChecked className="size-4 accent-[#24b2ff]" /> {a}</label>)}
         </div>
       </fieldset>
       <div className="sm:col-span-2">

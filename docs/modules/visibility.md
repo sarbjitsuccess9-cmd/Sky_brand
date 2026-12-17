@@ -25,3 +25,6 @@ Engine/Seller → Promote: choose brand or one product (courses aren't owned by 
 
 ## Reviews rules
 Verified only: product/business = delivered order (status 4); course = completed enrolment; expert = booking `done`; service = request `done`; webinar = attended. One per target per reviewer; not your own business; daily limit and profanity list in the policy; flagged → moderation queue; 3 reports send a review back to the queue; the business (or staff) can reply; photos column exists but no uploader yet.
+
+## Round 8 note
+Sample listings are excluded from ranking, highlights and reviews by the `status = 2` convention (all ranking queries read `status = 1`). Testimonials and the overall rating use real reviews only (modules/business.md).

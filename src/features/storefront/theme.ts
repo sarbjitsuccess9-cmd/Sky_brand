@@ -69,11 +69,11 @@ export type StoreTheme = Omit<TemplateConfig, "header" | "productLayout" | "butt
 };
 
 export const TEMPLATE_DEFAULTS: Record<string, TemplateConfig> = {
-  aurora: { bg: "#ffffff", ink: "#0b1020", accent: "#1463ff", soft: "#f2f6ff", font: "sans", hero: "split", radius: "lg" },
+  aurora: { bg: "#ffffff", ink: "#0b1020", accent: "#0a6ad8", soft: "#f2f6ff", font: "sans", hero: "split", radius: "lg" },
   midnight: { bg: "#07090f", ink: "#f4f6fb", accent: "#4d8dff", soft: "#111a2e", font: "display", hero: "full", radius: "md" },
   atelier: { bg: "#efebe4", ink: "#1b1712", accent: "#1b1712", soft: "#e4ded3", font: "serif", hero: "editorial", radius: "none" },
   verde: { bg: "#f3f8f6", ink: "#0f2a22", accent: "#11a27a", soft: "#e2f1ec", font: "sans", hero: "split", radius: "xl" },
-  volt: { bg: "#05070d", ink: "#ffffff", accent: "#22d3ee", soft: "#0d1424", font: "display", hero: "full", radius: "sm" },
+  volt: { bg: "#05070d", ink: "#ffffff", accent: "#24b2ff", soft: "#0d1424", font: "display", hero: "full", radius: "sm" },
   bazaar: { bg: "#ffffff", ink: "#111827", accent: "#f59e0b", soft: "#fff7e6", font: "sans", hero: "banner", radius: "md", enquiry: "quote" },
   ledger: { bg: "#f6f7f9", ink: "#0f172a", accent: "#0f766e", soft: "#e7eef0", font: "sans", hero: "catalogue", radius: "sm", layout: "table", enquiry: "quote" },
   forge: { bg: "#0e0f11", ink: "#f2f2f0", accent: "#f97316", soft: "#1a1c20", font: "display", hero: "industrial", radius: "none", layout: "table", enquiry: "quote" },

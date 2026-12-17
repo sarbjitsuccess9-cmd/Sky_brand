@@ -1,3 +1,4 @@
+import { ipFromHeaders } from "@/lib/clientIp";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { exec, one } from "@/lib/db";
@@ -11,7 +12,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ code: string }>
     [code],
   );
   if (!row?.product_link || ["declined", "cancelled"].includes(row.status)) return NextResponse.redirect(new URL("/influencers", req.url));
-  const fwd = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || "unknown";
+  const fwd = ipFromHeaders((n) => req.headers.get(n));
   const ip = createHash("sha256").update(`${fwd}|${req.headers.get("user-agent") ?? ""}`).digest("hex").slice(0, 16);
   const dup = await one("SELECT id FROM sky_influencer_clicks WHERE engagement_id = ? AND ip_hash = ? AND created_at > NOW() - INTERVAL 1 MINUTE", [row.id, ip]);
   if (!dup) await exec("INSERT INTO sky_influencer_clicks (engagement_id, ip_hash) VALUES (?, ?)", [row.id, ip]);

@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, BadgeCheck, CheckCircle2, ChevronRight, Clock3, Coins, FileCheck2, Globe2, LayoutTemplate, MessagesSquare, Rocket, ShoppingBag, Wallet } from "lucide-react";
-import { categoryForType, getBusinessType, listTypesInSector } from "@/features/business/queries";
+import { ArrowRight, BadgeCheck, CheckCircle2, ChevronRight, Clock3, Coins, FileCheck2, Globe2, LayoutTemplate, MessagesSquare, Percent, Receipt, Rocket, ShoppingBag, Wallet, Wrench } from "lucide-react";
+import { categoryForType, getBusinessType, getBusinessTypeExtra, listTypesInSector } from "@/features/business/queries";
+import { SampleStoresStrip } from "@/features/business/components/SampleStores";
+import { TestimonialsSection } from "@/features/business/components/Testimonials";
+import { JsonLd, faqLd } from "@/features/seo/jsonld";
 import { formatInvestment, MODE_LABEL } from "@/features/business/format";
 import { TypeCard } from "@/features/business/components/TypeCard";
 import { listLiveStores, listTemplates } from "@/features/storefront/queries";
@@ -13,15 +16,23 @@ import { idSlug } from "@/lib/format";
 
 type Props = { params: Promise<{ slug: string }> };
 
+/** Sample brands store a coarse industry_sector; show those matching this type's sector, else (empty string) any sample. */
+const SECTOR_MAP: Record<string, string> = { "food-restaurants": "food", "food-processing": "food", agriculture: "agri", "home-living": "retail", "retail-ecommerce": "retail", fashion: "fashion", "jewellery-luxury": "fashion", "software-apps": "services", marketing: "services", "creative-design": "services", "professional-services": "services", "green-energy": "energy", "ev-mobility": "energy", "fitness-sports": "fitness", education: "education", manufacturing: "b2b", "b2b-wholesale": "b2b", "beauty-wellness": "beauty" };
+const sectorFilter = (sector: string) => SECTOR_MAP[sector] ?? "";
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const t = await getBusinessType((await params).slug);
+  const slug = (await params).slug;
+  const [t, x] = await Promise.all([getBusinessType(slug), getBusinessTypeExtra(slug)]);
   if (!t) return { title: "Business type" };
-  return { title: `Start a ${t.name.toLowerCase()} business`, description: t.description?.slice(0, 160) ?? t.tagline ?? undefined, openGraph: { images: [t.image] } };
+  const title = x?.seo_title || `Start a ${t.name.toLowerCase()} business`;
+  const description = x?.seo_description || t.description?.slice(0, 160) || t.tagline || undefined;
+  return { title: { absolute: title.includes("Sky") ? title : `${title} | Sky Brand` }, description, alternates: { canonical: `/business/${t.slug}` }, openGraph: { title, description, images: [x?.hero_image || t.image] } };
 }
 
 // /business/[slug] — one business type: what it is, money, time, licences, launch steps, revenue, storefront.
 export default async function BusinessTypePage({ params }: Props) {
-  const t = await getBusinessType((await params).slug);
+  const slug = (await params).slug;
+  const [t, extra] = await Promise.all([getBusinessType(slug), getBusinessTypeExtra(slug)]);
   if (!t) notFound();
   const templateSlug = t.template_slug ?? t.sector_template ?? "aurora";
   const [siblings, templates, category, stores] = await Promise.all([
@@ -116,6 +127,40 @@ export default async function BusinessTypePage({ params }: Props) {
         </Reveal>
       </section>
 
+      {/* Practical guidance (sky_business_type_extra) */}
+      {extra && (
+        <section className="wrap pb-6">
+          <JsonLd data={faqLd(extra.faqs)} />
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Reveal className="rounded-3xl border border-line bg-white p-6 shadow-card">
+              <p className="eyebrow text-brand">Who it suits</p>
+              <p className="mt-2 text-[15px] leading-relaxed">{extra.who_its_for}</p>
+              {extra.startup_band && <p className="mt-4 rounded-2xl bg-mist px-4 py-3 text-[13.5px]"><b>Typical start-up cost:</b> {extra.startup_band}</p>}
+              {extra.plan_fit && (
+                <p className="mt-3 text-[13.5px] text-muted"><b className="text-ink">Plan fit: {extra.plan_fit[0]!.toUpperCase() + extra.plan_fit.slice(1)}.</b> {extra.plan_note} <Link href="/you#plans" className="font-semibold text-brand hover:underline">Compare plans</Link></p>
+              )}
+            </Reveal>
+            <Reveal delay={0.05} className="rounded-3xl border border-line bg-white p-6 shadow-card">
+              <p className="eyebrow text-brand"><Wrench className="mr-1 inline size-3.5" /> Skills that help</p>
+              <ul className="mt-3 space-y-2 text-[14.5px]">{extra.skills.map((k) => <li key={k} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" /> {k}</li>)}</ul>
+              {(extra.typical_products.length > 0 || extra.typical_services.length > 0) && (
+                <div className="mt-5 border-t border-line pt-4 text-[14px]">
+                  {extra.typical_products.length > 0 && <p><b>What you sell:</b> {extra.typical_products.join(" · ")}</p>}
+                  {extra.typical_services.length > 0 && <p className="mt-2"><b>Services you offer:</b> {extra.typical_services.join(" · ")}</p>}
+                </div>
+              )}
+            </Reveal>
+            <Reveal delay={0.1} className="rounded-3xl border border-line bg-white p-6 shadow-card">
+              <p className="eyebrow text-brand"><Percent className="mr-1 inline size-3.5" /> Margins</p>
+              <p className="mt-2 text-[14.5px] leading-relaxed">{extra.margin_note}</p>
+              <p className="eyebrow mt-5 text-brand"><Receipt className="mr-1 inline size-3.5" /> GST and licences</p>
+              <p className="mt-2 text-[14.5px] leading-relaxed">{extra.gst_note}</p>
+              <p className="mt-3 text-[12px] text-faint">General guidance, not tax or legal advice. Rules and rates change: confirm with a CA or the official portals.</p>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
       {/* Licences + launch steps */}
       <section className="bg-mist py-12">
         <div className="wrap grid gap-8 lg:grid-cols-[1fr_1.3fr]">
@@ -199,6 +244,23 @@ export default async function BusinessTypePage({ params }: Props) {
           </div>
         </section>
       )}
+
+      {extra && extra.faqs.length > 0 && (
+        <section className="wrap pb-6">
+          <h2 className="font-display text-2xl font-bold tracking-tight">Questions about starting a {t.name.toLowerCase()}</h2>
+          <div className="mt-4 divide-y divide-line overflow-hidden rounded-3xl border border-line bg-white">
+            {extra.faqs.map((f) => (
+              <details key={f.q} className="group p-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15.5px] font-semibold">{f.q}<span className="text-brand transition group-open:rotate-45">+</span></summary>
+                <p className="mt-3 text-[14.5px] leading-relaxed text-muted">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <TestimonialsSection on="business" slug={t.slug} title={`Founders in ${t.sector_name.toLowerCase()}`} />
+      <SampleStoresStrip sector={sectorFilter(t.sector)} title="Sample storefronts to browse" limit={3} />
 
       {/* Related */}
       {related.length > 0 && (

@@ -2,7 +2,10 @@ import { media } from "@/lib/media";
 import type { StorefrontCard } from "@/features/catalog/queries";
 import type { Story } from "./components/FounderStories";
 
-// Founder photo + quote per demo storefront (keyed by user_websites.subdomain). Stores not listed here are skipped.
+// SAMPLE founder photo + quote per demo storefront (keyed by user_websites.subdomain). Stores not listed here are skipped.
+// These lines were written for the demo storefronts; they are NOT customer testimonials. In production nothing is rendered from this file:
+// storiesFromStores() returns [] unless the database was seeded with demo data (SEED_DEMO=1), and then every story is flagged `sample`
+// and labelled "Sample story" on screen. Real, consented customer quotes come from TestimonialsSection (Admin → SEO & content → Testimonials).
 const COPY: Record<string, { img: string; name: string; quote: string; launch: string }> = {
   "halo-decor": {
     img: media.people.founder4,
@@ -37,6 +40,7 @@ const COPY: Record<string, { img: string; name: string; quote: string; launch: s
 };
 
 export function storiesFromStores(stores: StorefrontCard[]): Story[] {
+  if (process.env.SEED_DEMO !== "1") return []; // production: no invented praise (docs/ROUND8.md)
   return stores
     .filter((s) => COPY[s.subdomain])
     .map((s) => {
@@ -48,6 +52,7 @@ export function storiesFromStores(stores: StorefrontCard[]): Story[] {
         brand: s.business_name,
         city: s.business_city ?? "India",
         href: `/store/${s.subdomain}`,
+        sample: true,
         stats: [
           { label: "Orders", value: String(s.order_count) },
           { label: "Products", value: String(s.product_count) },

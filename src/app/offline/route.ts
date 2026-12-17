@@ -10,7 +10,7 @@ const html = `<!doctype html>
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:#070b16;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 main{min-height:100vh;min-height:100dvh;display:grid;place-items:center;text-align:center;padding:calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))}
 .mark{width:72px;height:72px;margin:0 auto 20px}h1{font-size:26px;margin:0 0 8px;letter-spacing:-.02em}p{margin:0 auto;max-width:30ch;color:#aab2c8;line-height:1.5}
-button,a.b{display:inline-block;margin-top:22px;min-height:48px;padding:13px 26px;border:0;border-radius:999px;background:#1463ff;color:#fff;font:600 16px system-ui,sans-serif;text-decoration:none}
+button,a.b{display:inline-block;margin-top:22px;min-height:48px;padding:13px 26px;border:0;border-radius:999px;background:#0a6ad8;color:#fff;font:600 16px system-ui,sans-serif;text-decoration:none}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;margin-right:8px}
 </style></head><body><main><div>
 <svg class="mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#0d1428"/><path d="${MARK_PATH}" transform="${MARK_TRANSFORM}" fill="#7cc4ff"/></svg>

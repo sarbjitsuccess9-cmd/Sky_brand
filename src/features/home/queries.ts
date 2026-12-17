@@ -24,15 +24,17 @@ export async function getPlatformStats() {
             (SELECT COUNT(*) FROM business_modules WHERE is_active = 1) AS modules,
             (SELECT COUNT(*) FROM category_list WHERE status = 1 AND delete_flag = 0 AND eb_vendor_id IS NULL) AS categories`,
   ), ["business_modules", "category_list"]);
-  const n = (k: string, fallback: number) => {
+  // Marketing figures only count when an admin typed them in Admin → Settings. The old seeded placeholders are not shown.
+  const PLACEHOLDERS: Record<string, number> = { stat_customers: 1000000, stat_partners: 10000, stat_categories: 500, stat_countries: 50 };
+  const n = (k: string) => {
     const v = Number(s[k]);
-    return Number.isFinite(v) && v > 0 ? v : fallback;
+    return Number.isFinite(v) && v > 0 && v !== PLACEHOLDERS[k] ? v : 0;
   };
   return {
-    customers: n("stat_customers", 1000000),
-    partners: n("stat_partners", 10000),
-    categories: n("stat_categories", 500),
-    countries: n("stat_countries", 50),
+    customers: n("stat_customers"),
+    partners: n("stat_partners"),
+    categories: Number(live?.categories ?? 0),
+    countries: n("stat_countries"),
     businessTypes: Number(live?.modules ?? 0),
     liveStores: Number(live?.stores ?? 0),
     liveProducts: Number(live?.products ?? 0),

@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { exec, one } from "@/lib/db";
+import { ipFromHeaders } from "@/lib/clientIp";
 
 // Fixed-window rate limiter behind a tiny interface.
 //   allow()        – synchronous, per-process memory. Used by hot paths (page tracking, ad impressions, polling) where a
@@ -71,7 +72,7 @@ const shared: RateStore = (process.env.RATE_LIMIT_STORE ?? "").toLowerCase() ===
 
 export async function clientIp(): Promise<string> {
   const h = await headers();
-  return (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+  return ipFromHeaders((n) => h.get(n));
 }
 
 /** Per-process limiter (synchronous). Returns true when the call is allowed. `key` should include the action name. */

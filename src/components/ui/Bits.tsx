@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
+import "@/features/intent/editorial.css"; // magazine type scale (.mag-*), shared by every page that uses SectionHeading
 import { cn } from "@/lib/utils";
 import { discountPercent, formatINR, initials } from "@/lib/format";
 import { resolveImage } from "@/lib/media";
@@ -48,14 +49,15 @@ export function SectionHeading({
   dark?: boolean;
   className?: string;
 }) {
+  // Magazine hierarchy (Round 8 · I): kicker → big headline with an italic accent → one calm lede → link. Type scale lives in features/intent/editorial.css.
   return (
-    <div className={cn("mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 md:mb-8", className)}>
+    <div className={cn("mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 md:mb-12", className)}>
       <div className="max-w-3xl">
-        {eyebrow && <p className={cn("eyebrow mb-2", dark ? "text-glow" : "text-brand")}>{eyebrow}</p>}
-        <h2 className={cn("font-display text-[28px] font-bold leading-[1.05] tracking-[-0.03em] sm:text-4xl", dark ? "text-white" : "text-ink")}>
-          {title} {accent && <span className="font-serif font-normal italic tracking-normal text-brand">{accent}</span>}
+        {eyebrow && <p className={cn("mag-kicker", dark && "mag-kicker-dark")}>{eyebrow}</p>}
+        <h2 className={cn("mag-title", eyebrow && "mt-3.5", dark ? "text-white" : "text-ink")}>
+          {title} {accent && <span className={dark ? "mag-accent-grad" : "mag-accent"}>{accent}</span>}
         </h2>
-        {description && <p className={cn("mt-2 max-w-2xl text-[15px] leading-relaxed", dark ? "text-white/65" : "text-muted")}>{description}</p>}
+        {description && <p className={cn("mag-lede mt-3 max-w-2xl", dark ? "text-white/65" : "text-muted")}>{description}</p>}
       </div>
       {href && (
         <Link href={href} className={cn("group inline-flex items-center gap-1.5 text-sm font-semibold", dark ? "text-white" : "text-brand")}>

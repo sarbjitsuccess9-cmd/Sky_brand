@@ -35,7 +35,7 @@ function OpenSeat({ x, y, parentId, side }: { x: number; y: number; parentId: nu
   const { setNodeRef, isOver } = useDroppable({ id: `seat:${parentId}:${side}` });
   return (
     <>
-      <circle ref={setNodeRef as unknown as React.Ref<SVGCircleElement>} cx={x} cy={y} r={32} fill={isOver ? "rgba(34,211,238,0.28)" : "transparent"} stroke={isOver ? "#22d3ee" : "none"} strokeWidth={2.5} />
+      <circle ref={setNodeRef as unknown as React.Ref<SVGCircleElement>} cx={x} cy={y} r={32} fill={isOver ? "rgba(34,211,238,0.28)" : "transparent"} stroke={isOver ? "#24b2ff" : "none"} strokeWidth={2.5} />
       <motion.circle cx={x} cy={y} r={20} fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.45)" strokeDasharray="4 4" animate={{ r: [19, 22, 19] }} transition={{ duration: 2.4, repeat: Infinity }} />
       <text x={x} y={y + 5} textAnchor="middle" fill="rgba(255,255,255,0.6)" fontSize={16} fontWeight={700}>+</text>
     </>
@@ -161,7 +161,7 @@ export function NetworkTree({ tree, levels, viewerCode, inviteBase, isViewerRoot
               .map((s) => {
                 const a = pos(s.level, s.index);
                 const b = pos(s.level - 1, Math.floor(s.index / 2));
-                const color = s.side === "L" ? "#22d3ee" : "#a78bfa";
+                const color = s.side === "L" ? "#24b2ff" : "#a78bfa";
                 return (
                   <motion.path
                     key={`p-${s.key}`}
@@ -179,7 +179,7 @@ export function NetworkTree({ tree, levels, viewerCode, inviteBase, isViewerRoot
               })}
             {slots.map((s) => {
               const p = pos(s.level, s.index);
-              const legColor = s.level === 0 ? "#ffffff" : s.side === "L" ? "#22d3ee" : "#a78bfa";
+              const legColor = s.level === 0 ? "#ffffff" : s.side === "L" ? "#24b2ff" : "#a78bfa";
               return (
                 <motion.g
                   key={s.key}

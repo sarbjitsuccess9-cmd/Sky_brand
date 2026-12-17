@@ -1,5 +1,6 @@
 "use server";
 
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { captureLeadSafe } from "@/features/leads/core"; // LD
 import { z } from "zod";
 import { exec } from "@/lib/db";
@@ -20,6 +21,7 @@ const schema = z.object({
 
 /** /partner enquiry form → partner_leads (worked in Admin → Leads). */
 export async function partnerLeadAction(_prev: LeadState, fd: FormData): Promise<LeadState> {
+  if (!(await allowShared(`partner-lead:${await clientIp()}`, 6, 3600_000))) return { error: "That's a lot of requests from one place. Please try again in a little while." } as LeadState;
   const raw = {
     name: field(fd, "name"),
     email: field(fd, "email").toLowerCase(),

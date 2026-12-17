@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSession } from "@/lib/session";
 import { allow } from "@/lib/rateLimit";
+import { sameOrigin } from "@/lib/origin";
 import { listFor, markReadFor, unreadByTopic, unreadFor } from "@/features/notifications/queries";
 import { isTopic } from "@/features/notifications/types";
 
@@ -27,6 +28,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!sameOrigin(req)) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });
   const s = await getSession();
   if (!s) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: noStore });
   if (!allow(`notif-read:${s.role}:${s.uid}`, 120, 60_000)) return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: noStore });

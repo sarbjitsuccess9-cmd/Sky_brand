@@ -56,3 +56,6 @@ Each run (idempotent): snapshot all sitemap URLs (new/changed), clear + rebuild 
 - Reviews fork: pass aggregate rating into `storeLd` / `productJsonLd` when ready.
 - Product page (`/shop/p/**`): use `productJsonLd` + canonical.
 - Social handles are placeholders (hidden until `is_placeholder` is cleared with real URLs in Admin → SEO → Settings); expose `getSocialHandles()` to the app config if the app needs them.
+
+## Round 8 · Posts and Q&A (seed 137)
+13 long-form posts (about 6,600 words; includes "New tech, new era: a new beginning with Sky-brand") in `sky_posts` and 50 Q&As in `sky_faqs`, grouped in six audience categories (buyers, sellers, B2B, entrepreneurs starting out, partners/franchisees/creators, trust/safety/sample content). INSERT IGNORE, keyed on slug / content_hash. Sample brands and products never reach the sitemap (they are `status = 2` / unpublished). Business pages add FAQPage JSON-LD from `sky_business_type_extra`. See business.md for the sample and testimonial rules.

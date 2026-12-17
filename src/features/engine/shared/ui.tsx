@@ -60,7 +60,7 @@ export function Panel({
   );
 }
 
-export function Sparkline({ values, className, color = "#1463ff" }: { values: number[]; className?: string; color?: string }) {
+export function Sparkline({ values, className, color = "#0a6ad8" }: { values: number[]; className?: string; color?: string }) {
   const w = 120;
   const h = 36;
   const max = Math.max(1, ...values);

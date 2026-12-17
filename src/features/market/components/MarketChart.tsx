@@ -83,7 +83,7 @@ export function MarketChart({ points, seedUntil, tone = "light", drillBase, defa
   const first = vis[0];
   const last = vis[vis.length - 1];
   const chg = first && last ? pctChange(last.v, first.v) : 0;
-  const colorLine = dark ? "#22d3ee" : "#1463ff";
+  const colorLine = dark ? "#24b2ff" : "#0a6ad8";
   const axis = dark ? "rgba(255,255,255,.55)" : "#8e96a8";
   const grid = dark ? "rgba(255,255,255,.1)" : "#e3e8f1";
   const gid = `mk-grad-${tone}`;
@@ -216,7 +216,7 @@ export function MarketChart({ points, seedUntil, tone = "light", drillBase, defa
           {admin && volBars.map((b, i) => {
             const bw = Math.max(1.5, (iw / Math.max(1, volBars.length)) * 0.7);
             const bh = (b.v / volMax) * (volH - 18);
-            return <rect key={i} x={x(b.t) - bw / 2} y={H + volH - 6 - bh} width={bw} height={bh} rx="1" fill={dark ? "#4d86ff" : "#85adff"}><title>{`${fmtStamp(b.t)}: ${b.v} orders`}</title></rect>;
+            return <rect key={i} x={x(b.t) - bw / 2} y={H + volH - 6 - bh} width={bw} height={bh} rx="1" fill={dark ? "#24b2ff" : "#85adff"}><title>{`${fmtStamp(b.t)}: ${b.v} orders`}</title></rect>;
           })}
           {admin && <text x={m.l} y={H + 12} fontSize="10.5" fill={axis}>Orders (strip)</text>}
 

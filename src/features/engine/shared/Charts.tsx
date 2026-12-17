@@ -40,8 +40,8 @@ export function AreaChart({ data, height = 220 }: { data: Point[]; height?: numb
       >
         <defs>
           <linearGradient id="eng-area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1463ff" stopOpacity=".28" />
-            <stop offset="100%" stopColor="#1463ff" stopOpacity="0" />
+            <stop offset="0%" stopColor="#0a6ad8" stopOpacity=".28" />
+            <stop offset="100%" stopColor="#0a6ad8" stopOpacity="0" />
           </linearGradient>
         </defs>
         {ticks.map((t) => (
@@ -60,11 +60,11 @@ export function AreaChart({ data, height = 220 }: { data: Point[]; height?: numb
           ) : null,
         )}
         {data.length > 1 && <path d={`${line} L${x(data.length - 1)} ${H - pad.b} L${x(0)} ${H - pad.b} Z`} fill="url(#eng-area)" />}
-        <path d={line} fill="none" stroke="#1463ff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={line} fill="none" stroke="#0a6ad8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         {hover !== null && h && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} stroke="#05070d" strokeOpacity=".15" />
-            <circle cx={x(hover)} cy={y(h.value)} r="5" fill="#1463ff" stroke="#fff" strokeWidth="2" />
+            <circle cx={x(hover)} cy={y(h.value)} r="5" fill="#0a6ad8" stroke="#fff" strokeWidth="2" />
           </g>
         )}
       </svg>

@@ -5,7 +5,7 @@ import type { Filing } from "./queries";
 export type DocMeta = { color: string; years: number | null; need: string; icon: string };
 
 export const DOC_META: Record<string, DocMeta> = {
-  GST: { color: "#1463ff", years: null, icon: "receipt", need: "Selling across states, or above the GST limit" },
+  GST: { color: "#0a6ad8", years: null, icon: "receipt", need: "Selling across states, or above the GST limit" },
   UDYAM: { color: "#12b76a", years: null, icon: "factory", need: "Free MSME badge: cheaper loans and subsidies" },
   TM: { color: "#8b5cf6", years: 10, icon: "stamp", need: "Own your brand name and logo" },
   IEC: { color: "#0ea5e9", years: null, icon: "globe", need: "Importing or exporting goods" },
@@ -16,7 +16,7 @@ export const DOC_META: Record<string, DocMeta> = {
   DRUG: { color: "#ef4444", years: 5, icon: "pill", need: "A pharmacy or medical store" },
   DPIIT: { color: "#f97316", years: null, icon: "rocket", need: "Startup tax holiday and faster IP filing" },
 };
-export const metaFor = (code: string): DocMeta => DOC_META[code] ?? { color: "#1463ff", years: null, icon: "file", need: "Keeps your business in good standing" };
+export const metaFor = (code: string): DocMeta => DOC_META[code] ?? { color: "#0a6ad8", years: null, icon: "file", need: "Keeps your business in good standing" };
 
 export type DocStatus = "none" | "review" | "verified" | "expiring" | "rejected" | "uploaded";
 

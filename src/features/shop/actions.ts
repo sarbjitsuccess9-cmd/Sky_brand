@@ -1,11 +1,14 @@
 "use server";
 
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { captureLeadSafe } from "@/features/leads/core"; // LD
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { createSession, getSession } from "@/lib/session";
+import { checkPassword } from "@/lib/passwordPolicy";
+import { revokeSessionsFor } from "@/lib/sessionRevoke";
 import { field } from "@/lib/utils";
 import { idSlug } from "@/lib/format";
 import type { ProductCardData } from "@/features/catalog/queries";
@@ -49,6 +52,7 @@ const contactSchema = z.object({
   message: z.string().min(10, "Tell us a little more so we can help — at least 10 characters.").max(3000),
 });
 export async function supportContactAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  if (!(await allowShared(`support-contact:${await clientIp()}`, 6, 3600_000))) return { error: "Too many messages from this connection. Please try again in a little while." };
   const raw = { name: field(fd, "name"), email: field(fd, "email"), phone: field(fd, "phone"), message: field(fd, "message") };
   const p = contactSchema.safeParse(raw);
   if (!p.success) return { error: p.error.issues[0]?.message };
@@ -103,12 +107,15 @@ export async function changePasswordAction(_prev: FormState, fd: FormData): Prom
   if (!session || session.role !== "customer") return { error: "Please sign in again." };
   const current = field(fd, "current");
   const next = field(fd, "next");
-  if (next.length < 8) return { error: "Use at least 8 characters for your new password." };
   if (next !== field(fd, "confirm")) return { error: "The new passwords don't match." };
   const row = await one<{ password: string; google_id: string | null }>("SELECT password, google_id FROM client_list WHERE id = ?", [session.uid]);
   if (!row) return { error: "Account not found." };
   const v = await verifyPassword(current, row.password);
   if (!v.ok) return { error: row.google_id ? "You signed up with Google — use 'Forgot password' to set one, or keep using Google." : "Your current password is incorrect." };
+  const bad = await checkPassword(next, { email: session.email, name: session.name });
+  if (bad) return { error: bad };
   await exec("UPDATE client_list SET password = ?, date_updated = NOW() WHERE id = ?", [await hashPassword(next), session.uid]);
-  return { ok: true, message: "Password updated." };
+  await revokeSessionsFor("customer", session.uid, { reason: "Password changed", keepNewest: true });
+  await createSession({ uid: session.uid, role: "customer", name: session.name, email: session.email });
+  return { ok: true, message: "Password updated. Other devices were signed out." };
 }

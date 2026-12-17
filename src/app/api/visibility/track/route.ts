@@ -1,3 +1,4 @@
+import { ipFromHeaders } from "@/lib/clientIp";
 import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { TrackBody, trackEvents } from "@/features/visibility/track";
@@ -14,7 +15,7 @@ export async function POST(req: NextRequest) {
   }
   const v = TrackBody.safeParse(body);
   if (!v.success) return NextResponse.json({ ok: false }, { status: 400 });
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  const ip = ipFromHeaders((n) => req.headers.get(n));
   const existing = req.cookies.get("sky_vid")?.value;
   const vid = existing && /^[a-f0-9]{16,32}$/.test(existing) ? existing : randomBytes(12).toString("hex");
   const counted = await trackEvents(v.data.events, { ip, ua: req.headers.get("user-agent") ?? "", vid }).catch(() => 0);

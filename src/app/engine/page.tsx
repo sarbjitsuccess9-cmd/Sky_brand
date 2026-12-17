@@ -160,7 +160,7 @@ export default async function EngineDashboard() {
               )}
             </div>
             <div className="flex items-center gap-4 self-start rounded-3xl bg-white/[.07] p-4 ring-1 ring-white/10 lg:self-center">
-              <ProgressRing value={progress} size={104} stroke={10} from="#22d3ee" to="#1463ff" track="rgba(255,255,255,.15)">
+              <ProgressRing value={progress} size={104} stroke={10} from="#24b2ff" to="#0a6ad8" track="rgba(255,255,255,.15)">
                 <div>
                   <p className="font-display text-2xl font-extrabold leading-none">{progress}%</p>
                   <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/50">launched</p>
@@ -187,7 +187,7 @@ export default async function EngineDashboard() {
 
       {/* KPIs */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label="Revenue · 30 days" value={Math.round(totals.rev)} prefix="₹" delta={pct(totals.rev, totals.prevRev)} hint="vs prior" spark={last14.map((d) => d.value)} icon={<IndianRupee className="size-4.5" />} color="#1463ff" href="/engine/orders" />
+        <KpiCard label="Revenue · 30 days" value={Math.round(totals.rev)} prefix="₹" delta={pct(totals.rev, totals.prevRev)} hint="vs prior" spark={last14.map((d) => d.value)} icon={<IndianRupee className="size-4.5" />} color="#0a6ad8" href="/engine/orders" />
         <KpiCard label="Orders · 30 days" value={totals.orders} delta={pct(totals.orders, totals.prevOrders)} hint={aov ? `avg ${formatINR(aov)}` : "vs previous 30"} spark={last14.map((d) => d.orders)} icon={<ShoppingBag className="size-4.5" />} color="#12b76a" href="/engine/orders" delay={0.05} />
         <KpiCard label="Store visitors" value={counts.views} hint={`${counts.live_products} live products`} spark={last14.map((d) => d.orders + 1)} icon={<Eye className="size-4.5" />} color="#8b5cf6" href="/engine/products" delay={0.1} />
         <KpiCard label="Low stock" value={counts.low_stock} hint={counts.low_stock ? "products almost out" : "all stocked up"} icon={<Boxes className="size-4.5" />} color={counts.low_stock ? "#f59e0b" : "#12b76a"} href="/engine/products" alert={counts.low_stock > 0} delay={0.15} />
@@ -287,7 +287,7 @@ export default async function EngineDashboard() {
           {/* Plan */}
           <section className="rounded-3xl border border-line bg-white p-5">
             <div className="flex items-center gap-4">
-              <ProgressRing value={days === null ? 100 : Math.max(4, Math.min(100, (Math.max(days, 0) / 60) * 100))} size={72} stroke={8} from="#f59e0b" to="#1463ff">
+              <ProgressRing value={days === null ? 100 : Math.max(4, Math.min(100, (Math.max(days, 0) / 60) * 100))} size={72} stroke={8} from="#f59e0b" to="#0a6ad8">
                 <span className="font-display text-lg font-extrabold leading-none">{days === null ? "∞" : Math.max(days, 0)}</span>
               </ProgressRing>
               <div className="min-w-0 flex-1">
@@ -308,7 +308,7 @@ export default async function EngineDashboard() {
                 );
               })}
             </ul>
-            <Link href="/engine/billing" className="mt-4 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-brand to-[#0b4fe0] text-[14px] font-semibold text-white shadow-glow active:scale-95">
+            <Link href="/engine/billing" className="mt-4 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-brand to-[#004099] text-[14px] font-semibold text-white shadow-glow active:scale-95">
               {trial ? "Choose a plan" : "Manage plan"} <ArrowRight className="size-4" />
             </Link>
           </section>
@@ -387,7 +387,7 @@ export default async function EngineDashboard() {
         <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
           {tips.map((t, i) => (
             <Reveal key={t.title} delay={i * 0.06} y={12} className="w-[78vw] max-w-[340px] shrink-0 snap-start sm:w-auto sm:max-w-none">
-              <div className={cn("h-full rounded-3xl p-5 text-white", ["bg-gradient-to-br from-brand to-[#0b4fe0]", "bg-gradient-to-br from-violet to-brand", "bg-gradient-to-br from-night-2 to-night-3"][i])}>
+              <div className={cn("h-full rounded-3xl p-5 text-white", ["bg-gradient-to-br from-brand to-[#004099]", "bg-gradient-to-br from-violet to-brand", "bg-gradient-to-br from-night-2 to-night-3"][i])}>
                 <t.icon className="size-6 text-glow" />
                 <p className="mt-3 font-display text-base font-bold">{t.title}</p>
                 <p className="mt-1 text-[13px] leading-relaxed text-white/75">{t.body}</p>

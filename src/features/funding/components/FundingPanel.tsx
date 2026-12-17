@@ -34,7 +34,7 @@ export function FundingPanel({ view, theme }: { view: FundingView; theme: Theme 
   return (
     <div className="space-y-5">
       {/* Hero — hard to miss in every panel */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1463ff] via-[#2a4bff] to-[#7c3aed] p-6 text-white sm:p-8">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0a6ad8] via-[#2a4bff] to-[#7c3aed] p-6 text-white sm:p-8">
         <div aria-hidden className="absolute -right-10 -top-10 size-56 rounded-full bg-white/10 blur-2xl" />
         <div className="relative flex flex-wrap items-center justify-between gap-5">
           <div className="max-w-xl">
@@ -45,7 +45,7 @@ export function FundingPanel({ view, theme }: { view: FundingView; theme: Theme 
             <p style={{ color: "rgba(255,255,255,.88)" }} className="mt-2 text-[14px]">Apply in about 5 minutes. A Sky agent calls you, checks eligibility and brings the right lender to you.</p>
           </div>
           {view.canApply && !showWizard && (
-            <button type="button" onClick={() => setApplying({})} className={cn(btnBase, "h-12 bg-white px-6 text-[#1463ff] hover:bg-white/90")}>
+            <button type="button" onClick={() => setApplying({})} className={cn(btnBase, "h-12 bg-white px-6 text-[#0a6ad8] hover:bg-white/90")}>
               <Sparkles className="size-4" /> {cur ? "Apply again" : "Start my application"}
             </button>
           )}

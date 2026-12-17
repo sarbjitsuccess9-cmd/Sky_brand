@@ -68,3 +68,6 @@ Mobile-first (≥44px targets, sticky bottom buy bar above the tab bar with safe
 
 ## Product page is cached (P2, ISR 60 s)
 `/shop/p/[slug]` is generated once per product and shared (`export const revalidate = 60`, `generateStaticParams` returns `[]` so nothing is built at deploy). It must never read the session: the signed-in views are islands — `MemberSwap` (reviews box, MLM commission) calls the server actions in `features/reviews/liveActions.tsx`, which render the member view for the caller's own cookie. The view counter is `ContentView` → `/api/content-view`. When a product changes, call `revalidateProduct(id)` (`src/lib/publicCache.ts`) after the write (already wired in admin, Engine and Seller product actions). Full picture: `docs/perf/FRONTEND.md`.
+
+## Sample products (Round 8)
+Rows with `product_list.is_sample = 1` have `status = 2`; `listProducts({ sample: true })` is the only way to read them and `/shop/p/<id>` shows them noindex with a "Sample" banner and no buy box while `samplesVisible()`. Cart/checkout pricing requires `status = 1`, so they can never be bought. Details: modules/business.md.

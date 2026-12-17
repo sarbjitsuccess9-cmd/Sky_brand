@@ -22,7 +22,7 @@ export type KycState = { gstin: string; pan: string; aadhaarMasked: string; hasD
 const KYC_TILES = [
   { key: "pan", name: "PAN card", icon: "pan", color: "#0ea5e9", field: "pan_number", file: "pan_image", ph: "ABCDE1234F", why: "Needed for invoices, payouts and every registration." },
   { key: "aadhaar", name: "Aadhaar (owner)", icon: "aadhaar", color: "#f97316", field: "aadhaar_number", file: "aadhaar_image", ph: "12 digits", why: "Verifies you as the owner. Stored encrypted." },
-  { key: "gst", name: "GSTIN & certificate", icon: "receipt", color: "#1463ff", field: "gstin", file: "gst_certificate_image", ph: "27AABCH1234M1Z5", why: "Lets you invoice with GST and sell on marketplaces." },
+  { key: "gst", name: "GSTIN & certificate", icon: "receipt", color: "#0a6ad8", field: "gstin", file: "gst_certificate_image", ph: "27AABCH1234M1Z5", why: "Lets you invoice with GST and sell on marketplaces." },
 ] as const;
 
 /** Paper-stack art with a coloured emblem. */

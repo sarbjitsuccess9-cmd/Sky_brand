@@ -1,5 +1,5 @@
 import "server-only";
-import { one } from "./db";
+import { exec, one } from "./db";
 
 // Force-logout support (workstream CS). Staff can revoke every sign-in of an account from the 360 page: a row in
 // sky_session_revocations says "tokens issued before this moment are void". getSession() asks here after verifying the JWT.
@@ -32,4 +32,18 @@ export async function sessionRevoked(role: string, uid: number, issuedAt: number
     }
   }
   return hit.before !== null && (issuedAt ?? 0) <= hit.before;
+}
+
+/**
+ * Void every sign-in of an account (any role) issued before now — used after a password change/reset and by "log out everywhere".
+ * `keepNewest` backdates the cut by one second so the caller can immediately issue a fresh session for the person who just changed their password.
+ */
+export async function revokeSessionsFor(role: string, uid: number, o: { by?: number | null; reason?: string; keepNewest?: boolean } = {}) {
+  await exec(
+    `INSERT INTO sky_session_revocations (user_role, user_id, revoked_before, reason, staff_id)
+     VALUES (?, ?, NOW() - INTERVAL ? SECOND, ?, ?)
+     ON DUPLICATE KEY UPDATE revoked_before = VALUES(revoked_before), reason = VALUES(reason), staff_id = VALUES(staff_id), created_at = NOW()`,
+    [role, uid, o.keepNewest ? 1 : 0, (o.reason ?? "Sessions revoked").slice(0, 190), o.by ?? null],
+  );
+  forgetRevocation(role, uid);
 }

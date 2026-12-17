@@ -1,5 +1,6 @@
 "use server";
 
+import { requirePermission } from "@/features/admin/access";
 import { exec, one, query } from "@/lib/db";
 import { field } from "@/lib/utils";
 import { audit } from "@/features/admin/audit";
@@ -161,7 +162,8 @@ export async function decideLeave(_p: ActionResult, fd: FormData): Promise<Actio
   await notify({ to: { role: "admin", id: l.user_id }, topic: "account", title: `Leave ${approve ? "approved" : "declined"}`, link: "/admin/desk" }).catch(() => undefined);
   return ok(approve ? "Approved." : "Declined.", "/admin/desk");
 }
-export async function pendingLeaveFor(uid: number) {
+export async function pendingLeaveFor(_uid?: number) {
+  const uid = (await requirePermission("desk", "view")).uid; // a "use server" export is a public endpoint: never trust a caller-supplied id
   return query<{ id: number; user_id: number; kind: string; from_date: string; to_date: string; reason: string | null; name: string }>(
     "SELECT l.id, l.user_id, l.kind, DATE_FORMAT(l.from_date,'%Y-%m-%d') AS from_date, DATE_FORMAT(l.to_date,'%Y-%m-%d') AS to_date, l.reason, TRIM(CONCAT(u.firstname,' ',u.lastname)) AS name FROM sky_staff_leave l JOIN users u ON u.id = l.user_id WHERE l.status = 'pending' AND l.user_id <> ? ORDER BY l.id", [uid],
   );

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { getSettings } from "@/lib/settings";
-import { Logo } from "./Logo";
+import { OccasionLogo } from "./OccasionLogo";
 import { NewsletterForm } from "./NewsletterForm";
 import { getSocialHandles } from "@/features/seo/social";
 import { SocialLinks } from "@/features/seo/components/SocialIcons";
@@ -24,6 +24,8 @@ const COLS = [
     links: [
       ["/start", "Start your business"],
       ["/business", "Start any business — 300+ types"],
+      ["/ideas", "Business ideas by budget"],
+      ["/services", "Services — GST, brand, ads, funding"],
       ["/you#plans", "Plans from ₹1,299"],
       ["/stores", "Storefronts"],
       ["/mlm", "MLM & network business"],
@@ -79,7 +81,7 @@ export async function SiteFooter() {
 
         <div className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
           <div>
-            <Logo dark />
+            <OccasionLogo dark />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">
               A global platform for products, services, education and business solutions. Shop, learn, build and grow with Sky Brand.
             </p>
@@ -118,6 +120,7 @@ export async function SiteFooter() {
             <Link href="/compare" className="hover:text-white">Compare</Link>
             <Link href="/faq" className="hover:text-white">FAQ</Link>
             <Link href="/blog" className="hover:text-white">Blog</Link>
+            <Link href="/opportunities" className="hover:text-white">Opportunities</Link>
             <Link href="/in" className="hover:text-white">Local guides</Link>
           </div>
           <div className="flex items-center gap-2" aria-label="Payment methods">

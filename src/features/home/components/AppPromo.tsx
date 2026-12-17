@@ -55,12 +55,12 @@ export function AppPromo({ products }: { products: ProductCardData[] }) {
                 <svg viewBox="0 0 200 60" className="mt-2 h-14 w-full">
                   <defs>
                     <linearGradient id="app-spark" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0" stopColor="#22d3ee" stopOpacity=".5" />
-                      <stop offset="1" stopColor="#22d3ee" stopOpacity="0" />
+                      <stop offset="0" stopColor="#24b2ff" stopOpacity=".5" />
+                      <stop offset="1" stopColor="#24b2ff" stopOpacity="0" />
                     </linearGradient>
                   </defs>
                   <path d="M0 50 L25 42 L50 46 L75 30 L100 34 L125 20 L150 26 L175 10 L200 14 L200 60 L0 60Z" fill="url(#app-spark)" />
-                  <path d="M0 50 L25 42 L50 46 L75 30 L100 34 L125 20 L150 26 L175 10 L200 14" stroke="#22d3ee" strokeWidth="2.5" fill="none" />
+                  <path d="M0 50 L25 42 L50 46 L75 30 L100 34 L125 20 L150 26 L175 10 L200 14" stroke="#24b2ff" strokeWidth="2.5" fill="none" />
                 </svg>
               </div>
               <div className="space-y-2 p-4">

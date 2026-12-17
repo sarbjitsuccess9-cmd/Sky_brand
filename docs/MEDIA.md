@@ -78,3 +78,12 @@ no Veo access, so the script stops with `quota exhausted (429)`. Enable billing 
 (or add an `OPENAI_API_KEY`), then run the commands above. After a successful run, update `CREDITS.md`
 (AI-generated rows: creator "Generated with Gemini/Veo", licence "Sky Brand owned"). Once you no longer need it,
 the script and prompts file can be deleted.
+
+## Round 8 · Production content imagery (`samples/`, `editorial/`)
+
+- `public/media/samples/<key>.jpg|.webp` (900x900) — product photos for the labelled **Sample** brands. `public/media/editorial/<key>.jpg|.webp` (1600x1000) — wide images for posts and guides.
+- Source: **Unsplash** (https://unsplash.com/license — free for commercial use, no attribution required; the photos may not be sold unaltered as-is or used to build a competing photo service). Each file is fetched by photo id from `images.unsplash.com`; the id list lives in `scripts/content/images.json` and `node scripts/content/fetch-images.mjs` re-downloads and crops them (`fit=crop&crop=entropy&q=78`). Run `npm run media:optimize` afterwards to write the `.webp` copies.
+- Photographer names are not recorded per file (not needed by the licence); the source URL pattern is `https://images.unsplash.com/photo-<id>`. Photos showing another company's visible brand or logo (fashion houses, sportswear, tech) were left out on purpose.
+- Some sample products reuse existing Burst images from `public/media/products/` (see CREDITS.md).
+- `public/media/samples/logos/*.svg` — 12 monogram logos drawn for the sample brands by `scripts/content/build-seeds.mjs` (Sky Brand originals).
+- No images were taken from Pinterest or any site that forbids re-use. Pexels, Pixabay and Gemini were not reachable from the build environment.

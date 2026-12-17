@@ -87,7 +87,7 @@ export default async function MarketPage() {
       <section className="mt-6 rounded-3xl border border-line bg-white p-5 shadow-card sm:p-6" aria-label="How the index works">
         <h2 className="font-display text-xl font-bold tracking-tight">How the index is made</h2>
         <p className="mt-2 max-w-3xl text-[14px] text-muted">
-          Every hour Sky Brand adds up what happened on the platform over the last {s.cfg.windowHours} hours and compares it with its own usual level (that usual level is 100). Above 100 means busier than usual, below 100 quieter. The line is smoothed so a single big order does not make it jump.
+          Every hour Sky Brand adds up what happened on the platform over the last {s.cfg.windowHours} hours and compares it with its own usual level (that usual level is 100). Above 100 means busier than usual, below 100 quieter. The line is smoothed and speed-limited so a single big order does not make it jump, and Sky Brand&rsquo;s team may editorially adjust how the line is drawn &mdash; it is a presentation of activity, not an audited statistic.
         </p>
         <ul className="mt-3 grid gap-2 text-[13.5px] sm:grid-cols-2 lg:grid-cols-5">
           {METRICS.map((m) => <li key={m} className="rounded-2xl bg-mist px-3 py-2"><span className="font-semibold">{METRIC_LABEL[m]}</span><span className="block text-muted">weight {s.cfg.weights[m]}</span></li>)}

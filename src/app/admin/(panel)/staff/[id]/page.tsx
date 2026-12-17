@@ -15,6 +15,7 @@ import { LinkTabs, PageHeader, Panel, StatCard, Table, td, th } from "@/features
 import { ActionForm, ConfirmButton, SubmitButton } from "@/features/admin/components/ActionForm";
 import { OverrideMatrix, type Tri } from "@/features/admin/components/PermMatrix";
 import { CopyBox } from "@/features/admin/components/CopyBox";
+import { staffSetupLink } from "@/features/admin/staff/invite";
 import { AuditTable } from "@/features/admin/components/AuditTable";
 import { Avatar, Badge } from "@/components/ui/Bits";
 import { Field, Input, Select, Textarea } from "@/components/ui/Form";
@@ -61,7 +62,7 @@ export default async function StaffDetail({ params, searchParams }: { params: Pr
     { key: "org", label: "Position & hours", href: "/admin/positions?tab=people" },
   ];
 
-  const invite = sp.invite ? `${env.appUrl}/admin/invite/${sp.invite}` : null;
+  const invite = sp.invite ? staffSetupLink(sp.invite) : null;
 
   return (
     <div>
@@ -75,7 +76,7 @@ export default async function StaffDetail({ params, searchParams }: { params: Pr
       {invite && (
         <div className="mb-4 rounded-2xl border border-brand/30 bg-brand-50 p-4">
           <p className="flex items-center gap-2 text-sm font-semibold"><Link2 className="size-4 text-brand" /> Invite link for {t.name}</p>
-          <p className="mt-1 text-[13px] text-muted">{sp.mailed ? "We also e-mailed it to them. " : "E-mail isn't set up, so send it to them yourself. "}It works once and expires in 7 days. This is the only time it is shown.</p>
+          <p className="mt-1 text-[13px] text-muted">{sp.mailed ? "We also e-mailed it to them. " : "E-mail isn't set up, so send it to them yourself. "}It works once (30 minutes for a reset link, 7 days for a first invite). Anyone holding it can set this person's password, so send it privately. Make a new one if it is lost.</p>
           <CopyBox value={invite} />
         </div>
       )}
@@ -106,7 +107,7 @@ export default async function StaffDetail({ params, searchParams }: { params: Pr
               </ActionForm>
             )}
             <ActionForm action={forcePasswordReset}><input type="hidden" name="uid" value={uid} /><SubmitButton variant="outline" size="sm" title="They must choose a new password at their next sign-in"><KeyRound className="size-3.5" /> Force reset</SubmitButton></ActionForm>
-            {!self && <ActionForm action={reissueInvite}><input type="hidden" name="uid" value={uid} /><SubmitButton variant="outline" size="sm" title="Make a fresh one-time link to set a password"><MailPlus className="size-3.5" /> New invite link</SubmitButton></ActionForm>}
+            {!self && <ActionForm action={reissueInvite}><input type="hidden" name="uid" value={uid} /><SubmitButton variant="outline" size="sm" title="Make a fresh one-time link to set a password (e-mailed to them when mail is set up)"><MailPlus className="size-3.5" /> Send invite / reset link</SubmitButton></ActionForm>}
           </div>
         )}
       </div>

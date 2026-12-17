@@ -25,6 +25,8 @@ export type Store = {
   title: string;
   isPublished: boolean;
   isActive: boolean;
+  /** Labelled sample storefront (browse-only). Shown only while the admin switch is on; never indexed. */
+  isSample: boolean;
   settings: StorefrontSettings;
   template: Template | null;
   /** Owner's design tokens (sky_storefront_themes); {} = template defaults. */
@@ -71,13 +73,14 @@ type Row = {
   instagram_url: string | null;
   registration_date: string | null;
   is_active: number;
+  is_sample: number;
 };
 
 export const getStoreBySlug = cache(async (slug: string): Promise<Store | null> => {
   const r = await one<Row>(
     `SELECT w.id AS website_id, w.user_id, w.subdomain, w.title, w.settings, w.is_published, w.template_id,
             e.business_name, e.name AS owner_name, e.profile_image, e.banner_image, e.business_city, e.business_state,
-            e.business_description, e.business_category, e.email, e.mobile, e.instagram_url, e.registration_date, e.is_active
+            e.business_description, e.business_category, e.email, e.mobile, e.instagram_url, e.registration_date, e.is_active, w.is_sample
      FROM user_websites w JOIN eb_vendor_list e ON e.id = w.user_id
      WHERE w.subdomain = ? LIMIT 1`,
     [slug],
@@ -104,6 +107,7 @@ export const getStoreBySlug = cache(async (slug: string): Promise<Store | null> 
     title: r.title ?? r.business_name ?? "Store",
     isPublished: r.is_published === 1,
     isActive: r.is_active === 1,
+    isSample: Number(r.is_sample) === 1,
     settings: { ...settings, template: tslug },
     template,
     tokens,

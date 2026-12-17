@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import "server-only";
 import { exec, one, query, transaction } from "@/lib/db";
 import { flag } from "@/features/admin/flags";
@@ -20,7 +21,7 @@ export type Actor = { kind: "staff" | "client" | "pro" | "system"; id?: number |
 export type Assignee = { kind: "staff" | "pro"; id: number } | null;
 
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const makeCode = () => "DC-" + Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
+const makeCode = () => "DC-" + Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
 const aid = (a: Actor) => (a.id && a.id > 0 ? a.id : null);
 
 export async function caseEvent(caseId: number, kind: string, actor: Actor, detail: string | null) {

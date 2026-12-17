@@ -21,7 +21,7 @@ type StageDef = { value: Stage; label: string; hint: string };
 const UI: Record<Stage, { color: string; icon: LucideIcon; blurb: string }> = {
   idea: { color: "#f59e0b", icon: Lightbulb, blurb: "Capture it before it slips away." },
   research: { color: "#8b5cf6", icon: Search, blurb: "Find out if people would pay for it." },
-  building: { color: "#1463ff", icon: Hammer, blurb: "Photos, price, first batch." },
+  building: { color: "#0a6ad8", icon: Hammer, blurb: "Photos, price, first batch." },
   launched: { color: "#12b76a", icon: Rocket, blurb: "Live. Now make it grow." },
   parked: { color: "#94a3b8", icon: Moon, blurb: "Nothing is lost. Come back anytime." },
 };
@@ -29,8 +29,8 @@ const ORDER: Stage[] = ["idea", "research", "building", "launched"];
 
 function meter(score: number) {
   if (score >= 80) return { label: "Very sure", from: "#12b76a", to: "#6ee7b7" };
-  if (score >= 60) return { label: "Strong", from: "#1463ff", to: "#22d3ee" };
-  if (score >= 40) return { label: "Promising", from: "#8b5cf6", to: "#1463ff" };
+  if (score >= 60) return { label: "Strong", from: "#0a6ad8", to: "#24b2ff" };
+  if (score >= 40) return { label: "Promising", from: "#8b5cf6", to: "#0a6ad8" };
   return { label: "Early hunch", from: "#f59e0b", to: "#fbbf24" };
 }
 

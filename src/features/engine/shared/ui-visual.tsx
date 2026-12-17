@@ -16,8 +16,8 @@ export function ProgressRing({
   value,
   size = 96,
   stroke = 9,
-  from = "#1463ff",
-  to = "#22d3ee",
+  from = "#0a6ad8",
+  to = "#24b2ff",
   track = "rgba(148,163,184,.25)",
   className,
   children,
@@ -78,7 +78,7 @@ export function KpiCard({
   delta,
   hint,
   spark,
-  color = "#1463ff",
+  color = "#0a6ad8",
   icon,
   href,
   alert,
@@ -242,7 +242,7 @@ export function IdeasIllustration({ className }: { className?: string }) {
     <svg viewBox="0 0 320 180" className={className} aria-hidden fill="none">
       <defs>
         <linearGradient id="il-a" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fbbf24" /><stop offset="1" stopColor="#f59e0b" /></linearGradient>
-        <linearGradient id="il-b" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#1463ff" /><stop offset="1" stopColor="#22d3ee" /></linearGradient>
+        <linearGradient id="il-b" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#0a6ad8" /><stop offset="1" stopColor="#24b2ff" /></linearGradient>
       </defs>
       <path d="M10 150 C70 150 80 100 130 100 S200 120 240 70 S290 30 312 24" stroke="url(#il-b)" strokeWidth="3" strokeDasharray="2 8" strokeLinecap="round" opacity=".7" />
       <g transform="translate(34 40)">
@@ -259,7 +259,7 @@ export function IdeasIllustration({ className }: { className?: string }) {
       <g transform="translate(236 12)">
         <path d="M34 4c14 6 22 22 18 44l-12 8-14-6c-8-16-6-34 8-46Z" fill="url(#il-b)" />
         <circle cx="38" cy="26" r="7" fill="#fff" />
-        <path d="M24 44l-12 10 8 2 4 8 6-12M52 46l8 10-8 2-4 6" stroke="#22d3ee" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M24 44l-12 10 8 2 4 8 6-12M52 46l8 10-8 2-4 6" stroke="#24b2ff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M38 58c-2 10-2 16 0 24" stroke="#fbbf24" strokeWidth="4" strokeLinecap="round" />
       </g>
     </svg>
@@ -270,7 +270,7 @@ export function DocsIllustration({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 260 170" className={className} aria-hidden fill="none">
       <defs>
-        <linearGradient id="dl-b" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#1463ff" /><stop offset="1" stopColor="#22d3ee" /></linearGradient>
+        <linearGradient id="dl-b" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#0a6ad8" /><stop offset="1" stopColor="#24b2ff" /></linearGradient>
         <linearGradient id="dl-g" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#12b76a" /><stop offset="1" stopColor="#6ee7b7" /></linearGradient>
       </defs>
       <rect x="40" y="26" width="110" height="136" rx="16" fill="#fff" opacity=".08" stroke="#fff" strokeOpacity=".2" transform="rotate(-8 95 94)" />
@@ -291,13 +291,13 @@ export function GrowthIllustration({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 280 170" className={className} aria-hidden fill="none">
       <defs>
-        <linearGradient id="gl-b" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#1463ff" /><stop offset="1" stopColor="#22d3ee" /></linearGradient>
-        <linearGradient id="gl-a" x1="0" y1="1" x2="0" y2="0"><stop stopColor="#1463ff" stopOpacity="0" /><stop offset="1" stopColor="#22d3ee" stopOpacity=".5" /></linearGradient>
+        <linearGradient id="gl-b" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#0a6ad8" /><stop offset="1" stopColor="#24b2ff" /></linearGradient>
+        <linearGradient id="gl-a" x1="0" y1="1" x2="0" y2="0"><stop stopColor="#0a6ad8" stopOpacity="0" /><stop offset="1" stopColor="#24b2ff" stopOpacity=".5" /></linearGradient>
       </defs>
       <g stroke="#fff" strokeOpacity=".12"><path d="M20 140h250M20 105h250M20 70h250M20 35h250" /></g>
       <path d="M20 135 L70 112 L110 122 L160 80 L205 88 L262 28 V140 H20Z" fill="url(#gl-a)" />
       <path d="M20 135 L70 112 L110 122 L160 80 L205 88 L262 28" stroke="url(#gl-b)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      {[[70, 112], [110, 122], [160, 80], [205, 88]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" fill="#05070d" stroke="#22d3ee" strokeWidth="3" />)}
+      {[[70, 112], [110, 122], [160, 80], [205, 88]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" fill="#05070d" stroke="#24b2ff" strokeWidth="3" />)}
       <g transform="translate(222 4)">
         <circle cx="40" cy="26" r="22" fill="#fbbf24" />
         <path d="M40 14v24M33 21c0-4 14-4 14 0s-14 4-14 8 14 4 14 0" stroke="#7c4a03" strokeWidth="3" strokeLinecap="round" />

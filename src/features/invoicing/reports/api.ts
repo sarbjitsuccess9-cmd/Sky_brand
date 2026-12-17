@@ -1,3 +1,5 @@
+import { ipFromHeaders } from "@/lib/clientIp";
+import { sameOrigin } from "@/lib/origin";
 import "server-only";
 import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
@@ -26,7 +28,7 @@ export const json = <T,>(data: T, meta?: Record<string, unknown>, init?: Respons
 export const apiError = (status: number, code: string, message: string, headers?: Record<string, string>) =>
   NextResponse.json({ error: { code, message } }, { status, headers: { "Cache-Control": "private, no-store", ...(headers ?? {}) } });
 
-const ip = (req: NextRequest) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || "local";
+const ip = (req: NextRequest) => ipFromHeaders((n) => req.headers.get(n));
 
 /** Resolves who is calling. Returns a Response (error) or the context. */
 export async function apiAuth(req: NextRequest, need: "read" | "write" = "read"): Promise<ApiCtx | NextResponse> {
@@ -64,8 +66,7 @@ export async function apiAuth(req: NextRequest, need: "read" | "write" = "read")
     isStaff = c.isStaff;
     // Same-site protection for cookie sessions that write.
     if (need === "write") {
-      const origin = req.headers.get("origin");
-      if (origin && new URL(origin).host !== (req.headers.get("host") ?? "")) return apiError(403, "bad_origin", "Cross-site writes are not allowed.");
+      if (!sameOrigin(req)) return apiError(403, "bad_origin", "Cross-site writes are not allowed.");
     }
   }
   if (!planAtLeast(plan, "ignite")) return apiError(402, "plan_required", "Invoicing comes with the Ignite plan and above.");

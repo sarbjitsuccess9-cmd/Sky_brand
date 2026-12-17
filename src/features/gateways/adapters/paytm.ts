@@ -1,5 +1,5 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { timeout, type Creds, type GatewayAdapter } from "./types";
 
 // Paytm's checksum: sha256(params|salt)+salt, AES-128-CBC encrypted with the merchant key (16 chars) and a fixed IV.
@@ -28,7 +28,10 @@ export function paytmCheck(body: string | Record<string, unknown>, key: string, 
     const str = typeof body === "string" ? body : paramString(body);
     const plain = dec(sig, key);
     const salt = plain.slice(-4);
-    return createHash("sha256").update(`${str}|${salt}`).digest("hex") + salt === plain;
+    if (!key) return false;
+    const want = Buffer.from(createHash("sha256").update(`${str}|${salt}`).digest("hex") + salt);
+    const got = Buffer.from(plain);
+    return want.length === got.length && timingSafeEqual(want, got);
   } catch {
     return false;
   }

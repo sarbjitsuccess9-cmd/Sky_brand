@@ -3,7 +3,8 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ExternalLink, LogOut } from "lucide-react";
-import { requireRole } from "@/lib/session";
+import { env } from "@/lib/env";
+import { STAFF_IDLE_SECONDS, requireRole, toStaffLogin } from "@/lib/session";
 import { logoutAction } from "@/features/auth/actions";
 import { sidebarCounts } from "@/features/admin/queries";
 import { attentionCounts } from "@/features/admin/dashboard";
@@ -15,6 +16,8 @@ import { getStaffAccess, hasPerm } from "@/features/admin/rbac";
 import { Avatar } from "@/components/ui/Bits";
 import { StaffHeartbeat } from "@/features/support/components/StaffConsole";
 import { ShiftWatch } from "@/features/staffv2/components/ShiftWatch";
+import { IdleGuard } from "@/features/admin/components/IdleGuard";
+import { usesStarterPassword } from "@/features/admin/staff/defaultCredential";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Sky Admin" }, robots: { index: false } };
 
@@ -23,14 +26,16 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s · 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await requireRole("admin", "/admin");
   const access = await getStaffAccess();
-  if (!access) redirect("/admin/login");
+  if (!access) toStaffLogin();
   const path = (await headers()).get("x-sky-path") ?? "/admin";
-  if (access.status !== "active") redirect(`/admin/login?blocked=${access.status}`);
+  if (access.status !== "active") redirect(`${env.adminLoginPath}?blocked=${access.status}`);
   if (access.gate && !access.gate.ok) redirect(`/admin/signed-out?why=${access.gate.reason}`); // STF: login hours, holidays, leave, network rules
   if (access.mustReset && !path.startsWith("/admin/account")) redirect("/admin/account?reset=1");
   if (access.gate?.ok && access.gate.twofa === "overdue" && !path.startsWith("/admin/account")) redirect("/admin/account?twofa=1");
   const mod = routeModule(path);
   // STF: people whose role has no dashboard (loan agents, documentation…) start on their own desk instead of a "forbidden" page
+  // H: a role can have its own landing page (Admin → Roles → role → Landing page); used when the role has no dashboard
+  if (path === "/admin" && access.landing && access.landing !== "/admin" && !hasPerm(access, "dashboard", "view") && hasPerm(access, routeModule(access.landing) ?? "desk", "view")) redirect(access.landing);
   if (path === "/admin" && !hasPerm(access, "dashboard", "view") && hasPerm(access, "desk", "view")) redirect("/admin/desk");
   if (mod && !hasPerm(access, mod, "view")) redirect(`/admin/forbidden?module=${encodeURIComponent(mod)}&need=view`);
 
@@ -68,6 +73,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const canSearchPeople = ["customers", "entrepreneurs", "sellers", "network", "staff", "orders", "users360"].some((m) => can(m));
   const readOnly = visible.filter((n) => !can(n.module, "edit") && !["dashboard", "audit"].includes(n.module)).map((n) => ({ prefix: n.href, label: n.label.toLowerCase() }));
   const me = { name: session.name || "Staff", role: access.roleName };
+  const starterPassword = await usesStarterPassword(session.uid); // the published seed password is still in use
 
   return (
     <CommandPaletteProvider items={items} canSearchPeople={canSearchPeople}>
@@ -100,6 +106,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </div>
           </header>
           <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 py-5 pb-safe sm:px-6">
+            <IdleGuard idleSeconds={STAFF_IDLE_SECONDS} loginPath={env.adminLoginPath} />
+            {starterPassword && (
+              <div role="alert" className="mb-4 rounded-2xl border border-sale/40 bg-sale/10 px-4 py-3 text-[13.5px] text-sale">
+                <strong>This account still uses the published starter password.</strong> Anyone who has read the setup notes can sign in as you. Choose a new password now in{" "}
+                <Link href="/admin/account" className="font-semibold underline">My account</Link>, or ask an Owner to send you a set-password link.
+              </div>
+            )}
             <Breadcrumbs />
             <ShiftWatch gate={access.gate?.ok ? { restricted: access.gate.restricted, minutesLeft: access.gate.minutesLeft, twofa: access.gate.twofa, twofaDaysLeft: access.gate.twofaDaysLeft } : null} breakGlass={!!access.breakGlass} />
             <ReadOnlyBanner rules={readOnly} />

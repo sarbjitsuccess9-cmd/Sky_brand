@@ -25,7 +25,7 @@ export default async function GrowthPage() {
         subtitle="Revenue tips, best practices, video tutorials, upcoming events and what other sellers are posting this week."
       />
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card title={<span className="inline-flex items-center gap-2"><Lightbulb className="ph-primary size-4" /> Revenue tips</span>} subtitle="Small changes, measurable lifts" bodyClassName="pt-2">
           <div className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1">
             {tips.map((t) => (
@@ -70,7 +70,7 @@ export default async function GrowthPage() {
                     <img src={e.image} alt="" className="size-full object-cover" />
                     <span className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                     <span className="absolute left-3 top-3 grid w-12 place-items-center rounded-xl bg-white py-1 text-center text-[#141824] shadow">
-                      <span className="text-[10px] font-extrabold uppercase text-[#1463ff]">{d.toLocaleDateString("en-IN", { month: "short" })}</span>
+                      <span className="text-[10px] font-extrabold uppercase text-[#0a6ad8]">{d.toLocaleDateString("en-IN", { month: "short" })}</span>
                       <span className="text-[18px] font-extrabold leading-none">{d.getDate()}</span>
                     </span>
                     <span className="absolute right-3 top-3 rounded-full bg-black/50 px-2 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-white backdrop-blur">
@@ -105,7 +105,7 @@ export default async function GrowthPage() {
         )}
       </section>
 
-      <div className="mt-6 grid gap-5 xl:grid-cols-[1fr_380px]">
+      <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <section>
           <h2 className="ph-strong mb-3 flex items-center gap-2 text-[18px] font-extrabold">
             <PlayCircle className="ph-primary size-5" /> Tutorials
@@ -133,7 +133,7 @@ export default async function GrowthPage() {
         <h2 className="ph-strong mb-3 flex items-center gap-2 text-[18px] font-extrabold">
           <Trophy className="ph-primary size-5" /> Newest from sellers
         </h2>
-        <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
+        <div className="grid gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
           <div className="space-y-3 lg:sticky lg:top-28 lg:self-start">
             <PostComposer name={seller.shop || seller.name} />
             <p className="ph-muted px-1 text-[12px]">Share a product photo, a win or a tip. Posts are visible to every Sky Brand seller.</p>

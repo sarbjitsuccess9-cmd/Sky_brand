@@ -131,7 +131,7 @@ export function PulseCard({ questions }: { questions: PulseQuestion[] }) {
   const answered = questions.filter((x) => x.answer).length;
 
   return (
-    <div className="relative overflow-hidden rounded-3xl p-5 text-white" style={{ background: "linear-gradient(135deg, #1463ff, #0a1f5c 70%)" }}>
+    <div className="relative overflow-hidden rounded-3xl p-5 text-white" style={{ background: "linear-gradient(135deg, #0a6ad8, #0a1f5c 70%)" }}>
       <div className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-white/10 blur-2xl" />
       <div className="flex items-center justify-between gap-2">
         <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-white/70">Seller pulse · {answered}/{questions.length} answered</p>

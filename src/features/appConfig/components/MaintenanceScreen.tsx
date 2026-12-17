@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 import Link from "next/link";
 import { MessageCircle, Phone, Wrench } from "lucide-react";
 import { Mark } from "@/components/layout/Logo";
@@ -31,9 +32,11 @@ export function MaintenanceScreen({ m, support }: { m: Maintenance; support: Sup
             </a>
           )}
         </div>
-        <Link href="/admin/login" className="mt-10 inline-block text-[12px] text-white/35 hover:text-white/70">
-          Staff sign in
-        </Link>
+        {env.adminLoginPath === "/admin/login" && (
+          <Link href="/admin/login" className="mt-10 inline-block text-[12px] text-white/35 hover:text-white/70">
+            Staff sign in
+          </Link>
+        )}
       </div>
     </main>
   );

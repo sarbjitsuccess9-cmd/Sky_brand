@@ -7,13 +7,18 @@ import { exec, one } from "@/lib/db";
 import { env } from "@/lib/env";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { allowShared, clientIp } from "@/lib/rateLimit";
-import { createSession, destroySession } from "@/lib/session";
+import { createSession, destroySession, getSession } from "@/lib/session";
 import { field } from "@/lib/utils";
+import { safePath } from "@/lib/safeRedirect";
+import { checkPassword } from "@/lib/passwordPolicy";
+import { revokeSessionsFor } from "@/lib/sessionRevoke";
 import { USER_TYPES, homeFor, inSentence, parseRole, userType, type PublicRole } from "./userTypes";
 import { sendMail } from "./mail";
 import { findResetToken, sha256 } from "./reset";
 import { findByEmail, findForLogin, getAccount, setPassword, touchLogin, type Account } from "@/features/accounts/registry";
 import { authenticateStaff, recordStaffLogin, requestMeta } from "@/features/admin/staff/login";
+import { noteStaffDevice } from "@/features/admin/staff/devices";
+import { auditAs } from "@/features/admin/audit";
 import { createCustomer } from "@/features/accounts/customers";
 import { activeProgramFor } from "@/features/programs/lookup";
 import { alreadyRegistered } from "@/features/programs/programs";
@@ -31,10 +36,10 @@ import { flag } from "@/features/admin/flags";
 export type AuthState = { error?: string; ok?: boolean; message?: string; fields?: Record<string, string> } | undefined;
 
 const MINUTE = 60_000;
+let dummy: Promise<string> | null = null;
+const dummyHash = () => (dummy ??= hashPassword(`not-a-password-${randomBytes(8).toString("hex")}`));
 
-function safeNext(next: string, fallback: string) {
-  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : fallback;
-}
+const safeNext = (next: string, fallback: string) => safePath(next, fallback);
 
 async function signIn(role: PublicRole, a: Pick<Account, "id" | "name" | "email">) {
   await touchLogin(role, a.id, await clientIp());
@@ -60,8 +65,10 @@ export async function loginAction(_prev: AuthState, fd: FormData): Promise<AuthS
   }
 
   const order: PublicRole[] = [as, ...USER_TYPES.map((t) => t.role).filter((r) => r !== as)];
+  let tried = 0;
   for (const role of order) {
     for (const a of await findForLogin(role, login)) {
+      tried++;
       const v = await verifyPassword(password, a.password);
       if (!v.ok) continue;
       if (!a.active) {
@@ -72,6 +79,7 @@ export async function loginAction(_prev: AuthState, fd: FormData): Promise<AuthS
       redirect(safeNext(field(fd, "next"), homeFor(role)));
     }
   }
+  if (!tried) await verifyPassword(password, await dummyHash()); // an unknown e-mail costs the same time as a wrong password (no timing hint)
   return { error: "That email and password don't match an account. Check them or reset your password.", fields };
 }
 
@@ -121,6 +129,8 @@ export async function signupAction(_prev: AuthState, fd: FormData): Promise<Auth
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, fields };
   const d = parsed.data as z.infer<(typeof schemas)["franchise"]> & Record<string, unknown>;
   const email = d.email.toLowerCase();
+  const weak = await checkPassword(d.password, { email, name: d.name });
+  if (weak) return { error: weak, fields };
 
   if (await findByEmail(role, email)) {
     return { error: `There's already a ${inSentence(userType(role).label)} account with this email. Sign in instead.`, fields };
@@ -236,15 +246,21 @@ export async function forgotPasswordAction(_prev: AuthState, fd: FormData): Prom
 export async function resetPasswordAction(_prev: AuthState, fd: FormData): Promise<AuthState> {
   const token = field(fd, "token");
   const password = field(fd, "password");
-  if (password.length < 8) return { error: "Use at least 8 characters for your password." };
   if (password !== field(fd, "confirm")) return { error: "The two passwords don't match." };
   if (!await allowShared(`reset:${await clientIp()}`, 10, 10 * MINUTE)) return { error: "Too many attempts. Try again in a few minutes." };
 
   const row = await findResetToken(token);
   if (!row) return { error: "This reset link has expired or was already used. Ask for a new one." };
   const role = parseRole(row.role);
+  const who = await getAccount(role, row.user_id);
+  const weak = await checkPassword(password, { email: who?.email, name: who?.name });
+  if (weak) return { error: weak };
+  // use the link up first (atomic), so two tabs can't both set a password with it
+  const used = await exec("UPDATE sky_password_resets SET used_at = NOW() WHERE id = ? AND used_at IS NULL", [row.id]);
+  if (!used.affectedRows) return { error: "This reset link has expired or was already used. Ask for a new one." };
   await setPassword(role, row.user_id, await hashPassword(password));
   await exec("UPDATE sky_password_resets SET used_at = NOW() WHERE role = ? AND user_id = ? AND used_at IS NULL", [role, row.user_id]);
+  await revokeSessionsFor(role, row.user_id, { reason: "Password reset", keepNewest: true }); // anyone already signed in with the old password is signed out
 
   const a = await getAccount(role, row.user_id);
   if (!a || !a.active) redirect(`/login?as=${role}&reset=1`);
@@ -261,8 +277,9 @@ export async function adminLoginAction(_prev: AuthState, fd: FormData): Promise<
   const password = field(fd, "password");
   const code = field(fd, "code");
   if (!login || !password) return { error: "Enter your email and password.", fields: { email: login } };
+  if (login.length > 190 || password.length > 200) return { error: "Those staff credentials are not valid.", fields: { email: login.slice(0, 190) } };
   if (!await allowShared(`admin-login:${await clientIp()}`, 15, 10 * MINUTE)) return { error: "Too many attempts. Try again in a few minutes.", fields: { email: login } };
-  const { ip } = await requestMeta();
+  const { ip, ua } = await requestMeta();
   const r = await authenticateStaff(login, password, code, ip);
   if (!r.ok) {
     if (r.reason !== "code_required") await recordStaffLogin(r.uid, login, false, r.reason);
@@ -271,6 +288,19 @@ export async function adminLoginAction(_prev: AuthState, fd: FormData): Promise<
   if (r.needsRehash) await exec("UPDATE users SET password = ? WHERE id = ?", [await hashPassword(password), r.user.id]);
   await exec("UPDATE users SET last_login = NOW() WHERE id = ?", [r.user.id]);
   await recordStaffLogin(r.user.id, login, true, "ok");
+  await noteStaffDevice(r.user, ip, ua);
   await createSession({ uid: r.user.id, role: "admin", name: r.user.name, email: r.user.email });
-  redirect(safeNext(field(fd, "next"), "/admin"));
+  const next = safeNext(field(fd, "next"), "/admin");
+  redirect(next === "/admin" || next.startsWith("/admin/") ? next : "/admin");
+}
+
+/** "Log out everywhere": every sign-in of this staff account (this browser too) stops working. */
+export async function signOutEverywhereAction() {
+  const s = await getSession();
+  if (s?.role === "admin") {
+    await revokeSessionsFor("admin", s.uid, { by: s.uid, reason: "Signed out everywhere by the person" });
+    await auditAs({ id: s.uid, name: s.name, email: s.email }, { action: "staff.logout_everywhere", module: "staff", targetType: "staff", targetId: s.uid, detail: "Signed out of every browser and device" });
+  }
+  await destroySession();
+  redirect("/");
 }

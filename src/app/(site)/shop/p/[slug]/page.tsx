@@ -27,6 +27,9 @@ import { Carousel } from "@/components/ui/Interactive";
 import { Avatar } from "@/components/ui/Bits";
 import { Reveal } from "@/components/motion/Motion";
 import { env } from "@/lib/env";
+import { one } from "@/lib/db";
+import { samplesVisible } from "@/features/business/samples";
+import { SampleBanner, SampleBuyNote } from "@/features/business/components/SampleNotice";
 import { discountPercent, formatDate, idSlug, parseIdSlug, toNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +40,7 @@ const plain = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").t
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProduct(parseIdSlug((await params).slug));
   if (!p) return { title: "Product not found", robots: { index: false } };
+  if (p.is_sample === 1) return { title: `${p.name} (sample)`, robots: { index: false, follow: false } }; // sample listings are never indexed
   const description = (plain(p.headline) || plain(p.description)).slice(0, 160) || `${p.name} on Sky Brand — GST invoice, tracked delivery and easy returns.`;
   const url = `/shop/p/${idSlug(p.id, p.name)}`;
   return {
@@ -70,6 +74,8 @@ export default async function ProductPage({ params }: Props) {
   const id = parseIdSlug((await params).slug);
   const p = await getProduct(id);
   if (!p) notFound();
+  const sample = p.is_sample === 1; // labelled example listing: browse-only, no JSON-LD, no tracking, hidden when the admin switch is off
+  if (sample && !(await samplesVisible())) notFound();
   // Cached, shared page: nothing here may depend on who is looking (no session, no cookies). The member-only bits — your own review box,
   // the MLM commission — are client islands that ask for them after the page has loaded (MemberSwap / MlmNoteForMembers).
   const role = p.seller_role ?? "sky";
@@ -79,7 +85,7 @@ export default async function ProductPage({ params }: Props) {
     ratingSummary(p.id),
     getReviews(p.id, 12),
     relatedProducts(p),
-    role === "sky" ? Promise.resolve([]) : role === "entrepreneur" ? listProducts({ ebVendorId: sellerId, limit: 8 }) : listProducts({ sellerRole: role, sellerId, limit: 8 }),
+    role === "sky" ? Promise.resolve([]) : role === "entrepreneur" ? listProducts({ ebVendorId: sellerId, limit: 8, sample }) : listProducts({ sellerRole: role, sellerId, limit: 8 }),
     boughtTogether(p.id, p.category_id, 3),
     getSellerCard(role, sellerId, p.seller_name),
     returnWindowFor(role, sellerId),
@@ -94,7 +100,8 @@ export default async function ProductPage({ params }: Props) {
   const href = `/shop/p/${idSlug(p.id, p.name)}`;
   const avg = summary.count ? summary.avg : toNumber(p.rating);
   const hasWarranty = !!p.warranty && p.warranty !== "0";
-  const storeHref = p.seller_slug ? `/store/${p.seller_slug}` : null;
+  const sampleSlug = sample ? (await one<{ subdomain: string }>("SELECT subdomain FROM user_websites WHERE user_id = ? AND is_sample = 1 LIMIT 1", [sellerId]))?.subdomain ?? null : null;
+  const storeHref = sample ? (sampleSlug ? `/store/${sampleSlug}` : null) : p.seller_slug ? `/store/${p.seller_slug}` : null;
   const cycle = billingLabel(billing, price);
   const sale = sales[p.id];
 
@@ -139,7 +146,8 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <div className="pb-28 sm:pb-0">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />
+      {!sample && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />}
+      {sample && <SampleBanner />}
       <div className="wrap pt-4">
         <nav aria-label="Breadcrumb" className="no-scrollbar flex items-center gap-1 overflow-x-auto whitespace-nowrap text-[12px] text-muted">
           <Link href="/" className="hover:text-ink">Home</Link>
@@ -182,7 +190,7 @@ export default async function ProductPage({ params }: Props) {
             </div>
             <h1 className="mt-3 font-display text-[28px] font-extrabold leading-[1.08] tracking-[-0.03em] sm:text-4xl">{p.name}</h1>
             {p.headline && <p className="mt-2 text-[15px] text-muted">{p.headline}</p>}
-            <a href="#reviews" className="mt-3 inline-flex min-h-11 items-center gap-2 text-[13px]">
+            {sample ? <p className="mt-3 text-[13px] text-muted">No reviews (sample listing)</p> : <a href="#reviews" className="mt-3 inline-flex min-h-11 items-center gap-2 text-[13px]">
               <span className="flex">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <Star key={n} className={cn("size-4", avg >= n - 0.25 ? "fill-gold text-gold" : "text-line")} />
@@ -191,10 +199,10 @@ export default async function ProductPage({ params }: Props) {
               <b className="font-semibold">{avg.toFixed(1)}</b>
               <span className="text-muted underline-offset-2 hover:underline">{summary.count} review{summary.count === 1 ? "" : "s"}</span>
               <span className="text-faint">· {p.total_views.toLocaleString("en-IN")} views</span>
-            </a>
+            </a>}
           </div>
 
-          <PdpBuyBox
+          {sample ? <SampleBuyNote /> : <PdpBuyBox
             p={{
               id: p.id,
               name: p.name,
@@ -218,12 +226,12 @@ export default async function ProductPage({ params }: Props) {
                 </span>
               ) : null
             }
-          />
+          />}
 
           {p.channel === "b2b" && <BulkPricing price={price} moq={moq} stock={stock} taxPercent={taxPercent} />}
           {p.channel === "mlm_special" && <MemberSwap roles={["network"]} load={mlmNoteForMe.bind(null, p.id)}><MlmNote commission={null} kind={null} /></MemberSwap>}
           <TrustRow returnDays={returnDays} warranty={hasWarranty ? p.warranty : null} />
-          <SellerCard s={seller} id={sellerId} storeHref={storeHref} productId={p.id} productName={p.name} />
+          <SellerCard s={seller} id={sellerId} storeHref={storeHref} productId={p.id} productName={p.name} sample={sample} />
         </div>
       </section>
 
@@ -292,8 +300,8 @@ export default async function ProductPage({ params }: Props) {
           </MemberSwap>
         </div>
       </section>
-      <TrackView kind="product" id={p.id} />
-      <ContentView kind="product" id={p.id} />
+      {!sample && <TrackView kind="product" id={p.id} />}
+      {!sample && <ContentView kind="product" id={p.id} />}
 
       {fromSeller.filter((x) => x.id !== p.id).length > 0 && (
         <section className="wrap mt-14">

@@ -334,7 +334,7 @@ export async function saveStageAction(_p: ActionResult, fd: FormData): Promise<A
   const key = field(fd, "stage_key").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 30);
   const label = field(fd, "label").slice(0, 60);
   const kind = ["open", "won", "lost"].includes(field(fd, "kind")) ? field(fd, "kind") : "open";
-  const color = /^#[0-9a-f]{6}$/i.test(field(fd, "color")) ? field(fd, "color") : "#1463ff";
+  const color = /^#[0-9a-f]{6}$/i.test(field(fd, "color")) ? field(fd, "color") : "#0a6ad8";
   if (!key || !label) return res(false, "Give the stage a name.");
   const existing = await one<{ kind: string }>("SELECT kind FROM sky_lead_stages WHERE stage_key = ?", [key]);
   if (existing && existing.kind !== kind && (key === "new" || key === "won" || key === "lost")) return res(false, "That built-in stage keeps its type.");

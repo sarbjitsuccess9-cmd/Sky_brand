@@ -1,4 +1,5 @@
 import { onPlugin, platform, plugin } from "./platform";
+import { safePath } from "@/lib/safeRedirect";
 import { nativeAppVersion } from "./version";
 
 // Push registration for the native app. Server side: src/features/appsupport (devices + sendPush), docs/modules/app.md.
@@ -57,7 +58,7 @@ export async function unregisterPush(token: string) {
 
 /** Taps on a notification → `go(link)`; notifications arriving while the app is open → `onForeground`. Returns cleanup. */
 export function installPushListeners(go: (path: string) => void, onForeground?: (n: { title?: string; body?: string; link?: string }) => void): () => void {
-  const link = (d: { link?: string } | undefined) => (d?.link && d.link.startsWith("/") && !d.link.startsWith("//") ? d.link : null);
+  const link = (d: { link?: string } | undefined) => (d?.link && safePath(d.link, "") ? d.link : null);
   const a = onPlugin("PushNotifications", "pushNotificationActionPerformed", ((e: { notification?: { data?: { link?: string } } }) => {
     const l = link(e.notification?.data);
     if (l) go(l);

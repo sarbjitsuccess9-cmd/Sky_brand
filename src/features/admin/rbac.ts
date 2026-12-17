@@ -4,6 +4,7 @@ import { query, one } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { ACTIONS, ADMIN_MODULES, ALL_PERMS, NO_PERMS, type Action, type PermSet } from "./modules";
 import { evaluateGate, requestMeta, type Gate } from "@/features/staffv2/gate";
+import { roleShell } from "./roles/service";
 
 /**
  * Resolves what the signed-in staff member may do. Order of precedence:
@@ -30,6 +31,9 @@ export type StaffAccess = {
   breakGlass?: boolean;
   /** STF: login-hours / network / 2-step state for THIS request (only set by getStaffAccess) */
   gate?: Gate;
+  /** H (no-code roles): where this role starts (/admin goes here when the role has no dashboard), and the custom panel (module list) that narrows access, if any. */
+  landing?: string | null;
+  panel?: string[] | null;
 };
 
 export type RawPerm = { module: string; can_view: number | null; can_edit: number | null; can_delete: number | null; can_export: number | null };
@@ -92,10 +96,15 @@ export async function loadAccessFor(uid: number, s: { name: string; email: strin
     const isOwner = p.is_owner === 1;
     const breakGlass = !!bg && p.status === "active";
     const isAll = p.is_all === 1 || breakGlass;
+    // H: a custom panel (Admin → Roles → Panels) narrows what this role can reach to the picked modules. Owners and break-glass are never narrowed.
+    const shell = await roleShell(p.role_id).catch(() => ({ landing: null, panelModules: null as string[] | null }));
+    const perms = mergePerms({ isAll, isOwner: isOwner || breakGlass, rolePerms, overrides });
+    const panel = !isOwner && !breakGlass ? shell.panelModules : null;
+    if (panel) for (const k of Object.keys(perms)) if (!panel.includes(k)) perms[k] = { ...NO_PERMS };
     return {
       uid, name: s.name, email: s.email, roleId: p.role_id, roleName: isOwner && !p.role_name ? "Owner" : (p.role_name ?? "No role"),
       isAll, isOwner, status: p.status, mustReset: p.must_reset === 1, legacy: false, breakGlass,
-      perms: mergePerms({ isAll, isOwner: isOwner || breakGlass, rolePerms, overrides }),
+      perms, landing: shell.landing, panel,
     };
   } catch {
     // tables not migrated yet: behave exactly like before RBAC

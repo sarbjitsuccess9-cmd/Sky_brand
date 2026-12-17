@@ -55,8 +55,13 @@ export const LOGIN_REASONS: Record<string, { label: string; message: string; rev
   unknown_user: { label: "Unknown user", message: "Those staff credentials are not valid.", reveal: false },
   bad_password: { label: "Wrong password", message: "Those staff credentials are not valid.", reveal: false },
   not_staff: { label: "Not a staff account", message: "Those staff credentials are not valid.", reveal: false },
-  empty_password: { label: "No password stored", message: "This account has no password yet. Ask an Owner to send you an invite or reset link.", reveal: true },
-  unsupported_hash: { label: "Unsupported password format", message: "This account's password is stored in a format we cannot check. Ask an Owner to reset it for you.", reveal: true },
+  // Not revealed to the person typing: before the password is proven, "this e-mail exists but has no password" would confirm the account. Staff see the real reason in the sign-in log / staff-doctor.
+  empty_password: { label: "No password stored", message: "This account has no password yet. Ask an Owner to send you an invite or reset link.", reveal: false },
+  unsupported_hash: { label: "Unsupported password format", message: "This account's password is stored in a format we cannot check. Ask an Owner to reset it for you.", reveal: false },
+  locked: { label: "Locked after too many attempts", message: "Too many attempts. Sign-in is paused for a while.", reveal: true },
+  default_retired: { label: "Starter password retired", message: "The starter password has been retired. Ask an Owner for a set-password link, or run: node scripts/admin-set-password.mjs --link <your e-mail>.", reveal: true },
+  network_denied: { label: "Network not allowed (allow-list)", message: "Those staff credentials are not valid.", reveal: false },
+  password_set: { label: "Chose a password from a link", message: "", reveal: false },
   inactive: { label: "Account inactive", message: "This staff account is inactive. Please speak to an Owner.", reveal: true },
   suspended: { label: "Suspended", message: "This staff account is suspended. Please speak to an Owner.", reveal: true },
   invite_pending: { label: "Invite not accepted", message: "Open the invite link you were sent to choose your password first.", reveal: true },
@@ -66,6 +71,7 @@ export const LOGIN_REASONS: Record<string, { label: string; message: string; rev
   on_leave: { label: "On approved leave", message: "You are on approved leave today. Ask your manager if you need access.", reveal: true },
   code_required: { label: "Code needed", message: "Enter the 6-digit code from your authenticator app.", reveal: true },
   bad_code: { label: "Wrong 2-step code", message: "That 2-step code is not right. Try the next one from your app.", reveal: true },
+  idle: { label: "Signed out after inactivity", message: "You were signed out after a while without activity. Sign in again to carry on.", reveal: true },
   invite_accepted: { label: "Accepted invite", message: "", reveal: false },
   invite_not_found: { label: "Invite not found", message: "", reveal: false },
 };

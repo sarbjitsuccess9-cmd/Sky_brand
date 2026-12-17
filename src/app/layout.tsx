@@ -21,14 +21,22 @@ export const metadata: Metadata = {
     "Sky Brand is one place to shop 100+ categories, learn, and turn your idea into a business with the Business Engine — brand, documents, storefront and first orders.",
   applicationName: "Sky Brand",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/media/brand/mark.svg", apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }] },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icons/round-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/round-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
   formatDetection: { telephone: false, email: false, address: false },
   openGraph: { images: ["/media/brand/og-image.jpg"], siteName: "Sky Brand", type: "website" },
   appleWebApp: { capable: true, title: "Sky Brand", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#070b16" }, { media: "(prefers-color-scheme: dark)", color: "#070b16" }],
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#004099" }, { media: "(prefers-color-scheme: dark)", color: "#004099" }],
   colorScheme: "light",
   width: "device-width",
   initialScale: 1,

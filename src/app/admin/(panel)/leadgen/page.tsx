@@ -200,7 +200,7 @@ async function AnalyticsTab({ days }: { days: number }) {
       </div>
       <Panel title="Sent, claimed and won per day">
         {a.byDay.length === 0 ? <p className="py-6 text-center text-[13px] text-muted">Nothing sent in this range yet.</p> : (
-          <LineSeriesChart labels={a.byDay.map((x) => x.d.slice(5))} series={[{ name: "Sent", values: a.byDay.map((x) => x.sent), color: "#1463ff" }, { name: "Claimed", values: a.byDay.map((x) => x.claimed), color: "#f59e0b" }, { name: "Won", values: a.byDay.map((x) => x.converted), color: "#16a34a" }]} />
+          <LineSeriesChart labels={a.byDay.map((x) => x.d.slice(5))} series={[{ name: "Sent", values: a.byDay.map((x) => x.sent), color: "#0a6ad8" }, { name: "Claimed", values: a.byDay.map((x) => x.claimed), color: "#f59e0b" }, { name: "Won", values: a.byDay.map((x) => x.converted), color: "#16a34a" }]} />
         )}
       </Panel>
       <div className="grid gap-4 xl:grid-cols-2">

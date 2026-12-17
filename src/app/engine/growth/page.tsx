@@ -90,7 +90,7 @@ export default async function GrowthPage() {
         <Panel title="Your growth funnel" description="From a visitor looking at a product to a customer who comes back.">
           <Funnel
             stages={[
-              { label: "Product views", value: counts.views, hint: "people saw your products", color: "#1463ff" },
+              { label: "Product views", value: counts.views, hint: "people saw your products", color: "#0a6ad8" },
               { label: "Orders", value: counts.orders, hint: "of viewers bought", color: "#8b5cf6" },
               { label: "Repeat buyers", value: repeat.repeat, hint: "of buyers came back", color: "#12b76a" },
             ]}

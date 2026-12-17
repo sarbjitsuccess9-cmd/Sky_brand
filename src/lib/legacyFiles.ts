@@ -11,8 +11,13 @@ const TYPES: Record<string, string> = {
 export async function readPublicFile(root: string, parts: string[]): Promise<Response | null> {
   if (!root) return null;
   const base = path.resolve(root);
-  const file = path.resolve(base, ...parts.map((p) => decodeURIComponent(p)));
-  if (!file.startsWith(base + path.sep)) return null;
+  let file: string;
+  try {
+    file = path.resolve(base, ...parts.map((p) => decodeURIComponent(p)));
+  } catch {
+    return null; // malformed %-escape: not a file
+  }
+  if (parts.some((p) => p.includes("\0") || p.includes("%00")) || !file.startsWith(base + path.sep)) return null;
   try {
     const data = await readFile(file);
     const ext = path.extname(file).slice(1).toLowerCase();
@@ -21,7 +26,8 @@ export async function readPublicFile(root: string, parts: string[]): Promise<Res
         "Content-Type": TYPES[ext] ?? "application/octet-stream",
         "Cache-Control": "public, max-age=86400",
         "X-Content-Type-Options": "nosniff",
-        ...(ext === "svg" ? { "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" } : {}),
+        ...(ext === "svg" ? { "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" } : {}),
+        ...(ext === "pdf" || ext === "svg" ? { "Content-Disposition": "inline" } : {}),
       },
     });
   } catch {

@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { env } from "@/lib/env";
 import { requireRole, type Session } from "@/lib/session";
 import { getStaffAccess, hasPerm } from "./rbac";
 import type { Action } from "./modules";
@@ -25,9 +26,10 @@ export async function requirePermission(module: string, action: Action = "view")
   const s = await requireRole("admin", "/admin");
   const a = await getStaffAccess();
   if (!a) return s;
-  if (a.status !== "active") redirect(`/admin/login?blocked=${a.status}`);
+  if (a.status !== "active") redirect(`${env.adminLoginPath}?blocked=${a.status}`);
   if (a.gate && !a.gate.ok) redirect(`/admin/signed-out?why=${a.gate.reason}`); // outside login hours / holiday / leave / network (STF)
   if (a.mustReset) redirect("/admin/account?reset=1");
+  if (a.gate?.ok && a.gate.twofa === "overdue") redirect("/admin/account?twofa=1"); // 2-step is required and not set up yet: nothing else works until it is
   if (!hasPerm(a, module, action)) redirect(`/admin/forbidden?module=${encodeURIComponent(module)}&need=${action}`);
   return s;
 }

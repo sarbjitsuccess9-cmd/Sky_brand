@@ -10,7 +10,12 @@ const TYPES: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", mo
 export async function GET(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
   const parts = (await ctx.params).path;
   const base = path.resolve(uploadRoot(), "mlm-media");
-  const file = path.resolve(base, ...parts.map((p) => decodeURIComponent(p)));
+  let file: string;
+  try {
+    file = path.resolve(base, ...parts.map((p) => decodeURIComponent(p)));
+  } catch {
+    return new Response("Not found", { status: 404 }); // malformed %-escape
+  }
   const type = TYPES[path.extname(file).slice(1).toLowerCase()];
   if (!file.startsWith(base + path.sep) || !type) return new Response("Not found", { status: 404 });
   let size: number;

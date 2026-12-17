@@ -11,11 +11,13 @@ existing **mvogms MySQL schema**. Don't read the whole repo — use the map belo
 | Shop (catalog, product, cart, checkout, account) | `/shop/*`, `/cart`, `/checkout`, `/account/*`, `/track`, `/support` | `src/features/catalog`, `cart`, `orders` | docs/modules/shop.md |
 | Business Engine wizard + storefronts | `/start`, `/store/[slug]` | `src/features/onboarding`, `storefront` | docs/modules/onboarding.md |
 | Engine (entrepreneur back office) | `/engine/*` | `src/features/engine/*` | docs/modules/engine.md |
-| Admin (Sky staff) | `/admin/*` | `src/features/admin/*` | docs/modules/admin.md |
+| Admin (Sky staff) + staff sign-in security (secret path, 2FA, lockout, first-password link) | `/admin/*`, `/admin/setup-password`, `/api/admin/touch`, `/api/csp-report` | `src/features/admin/*`, `src/lib/{clientIp,safeRedirect,origin,ipAllow,passwordPolicy,uploadSniff}.ts` | docs/modules/admin.md, docs/SECURITY.md, docs/ADMIN_FIRST_LOGIN.md |
 | Auth — every user type (shopper, entrepreneur, B2B `vendor_list`, retail `b_vendor_list`, network `m_vendor_list`, franchise `f_distributor_list`), Google, reset | `/login?as=`, `/signup?as=`, `/forgot`, `/reset`, `/api/auth/google*`, `/network`, `/franchise` | `src/features/auth`, `accounts`, `partners`, `src/lib/session.ts` | docs/modules/auth.md |
 | Seller Hub (B2B + retail sellers) | `/seller/*` | `src/features/seller/*` | docs/modules/seller.md (+ seller-growth.md) |
 | Experts (consultants + bookings) | `/experts/*`, `/admin/experts` | `src/features/experts` | docs/modules/experts.md |
 | Business types directory + storefront designs | `/business/*`, `/stores` | `src/features/business`, `storefront` | docs/modules/business.md |
+| Sample brands (labelled, browse-only), real-only testimonials, business guides, seeded posts/Q&A | `/store/sample-*`, `/admin/seo/samples`, `/admin/seo/testimonials` | `src/features/business` (`samples.ts`, `testimonials.ts`), `scripts/content` | docs/modules/business.md |
+| Intent-based home, ideas & services hubs, magazine type scale | `/`, `/you`, `/ideas`, `/services`, `/api/intent/recs` | `src/features/intent`, `src/components/ui/Editorial.tsx` | docs/modules/home.md |
 | Plans (Spark → Empire) | `/you#plans`, `/engine/billing`, `/admin/plans` | `src/features/home/plans.ts` | docs/modules/home.md |
 | Sky Academy — Degrees & Courses (access modes, watch rules, certificates) | `/learn/*`, `/learn/verify/[code]`, `/admin/academy/courses` | `src/features/learn` | docs/modules/learn.md |
 | Payments (Razorpay), live chat, callbacks | `/support#chat`, `/admin/support` | `src/features/payments`, `src/features/support` | docs/modules/payments.md, support.md |
@@ -45,10 +47,13 @@ existing **mvogms MySQL schema**. Don't read the whole repo — use the map belo
 | Leads CRM, enquiry engine, documentation cases | `/admin/leads`, `/admin/enquiries`, `/enquire`, `/admin/documents` | `src/features/leads`, `enquiries`, `docmgmt` | docs/modules/leads.md, enquiries.md, docmgmt.md |
 | Professional partners (role `pro`) + franchise/B2B/B2C chain views | `/pro/*`, `/pros/*`, `/admin/pros`, `/admin/franchise\|b2b\|b2c` | `src/features/pros`, `chains` | docs/modules/pros.md |
 | Coupons, offer links/grants, plan renewal | `/admin/coupons`, `/c/[token]`, `/engine/billing/renew` | `src/features/coupons` | docs/modules/coupons.md |
+| Occasions (festival / remembrance logos, banners, history cards, rush hours, app splash + icon badge) | `/occasions*`, `/occasions/logos`, `/admin/occasions`, `/api/v1/occasions`, `/api/occasions/icon/[slug]` | `src/features/occasions`, `src/components/layout/OccasionLogo.tsx`, `OccasionWordmark.tsx` | docs/modules/occasions.md |
 | Sky market chart (activity index card, `/market`, admin switch) | `/market`, `/admin/market`, `/api/market/refresh` | `src/features/market` | docs/modules/market.md |
 | Finance books (double-entry, GST/TDS, returns calendar, ITR manager, balance sheet; admin = Sky's own books + revenue/refunds/payouts/oversight) | `/engine/books/*`, `/admin/finance/*`, `/api/books/*` | `src/features/books` | docs/modules/finance.md |
 | Future ventures, automation intake, guided support console (price shown only after staff approval) | `/future*`, `/automate-my-business`, `/engine/future`, `/admin/ventures`, `/admin/support/guide` | `src/features/ventures` | docs/modules/ventures.md |
 | Tutorials & guided tours (the "?" help drawer in every panel, spotlight tours, SVG guide characters, public hub) | `/help/tutorials/*`, `/admin/tutorials`, `/api/tours*` | `src/features/tutorials`, `src/components/ui/characters` | docs/modules/tutorials.md |
+| Opportunities & hiring (public jobs, apply with CV, Engine pipeline, Sky HR desk) | `/opportunities/*`, `/engine/hiring/*`, `/admin/hiring/*`, `/api/hiring/resume/[id]` | `src/features/opportunities` | docs/modules/opportunities.md |
+| No-code roles (templates, landing/scope/panel, login types `/staff/<slug>`, invite people) | `/admin/roles/*`, `/staff/[slug]`, `/admin/door/[slug]` | `src/features/admin/roles` | docs/modules/opportunities.md §8 |
 | Database | — | `db/migrations`, `db/seeds`, `src/lib/db.ts` | docs/DATABASE.md |
 
 ## Run

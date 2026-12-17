@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { ipFromHeaders } from "@/lib/clientIp";
 import { query, one } from "@/lib/db";
 import { istParts, decideHours, ipMatches, fmtMin, type IstParts } from "./time";
 import { settingNum, settingOn } from "./settings";
@@ -14,12 +15,12 @@ export type Gate =
   | { ok: true; restricted: boolean; endMin: number | null; minutesLeft: number | null; twofa: "ok" | "setup" | "overdue"; twofaDaysLeft: number | null }
   | { ok: false; reason: "outside_hours" | "holiday" | "on_leave" | "ip_blocked"; detail?: string };
 
-type Ctx = { is_owner: number; role_id: number | null; position_id: number | null; type_id: number | null; office_id: number | null; req2fa: number | null; org_at: string | null; pos_rank: number | null };
+type Ctx = { full: number; is_owner: number; role_id: number | null; position_id: number | null; type_id: number | null; office_id: number | null; req2fa: number | null; org_at: string | null; pos_rank: number | null };
 
 async function loadCtx(uid: number): Promise<Ctx | null> {
   return one<Ctx>(
-    `SELECT COALESCE(p.is_owner,0) AS is_owner, p.role_id, o.position_id, o.type_id, o.office_id, ps.requires_2fa AS req2fa, o.updated_at AS org_at, ps.rank_level AS pos_rank
-     FROM sky_staff_profiles p LEFT JOIN sky_staff_org o ON o.user_id = p.user_id LEFT JOIN sky_positions ps ON ps.id = o.position_id WHERE p.user_id = ?`,
+    `SELECT COALESCE(p.is_owner,0) AS is_owner, COALESCE(r.is_all,0) AS full, p.role_id, o.position_id, o.type_id, o.office_id, ps.requires_2fa AS req2fa, o.updated_at AS org_at, ps.rank_level AS pos_rank
+     FROM sky_staff_profiles p LEFT JOIN sky_admin_roles r ON r.id = p.role_id LEFT JOIN sky_staff_org o ON o.user_id = p.user_id LEFT JOIN sky_positions ps ON ps.id = o.position_id WHERE p.user_id = ?`,
     [uid],
   ).catch(() => null);
 }
@@ -58,7 +59,12 @@ async function compute(uid: number, ip: string, now: IstParts): Promise<Gate> {
   // 2-step state (applies to owners too)
   let twofa: "ok" | "setup" | "overdue" = "ok";
   let twofaDaysLeft: number | null = null;
-  if (ctx.req2fa === 1 && !(await totpEnabled(uid))) {
+  // Full-access staff (Owners, Super admins) must always use two-step sign-in, no grace days: in production (or ADMIN_REQUIRE_2FA=1; off with =0).
+  const fullAccess = (ctx.is_owner === 1 || ctx.full === 1) && ((process.env.ADMIN_REQUIRE_2FA ?? (process.env.NODE_ENV === "production" ? "1" : "0")) === "1");
+  if (fullAccess && !(await totpEnabled(uid))) {
+    twofa = "overdue";
+    twofaDaysLeft = 0;
+  } else if (ctx.req2fa === 1 && !(await totpEnabled(uid))) {
     const grace = await settingNum("twofa_grace_days");
     const since = ctx.org_at ? new Date(ctx.org_at.replace(" ", "T")).getTime() : Date.now();
     twofaDaysLeft = Math.max(0, Math.ceil(grace - (Date.now() - since) / 86400000));
@@ -104,7 +110,8 @@ async function compute(uid: number, ip: string, now: IstParts): Promise<Gate> {
 export async function requestMeta() {
   try {
     const h = await headers();
-    return { ip: ((h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || h.get("x-real-ip") || "").slice(0, 45) || null, ua: (h.get("user-agent") ?? "").slice(0, 255) || null };
+    const ip = ipFromHeaders((n) => h.get(n));
+    return { ip: ip === "unknown" ? null : ip, ua: (h.get("user-agent") ?? "").slice(0, 255) || null };
   } catch {
     return { ip: null, ua: null };
   }

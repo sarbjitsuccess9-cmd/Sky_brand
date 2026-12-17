@@ -1,5 +1,6 @@
 "use server";
 
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -262,6 +263,7 @@ export type TrackState =
 
 /** Public tracking: order code + the email or phone used at checkout. */
 export async function trackOrderAction(_prev: TrackState, fd: FormData): Promise<TrackState> {
+  if (!(await allowShared(`track:${await clientIp()}`, 30, 600_000))) return { error: "Too many lookups. Please wait a few minutes and try again." };
   const code = field(fd, "code").toUpperCase();
   const contact = field(fd, "contact").toLowerCase();
   if (!code || !contact) return { error: "Enter your order number and the email or phone you used." };

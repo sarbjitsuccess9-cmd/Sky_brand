@@ -1,4 +1,5 @@
 import "server-only";
+import { safePath } from "@/lib/safeRedirect";
 import { exec, one, query } from "@/lib/db";
 import { adapterFor } from "./channels";
 import { channelOn, getNotificationSettings, getTopic, getTopics, inQuietHours, wants, type Prefs, type TopicRow, type UserOpts } from "./prefs";
@@ -33,7 +34,7 @@ export type NotifyInput = {
 export type DeliverResult = { stored: number; collapsed: number; suppressed: number; push: number; email: number; failed: number; queued: number };
 const empty = (): DeliverResult => ({ stored: 0, collapsed: 0, suppressed: 0, push: 0, email: 0, failed: 0, queued: 0 });
 
-const cleanLink = (l?: string) => (l && l.startsWith("/") && !l.startsWith("//") ? l.slice(0, 300) : "");
+const cleanLink = (l?: string) => (l ? safePath(l, "").slice(0, 300) : "");
 
 type LogRow = { notificationId: number | null; broadcastId?: number | null; role: string; id: number; topic: string; channel: Channel | "inbox"; status: "queued" | "sent" | "failed" | "skipped" | "suppressed"; reason?: string | null; title?: string };
 export async function logDelivery(r: LogRow) {
