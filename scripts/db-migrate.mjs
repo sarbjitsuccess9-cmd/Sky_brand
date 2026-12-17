@@ -37,6 +37,16 @@ const conn = await mysql.createConnection({
   charset: "utf8mb4",
 });
 
+// Only one process migrates at a time (two app copies starting together with AUTO_MIGRATE=1).
+if (!statusOnly) {
+  const [[lock]] = await conn.query("SELECT GET_LOCK('sky_db_migrate', 120) AS got");
+  if (!lock.got) {
+    console.log("Another process is applying migrations — skipping here.");
+    await conn.end();
+    process.exit(0);
+  }
+}
+
 await conn.query(`CREATE TABLE IF NOT EXISTS sky_migrations (
   name VARCHAR(190) NOT NULL PRIMARY KEY,
   applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP

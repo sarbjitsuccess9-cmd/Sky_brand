@@ -7,7 +7,7 @@
 // SEMI_SPACE_MB=8 goes lower still (~310 MB) for about 10% more CPU.
 // This script owns the two heap flags: any --max-old-space-size / --max-semi-space-size left in NODE_OPTIONS (for example from a build
 // shell) is replaced by the values above. Other NODE_OPTIONS are kept.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
@@ -32,6 +32,15 @@ const semi = Number(process.env.SEMI_SPACE_MB) > 0 ? Number(process.env.SEMI_SPA
 
 const nodeOptions = (process.env.NODE_OPTIONS || "").replace(/--max-(old|semi)-space-size[= ]\S+/g, "").replace(/\s+/g, " ").trim();
 const flags = [`--max-old-space-size=${oldSpace}`, `--max-semi-space-size=${semi}`];
+
+// AUTO_MIGRATE=1 → apply pending db/migrations + db/seeds before the server starts (same as `npm run db:migrate`; safe to repeat,
+// and safe when two copies start together: db-migrate takes a DB lock). If it fails the site still starts on the old schema and the
+// error is printed in the log. Set it in the host's environment variables; leave it unset to run migrations by hand.
+if (process.env.AUTO_MIGRATE === "1") {
+  console.log("[start] AUTO_MIGRATE=1: applying pending database migrations…");
+  const r = spawnSync(process.execPath, ["--env-file-if-exists=.env.local", new URL("./db-migrate.mjs", import.meta.url).pathname], { stdio: "inherit", env: process.env });
+  console.log(r.status === 0 ? "[start] migrations done" : `[start] WARNING: migrations exited with code ${r.status} — starting anyway; check the log above`);
+}
 
 const port = String(process.env.PORT || 3000);
 const args = [...flags, nextBin, "start", "-p", port];
