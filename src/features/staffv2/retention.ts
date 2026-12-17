@@ -9,6 +9,7 @@ import { createInterface } from "node:readline";
 import path from "node:path";
 import { exec, one, query } from "@/lib/db";
 import { env } from "@/lib/env";
+import { privateRoot } from "@/lib/storage";
 import { settingNum } from "./settings";
 
 /**
@@ -44,7 +45,7 @@ export const EXCLUDED: { label: string; why: string }[] = [
   { label: "Commissions, warnings, reviews and staff changes", why: "Pay and accountability records." },
 ];
 
-const DIR = path.join(process.cwd(), "storage", "private", "backups");
+const DIR = privateRoot("backups");
 const exists = new Map<string, { at: number; cols: string[] | null }>();
 async function columns(table: string): Promise<string[] | null> {
   const hit = exists.get(table);

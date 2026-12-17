@@ -5,7 +5,7 @@ import type { PoolConnection } from "mysql2/promise";
 import { exec, one, query, transaction } from "@/lib/db";
 import { getSession, createSession } from "@/lib/session";
 import { saveUpload, UploadError } from "@/lib/storage";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { slugify } from "@/lib/format";
 import { field } from "@/lib/utils";
 import { createEntrepreneur, findEntrepreneurByEmail } from "@/features/accounts/entrepreneurs";
@@ -23,7 +23,7 @@ type UploadResult = { ok: true; url: string } | { ok: false; error: string };
 /** Visitors who aren't signed in yet get 30 wizard uploads per hour per IP. */
 async function uploadAllowed(): Promise<boolean> {
   if (await getSession()) return true;
-  return allow(`wizard-upload:${await clientIp()}`, 30, 60 * 60 * 1000);
+  return await allowShared(`wizard-upload:${await clientIp()}`, 30, 60 * 60 * 1000);
 }
 
 /** Uploads a logo / product photo / document picked in the wizard. Images only, except documents (PDF allowed). */

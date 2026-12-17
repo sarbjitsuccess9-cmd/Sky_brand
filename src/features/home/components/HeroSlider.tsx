@@ -7,6 +7,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react
 import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Banner } from "@/features/catalog/queries";
+import { heroThumb, webpOf } from "@/lib/mediaWebp";
 
 const DURATION = 6500;
 
@@ -57,8 +58,16 @@ export function HeroSlider({ slides }: { slides: Banner[] }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={s.image_path} alt="" className="absolute inset-0 size-full animate-pan object-cover" />
+          {webpOf(s.image_path) ? (
+            <picture className="contents">
+              <source srcSet={webpOf(s.image_path)!} type="image/webp" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={s.image_path} alt="" className="absolute inset-0 size-full animate-pan object-cover" fetchPriority={i === 0 ? "high" : undefined} />
+            </picture>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={s.image_path} alt="" className="absolute inset-0 size-full animate-pan object-cover" fetchPriority={i === 0 ? "high" : undefined} />
+          )}
         </motion.div>
       </AnimatePresence>
       <div className="absolute inset-0 bg-gradient-to-r from-night via-night/75 to-night/5" />
@@ -125,7 +134,7 @@ export function HeroSlider({ slides }: { slides: Banner[] }) {
               >
                 <span className="flex items-center gap-2 p-1.5">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={b.image_path} alt="" className="size-8 shrink-0 rounded-lg object-cover" />
+                  <img src={heroThumb(b.image_path)} alt="" width={32} height={32} className="size-8 shrink-0 rounded-lg object-cover" />
                   <span className="hidden min-w-0 sm:block">
                     <span className="block truncate text-[11px] font-semibold">{b.title}</span>
                     <span className="block truncate text-[10px] text-white/50">{b.eyebrow}</span>

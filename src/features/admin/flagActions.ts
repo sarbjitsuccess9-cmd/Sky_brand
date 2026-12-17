@@ -10,6 +10,7 @@ import type { ActionResult } from "./types";
 
 const ok = (message: string): ActionResult => {
   revalidatePath("/admin/flags");
+  revalidatePath("/", "layout"); // switches decide what cached public pages show
   return { ok: true, message, ts: Date.now() };
 };
 const fail = (message: string): ActionResult => ({ ok: false, message, ts: Date.now() });

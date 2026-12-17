@@ -28,7 +28,7 @@ export default async function BusinessTypePage({ params }: Props) {
     listTypesInSector(t.sector),
     listTemplates(),
     categoryForType(t),
-    listLiveStores({ template: templateSlug, limit: 3 }),
+    listLiveStores({ template: templateSlug, limit: 3, audience: "anon" }),
   ]);
   const template = templates.find((x) => x.slug === templateSlug) ?? templates[0];
   const related = siblings.filter((x) => x.slug !== t.slug);
@@ -225,4 +225,11 @@ export default async function BusinessTypePage({ params }: Props) {
       </div>
     </>
   );
+}
+
+// Public page: built once and shared by every visitor (ISR), refreshed in the background every 600s and right away when staff edit it
+// (revalidatePath in the admin actions / src/lib/publicCache.ts). Must stay free of cookies()/headers(): personal bits belong in client islands.
+export const revalidate = 600;
+export function generateStaticParams() {
+  return []; // nothing at build time (no database needed); each page is generated on its first visit, then cached
 }

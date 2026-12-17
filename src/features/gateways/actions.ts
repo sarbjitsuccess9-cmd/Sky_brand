@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
-import { allow } from "@/lib/rateLimit";
+import { allowShared } from "@/lib/rateLimit";
 import { engineUid, fail, ok, type ActionResult } from "@/features/engine/shared/context";
 import { encryptSecret } from "./crypto";
 import { ownGatewayAllowed } from "./access";
@@ -36,7 +36,7 @@ async function applyVerification(uid: number, creds: Creds): Promise<{ status: "
 export async function saveGatewayAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const uid = await engineUid();
   if (!(await ownGatewayAllowed(uid))) return fail("Connecting your own payment gateway needs the Summit plan or higher.");
-  if (!allow(`gw-save:${uid}`, 20, 60 * 60 * 1000)) return fail("Too many attempts. Please try again in a little while.");
+  if (!await allowShared(`gw-save:${uid}`, 20, 60 * 60 * 1000)) return fail("Too many attempts. Please try again in a little while.");
   const parsed = base.safeParse({
     gateway: clean(fd.get("gateway")), mode: fd.get("mode") === "live" ? "live" : "test", keyId: clean(fd.get("keyId")), secret: clean(fd.get("secret")),
     website: clean(fd.get("website")), webhookSecret: clean(fd.get("webhookSecret")),
@@ -72,7 +72,7 @@ const idSchema = z.enum(["razorpay", "cashfree", "paytm"]);
 
 export async function verifyGatewayAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const uid = await engineUid();
-  if (!allow(`gw-verify:${uid}`, 20, 60 * 60 * 1000)) return fail("Too many checks. Please try again in a little while.");
+  if (!await allowShared(`gw-verify:${uid}`, 20, 60 * 60 * 1000)) return fail("Too many checks. Please try again in a little while.");
   const g = idSchema.safeParse(clean(fd.get("gateway")));
   if (!g.success) return fail("Unknown gateway.");
   const creds = await getGatewayCreds(uid, g.data);

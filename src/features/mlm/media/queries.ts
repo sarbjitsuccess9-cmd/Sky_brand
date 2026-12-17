@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { exec, one, query } from "@/lib/db";
 
 // Dashboard videos (admin-ordered series, per-member progress) and ads. Members = m_vendor_list.id. Docs: docs/modules/mlm-member.md
@@ -8,7 +9,7 @@ export type VideoRow = { id: number; slug: string; title: string; summary: strin
 export type AdRow = { id: number; slug: string; title: string; kind: "banner" | "video"; image_url: string | null; video_url: string | null; link_url: string | null; cta: string | null; audience: Audience; starts_at: string | null; ends_at: string | null; sort_order: number; is_active: number; impressions: number; clicks: number };
 
 /** "new" = joined in the last 30 days. "leaders" = ranked, or at least 3 people joined with their ID. */
-async function segments(memberId: number): Promise<Audience[]> {
+const segments = cache(async (memberId: number): Promise<Audience[]> => {
   const r = await one<{ isNew: number; leader: number }>(
     `SELECT (registration_date >= NOW() - INTERVAL 30 DAY) AS isNew,
             (rank_name IS NOT NULL AND rank_name <> '' OR (SELECT COUNT(*) FROM mlm_nodes n WHERE n.sponsor_member_id = m.id) >= 3) AS leader
@@ -16,7 +17,7 @@ async function segments(memberId: number): Promise<Audience[]> {
     [memberId],
   );
   return ["all", ...(r?.isNew ? (["new"] as const) : []), ...(r?.leader ? (["leaders"] as const) : [])];
-}
+});
 const inList = (a: string[]) => a.map(() => "?").join(",");
 
 export type Playlist = {

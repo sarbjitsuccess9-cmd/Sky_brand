@@ -52,3 +52,11 @@ Smoke test: `node scripts/native/api-smoke.mjs [url]` (26 checks).
 - Fixed bottom elements must add `pb-safe` (tab bar does). Pages ending under the tab bar: add `pb-tabbar` to the last block.
 - No hover-only UI: search for `group-hover:`/`hover:block` menus that hold the only way to reach something and give them a tap alternative.
 - Global fixes already in `globals.css`: text-size inflation off, 16px inputs on touch, `100dvh` for `min-h-screen`/`h-screen`, tap delay off, `overscroll-behavior` and callout off in the app, safe-area utilities.
+
+## Hosting, scale and memory (P3)
+Full guide: `deploy/README.md` (Docker + MariaDB + Caddy, backups, moving hosts, Cloudflare). Numbers: `docs/perf/MEMORY.md`.
+- **Start:** `npm start` → `scripts/start.mjs` (honours `PORT`, `BIND_HOST`, `MAX_OLD_SPACE_MB` default 768, `SEMI_SPACE_MB` default 16). `next.config.ts`: `experimental.preloadEntriesOnStart: false` (routes load on first visit) and `NEXT_OUTPUT=standalone` (Docker build only).
+- **Health:** `GET /api/health` (DB ping, 503 if down; `?db=0` skips the DB). No secrets.
+- **One storage root:** env `STORAGE_DIR` (default `./storage`) → `storageRoot()` / `privateRoot("pro" | "doccases" | "books" | "backups" | "staff-kyc")` in `src/lib/storage.ts`. `UPLOAD_DIR` still overrides `/uploads` (default `<STORAGE_DIR>/uploads`). Never build `storage/...` paths by hand.
+- **Rate limits:** `src/lib/rateLimit.ts` — `allow()` (sync, per process; hot paths) and `await allowShared()` (all form/auth limits). `RATE_LIMIT_STORE=db` keeps counters in `sky_rate_limits` (migration 116) so several copies share them; falls back to memory if the table is missing.
+- **Locks:** `withDbLock(name, fn)` (`src/lib/lock.ts`, MariaDB `GET_LOCK`) guards the notification sweep, market refresh and daily SEO run; scheduler jobs use the `sky_jobs.locked_until` row lock. Sessions are JWT cookies: every copy needs the same `SESSION_SECRET`; the only per-process state is a 5 s revocation cache.

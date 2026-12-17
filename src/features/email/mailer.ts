@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { exec, one } from "@/lib/db";
 import { env } from "@/lib/env";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 
 // Transactional email through your OWN mailbox over SMTP (no paid email service). Docs: docs/modules/email.md.
 // Env: SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, MAIL_FROM  (e.g. your Hostinger mailbox).
@@ -105,7 +105,7 @@ export async function createEmailOtp(purpose: string, subjectKey: string, email:
   const k = safeKey(subjectKey, 80);
   const to = email.trim().toLowerCase();
   if (!p || !k || !EMAIL_RE.test(to)) return { ok: false, sent: false, error: "Enter a valid email address." };
-  if (!allow(`otp-ip:${await clientIp()}`, 10, 60 * 60 * 1000)) return { ok: false, sent: false, error: "Too many requests. Please try again later." };
+  if (!await allowShared(`otp-ip:${await clientIp()}`, 10, 60 * 60 * 1000)) return { ok: false, sent: false, error: "Too many requests. Please try again later." };
   const recent = await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_email_otps WHERE purpose = ? AND email = ? AND created_at > NOW() - INTERVAL 10 MINUTE", [p, to]);
   if (Number(recent?.n) >= 3) return { ok: false, sent: false, error: "A code was sent a moment ago. Check your inbox, or wait a few minutes." };
 
@@ -136,7 +136,7 @@ export async function verifyEmailOtp(purpose: string, subjectKey: string, code: 
   const k = safeKey(subjectKey, 80);
   const c = String(code ?? "").replace(/\s/g, "");
   if (!/^\d{6}$/.test(c)) return { ok: false, error: BAD };
-  if (!allow(`otp-verify:${await clientIp()}`, 30, 60 * 60 * 1000)) return { ok: false, error: "Too many attempts. Please try again later." };
+  if (!await allowShared(`otp-verify:${await clientIp()}`, 30, 60 * 60 * 1000)) return { ok: false, error: "Too many attempts. Please try again later." };
   const row = await one<{ id: number; code_hash: string; email: string; attempts: number }>(
     "SELECT id, code_hash, email, attempts FROM sky_email_otps WHERE purpose = ? AND subject_key = ? AND used_at IS NULL AND expires_at > NOW() ORDER BY id DESC LIMIT 1",
     [p, k],

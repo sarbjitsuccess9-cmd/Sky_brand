@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { allow } from "@/lib/rateLimit";
+import { allowShared } from "@/lib/rateLimit";
 import { applyCode } from "./apply";
 import { release } from "./core";
 import { redeemLink } from "./links";
@@ -14,7 +14,7 @@ export type CouponResult = { ok: boolean; message: string };
 export async function applyCouponAction(scope: string, ref: string, code: string): Promise<CouponResult> {
   const s = await getSession();
   if (!s) return { ok: false, message: "Please sign in to use a coupon." };
-  if (!allow(`coupon:${s.role}:${s.uid}`, 20, 10 * 60_000)) return { ok: false, message: "Please slow down and try again in a few minutes." };
+  if (!await allowShared(`coupon:${s.role}:${s.uid}`, 20, 10 * 60_000)) return { ok: false, message: "Please slow down and try again in a few minutes." };
   const r = await applyCode({ role: s.role, id: s.uid }, String(scope), String(ref).slice(0, 64), String(code).slice(0, 60));
   if (r.ok) {
     revalidatePath("/engine/billing", "layout");
@@ -36,7 +36,7 @@ export async function redeemLinkAction(_prev: { error?: string } | undefined, fd
   const s = await getSession();
   const token = String(fd.get("token") ?? "");
   if (!s) redirect(`/login?as=business&next=${encodeURIComponent(`/c/${token}`)}`);
-  if (!allow(`link:${s.role}:${s.uid}`, 15, 10 * 60_000)) return { error: "Please wait a moment and try again." };
+  if (!await allowShared(`link:${s.role}:${s.uid}`, 15, 10 * 60_000)) return { error: "Please wait a moment and try again." };
   const r = await redeemLink(token, { role: s.role, id: s.uid, email: s.email, name: s.name }, String(fd.get("plan") ?? "") || undefined);
   if (!r.ok) return { error: r.error };
   revalidatePath("/engine", "layout");

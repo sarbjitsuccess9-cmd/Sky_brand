@@ -22,6 +22,9 @@ export const SELLER_ROLES: Role[] = ["vendor", "retailer"];
 export type Session = { uid: number; role: Role; name: string; email: string };
 
 const COOKIE = "sky_session";
+// Readable "someone is signed in" flag (no personal data, just a random-ish tag). Public pages are cached and shared, so the header cannot
+// read the session on the server; the browser looks at this flag, then asks /api/me who it is (see components/layout/SessionIsland.tsx).
+export const HINT_COOKIE = "sky_u";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
 function secret() {
@@ -43,6 +46,7 @@ export async function createSession(s: Session) {
     path: "/",
     maxAge: MAX_AGE,
   });
+  jar.set(HINT_COOKIE, Date.now().toString(36), { httpOnly: false, sameSite: "lax", secure: env.isProd, path: "/", maxAge: MAX_AGE });
 }
 
 export const getSession = cache(async (): Promise<Session | null> => {
@@ -63,6 +67,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
 export async function destroySession() {
   const jar = await cookies();
   jar.delete(COOKIE);
+  jar.delete(HINT_COOKIE);
 }
 
 /** Use at the top of a protected page/layout/action. Redirects to the right login when not allowed. */

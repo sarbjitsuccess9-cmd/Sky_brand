@@ -2,7 +2,7 @@ import "server-only";
 import { exec, one, query } from "@/lib/db";
 import { env } from "@/lib/env";
 import { verifyPassword } from "@/lib/password";
-import { allow } from "@/lib/rateLimit";
+import { allowShared } from "@/lib/rateLimit";
 import { decryptSensitive, maskAadhaar, maskPan as maskPanFull } from "@/features/funding/crypto";
 import { NOTIFY_DEFAULTS, DEFAULT_CARD, cardDesignSchema, type CardDesign, type NotifyKey } from "./schemas";
 
@@ -138,7 +138,7 @@ export const referralLink = (code: string) => `${env.appUrl}/signup?as=network&s
 
 /** Checks the signed-in member's CURRENT password (the "Verify your password" step). Rate-limited. */
 export async function checkCurrentPassword(memberId: number, password: string): Promise<"ok" | "wrong" | "limited" | "none"> {
-  if (!allow(`mlm-pw:${memberId}`, 30, 10 * 60_000)) return "limited";
+  if (!await allowShared(`mlm-pw:${memberId}`, 30, 10 * 60_000)) return "limited";
   const r = await one<{ password: string | null }>("SELECT password FROM m_vendor_list WHERE id = ?", [memberId]);
   if (!r?.password || !password) return "none";
   return (await verifyPassword(password, r.password)).ok ? "ok" : "wrong"; // verifyPassword returns { ok, needsRehash }

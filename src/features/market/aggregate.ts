@@ -1,5 +1,6 @@
 import "server-only";
 import { exec, one, query } from "@/lib/db";
+import { withDbLock } from "@/lib/lock";
 import { SIGNUP_TYPES, stateFromPin } from "@/features/users360/insights/queries";
 import { getConfig, type MarketConfig } from "./config";
 import { DAY, HOUR, KIND_METRICS, METRICS, parseNaive, toNaive, type Metric, type SeriesKind } from "./shared";
@@ -33,6 +34,12 @@ export async function lastRealTick(): Promise<number | null> {
 }
 
 export async function refreshMarket(opts: { rebuild?: boolean; staffId?: number | null; force?: boolean } = {}): Promise<RunResult> {
+  // one refresh at a time across every app copy (the sky_market_runs check below only guards against a crashed run)
+  const locked = await withDbLock("market.refresh", () => refreshMarketOnce(opts));
+  return locked.ran ? locked.value : { ok: true, skipped: "A refresh is already running.", mode: "-", status: "skipped", ticks: 0, series: 0, note: "already running" };
+}
+
+async function refreshMarketOnce(opts: { rebuild?: boolean; staffId?: number | null; force?: boolean }): Promise<RunResult> {
   const cfg = await getConfig();
   const tEnd = await dbNowHour();
   // soft lock: one run at a time (a crashed run unlocks itself after 10 minutes)
@@ -243,7 +250,11 @@ async function continueIllustrative(tEnd: number): Promise<Omit<RunResult, "mode
 }
 
 /** Called by pages (inside after()) — refresh when no run happened within the refresh interval. */
+let staleCheckedAt = 0;
 export async function refreshIfStale(): Promise<void> {
+  // Every market card render calls this: look at the DB at most once a minute per server process (refreshMinutes is >= 1 anyway).
+  if (Date.now() - staleCheckedAt < 60_000) return;
+  staleCheckedAt = Date.now();
   try {
     const cfg = await getConfig();
     const recent = await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_market_runs WHERE started_at > NOW() - INTERVAL ? MINUTE", [Math.round(cfg.refreshMinutes)]);

@@ -20,3 +20,6 @@ npm-debug.log*
 *.log
 storage/private/*
 !storage/private/.gitkeep
+
+# perf tooling output (PERF_LOG=1 query stats, benchmark scratch)
+.perf/

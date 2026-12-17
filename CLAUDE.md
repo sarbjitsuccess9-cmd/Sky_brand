@@ -73,3 +73,4 @@ Demo logins: business `meera@halodecor.in`/`demo1234` · shopper `rhea.khanna@ex
 8. Server-only modules start with `import "server-only"`. Client components only where interaction is needed.
 9. Next 16: `params`/`searchParams`/`cookies()` are async — always `await` them.
 10. Update the module doc in `docs/modules/` when you add routes, tables or actions.
+11. **Cached reads (`src/lib/memo.ts`).** Slow-changing, same-for-everyone reads go through `memo(key, ttlMs, loader, [tables])` — tags are table names and `src/lib/db.ts` drops them automatically when any `exec()` writes that table (all server processes hear within ~2 s via `sky_cache_bust`). Per-request duplicates use React `cache()`. Never memo per-user rows, never tag with a table written on every page view (`product_list`), add new tags to `MEMO_TABLES`. Measure with `scripts/perf/` and `PERF_LOG=1` (docs/perf/RESULTS.md).

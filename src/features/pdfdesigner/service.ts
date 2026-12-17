@@ -1,7 +1,6 @@
 import "server-only";
 import { readFile, unlink } from "node:fs/promises";
 import path from "node:path";
-import { PDFDocument } from "pdf-lib";
 import { exec, one, query } from "@/lib/db";
 import { saveUpload, uploadRoot, UploadError } from "@/lib/storage";
 import { docAssetIds, newDoc, sanitizeDoc, type AssetInfo, type AssetKind, type Doc, type LogoSlot } from "./types";
@@ -64,7 +63,7 @@ export async function uploadAsset(o: O, file: File | null, kind: AssetKind, opts
   }
   if (mime === "application/pdf") {
     try {
-      pages = (await PDFDocument.load(buf, { ignoreEncryption: true, updateMetadata: false })).getPageCount();
+      pages = (await (await import("pdf-lib")).PDFDocument.load(buf, { ignoreEncryption: true, updateMetadata: false })).getPageCount();
     } catch {
       throw new PdError("That PDF could not be opened. Try saving it again from the app that made it.");
     }

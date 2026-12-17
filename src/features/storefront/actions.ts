@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
 import { parseSettings } from "./types";
 import { notifyEnquiry } from "@/features/notifications/events";
@@ -49,7 +49,7 @@ export async function sendStoreEnquiryAction(input: z.input<typeof enquirySchema
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
   const d = parsed.data;
   const ip = await clientIp();
-  if (!allow(`enquiry:${ip}`, 10, 60 * 60 * 1000)) return { ok: false, error: "Too many requests from this network — please try again in an hour." };
+  if (!await allowShared(`enquiry:${ip}`, 10, 60 * 60 * 1000)) return { ok: false, error: "Too many requests from this network — please try again in an hour." };
   const w = await one<{ id: number; user_id: number }>(
     "SELECT w.id, w.user_id FROM user_websites w JOIN eb_vendor_list e ON e.id = w.user_id WHERE w.subdomain = ? AND w.is_published = 1 AND e.is_active = 1 LIMIT 1",
     [d.slug],

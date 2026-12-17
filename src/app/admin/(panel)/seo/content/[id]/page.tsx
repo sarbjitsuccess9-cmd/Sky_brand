@@ -19,7 +19,7 @@ export default async function PostEditor({ params, searchParams }: { params: Pro
     <form action={savePostAction} className="space-y-5">
       <input type="hidden" name="id" value={p?.id ?? 0} />
       {sp.saved && <p className="rounded-xl bg-ok/10 p-3 text-[13px] text-ok">Saved. “Last updated” only changes when the content itself changed.</p>}
-      <Box title={p ? `Edit: ${p.title}` : "New post"} right={p && <Link href={`/blog/${p.slug}`} target="_blank" className="text-[13px] text-brand">Preview →</Link>}>
+      <Box title={p ? `Edit: ${p.title}` : "New post"} right={p && <Link href={`/blog/preview/${p.slug}`} target="_blank" className="text-[13px] text-brand">Preview →</Link>}>
         <div className="grid gap-3 md:grid-cols-3">
           <F label="Title" className="md:col-span-2"><input name="title" required defaultValue={p?.title} className={inputCls} /></F>
           <F label="Type"><select name="type" defaultValue={p?.type ?? "post"} className={inputCls}>{POST_TYPES.map((t) => <option key={t}>{t}</option>)}</select></F>

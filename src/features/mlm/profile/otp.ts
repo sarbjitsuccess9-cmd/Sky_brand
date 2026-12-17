@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { allow } from "@/lib/rateLimit";
+import { allowShared } from "@/lib/rateLimit";
 import { createEmailOtp, verifyEmailOtp } from "@/features/email/mailer";
 
 // Member-panel one-time codes (change password, confirm a new email). The code is generated, hashed, expired (10 min)
@@ -18,7 +18,7 @@ export type IssueResult = { ok: true; sentTo: string; devNote?: string } | { ok:
 
 /** Mails a fresh code to `to` (the member's own email, or the new address being confirmed). */
 export async function issueOtp(o: { memberId: number; purpose: OtpPurpose; to: string; newEmail?: string }): Promise<IssueResult> {
-  if (!allow(`mlm-otp:${o.purpose}:${o.memberId}`, 4, 10 * 60_000)) return { ok: false, error: "Too many codes requested. Please wait a few minutes and try again." };
+  if (!await allowShared(`mlm-otp:${o.purpose}:${o.memberId}`, 4, 10 * 60_000)) return { ok: false, error: "Too many codes requested. Please wait a few minutes and try again." };
   const r = await createEmailOtp(purpose(o.purpose), subject(o.memberId, o.purpose, o.newEmail), o.to);
   return r.ok ? { ok: true, sentTo: maskEmail(o.to), devNote: r.devNote } : { ok: false, error: r.error ?? "We couldn't send the code." };
 }

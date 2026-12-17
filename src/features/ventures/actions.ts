@@ -9,7 +9,7 @@ import { flag } from "@/features/admin/flags";
 import { emitEvent } from "@/features/automation/emit";
 import { notifyStaff } from "@/features/notifications/notify";
 import { createEnquiry } from "@/features/enquiries";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { field } from "@/lib/utils";
 import { automationQuestions, VISITOR_COOKIE, visitorOwner } from "./queries";
 import { BUDGETS, TIMELINES, parseJson, scoreAutomation, type AnswerMap, showIf, parseAutoOptions } from "./lib";
@@ -47,7 +47,7 @@ async function setPick(key: string, slug: string, on: boolean) {
 export async function togglePickAction(slug: string, on: boolean): Promise<{ ok: boolean }> {
   if (!SLUG.test(slug) || !(await flag("ventures_public", true))) return { ok: false };
   const key = await ensureVisitor();
-  if (!allow(`vpick:${key}`, 120, 60 * 60_000)) return { ok: false };
+  if (!await allowShared(`vpick:${key}`, 120, 60 * 60_000)) return { ok: false };
   await setPick(key, slug, on);
   revalidatePath("/future", "layout");
   return { ok: true };
@@ -58,7 +58,7 @@ export async function savePicksAction(fd: FormData): Promise<void> {
   if (!(await flag("ventures_public", true))) redirect("/");
   const key = await ensureVisitor();
   const chosen = fd.getAll("slug").map(String).filter((s) => SLUG.test(s)).slice(0, 20);
-  if (allow(`vpick:${key}`, 60, 60 * 60_000)) {
+  if (await allowShared(`vpick:${key}`, 60, 60 * 60_000)) {
     const have = (await query<{ slug: string }>("SELECT v.slug FROM sky_venture_picks p JOIN sky_ventures v ON v.id = p.venture_id WHERE p.visitor_key = ?", [key])).map((r) => r.slug);
     for (const s of have) if (!chosen.includes(s)) await setPick(key, s, false);
     for (const s of chosen) await setPick(key, s, true);
@@ -72,7 +72,7 @@ export async function requestDetailsAction(_p: FormState, fd: FormData): Promise
   if (!(await flag("ventures_requests", true))) return { error: "Requests are paused for a moment. Please try again soon." };
   if (field(fd, "website")) return { ok: true, code: "SENT" }; // honeypot
   const ip = await clientIp();
-  if (!allow(`vreq:${ip}`, 5, 60 * 60_000)) return { error: "You have sent a few requests already - please wait a little before sending another." };
+  if (!await allowShared(`vreq:${ip}`, 5, 60 * 60_000)) return { error: "You have sent a few requests already - please wait a little before sending another." };
   const slugs = [...new Set(fd.getAll("slug").map(String).filter((s) => SLUG.test(s)))].slice(0, 8);
   if (!slugs.length) return { error: "Choose at least one idea you would like details for." };
   const name = clip(field(fd, "name"), 120);
@@ -119,7 +119,7 @@ export async function submitBriefAction(_p: FormState, fd: FormData): Promise<Fo
   if (!(await flag("automate_intake", true))) return { error: "The questionnaire is paused for a moment. Please try again soon." };
   if (field(fd, "website")) return { ok: true, code: "SENT" };
   const ip = await clientIp();
-  if (!allow(`vbrief:${ip}`, 4, 60 * 60_000)) return { error: "You have sent a few briefs already - please wait a little before sending another." };
+  if (!await allowShared(`vbrief:${ip}`, 4, 60 * 60_000)) return { error: "You have sent a few briefs already - please wait a little before sending another." };
   const business = clip(field(fd, "business_name"), 160);
   const contact = clip(field(fd, "contact_name"), 120);
   const phone = clip(field(fd, "phone"), 30);

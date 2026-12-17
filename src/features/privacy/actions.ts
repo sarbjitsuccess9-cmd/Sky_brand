@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
 import { isBusinessRole } from "./contact";
 import { nameOf, phoneOf } from "./parties";
@@ -50,7 +50,7 @@ export async function requestUrgentCallAction(input: z.input<typeof UrgentIn>): 
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Please check the form." };
   const d = v.data;
   const ip = await clientIp();
-  if (!allow(`urgent:${ip}`, 10, 24 * 60 * 60_000)) return { ok: false, error: "Too many requests from this network today." };
+  if (!await allowShared(`urgent:${ip}`, 10, 24 * 60 * 60_000)) return { ok: false, error: "Too many requests from this network today." };
   const used = await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_contact_reveals WHERE viewer_role = 'customer' AND viewer_id = ? AND created_at > DATE_SUB(NOW(), INTERVAL 1 DAY)", [s.uid]);
   if (Number(used?.n ?? 0) >= 3) return { ok: false, error: "You've used today's 3 urgent requests. Please message them instead — they'll see it straight away." };
   const prefs = await getPrefs(d.targetRole, d.targetId);

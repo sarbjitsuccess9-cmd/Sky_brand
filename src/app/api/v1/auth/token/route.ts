@@ -3,7 +3,7 @@ import { findForLogin, setPassword, touchLogin } from "@/features/accounts/regis
 import { USER_TYPES, parseRole, type PublicRole } from "@/features/auth/userTypes";
 import { TOKEN_TTL_SECONDS, signAccessToken } from "@/features/appsupport/tokens";
 import { hashPassword, verifyPassword } from "@/lib/password";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { ApiError, OPTIONS, body, route } from "../../_lib/http";
 
 export { OPTIONS };
@@ -15,7 +15,7 @@ export const POST = route({ perMinute: 20 }, async ({ req }) => {
   const b = await body(req, schema);
   const login = b.email.toLowerCase();
   const ip = await clientIp();
-  if (!allow(`login:ip:${ip}`, 30, 600_000) || !allow(`login:id:${login}`, 8, 600_000)) throw new ApiError(429, "rate_limited", "Too many attempts. Try again in a few minutes.");
+  if (!await allowShared(`login:ip:${ip}`, 30, 600_000) || !await allowShared(`login:id:${login}`, 8, 600_000)) throw new ApiError(429, "rate_limited", "Too many attempts. Try again in a few minutes.");
   const first = parseRole(b.role);
   const order: PublicRole[] = [first, ...USER_TYPES.map((t) => t.role).filter((r) => r !== first)];
   for (const role of order) {

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { exec, one } from "@/lib/db";
 import { getSession } from "@/lib/session";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import * as core from "./routing-core";
 import {
   addMemberMessage, addStaffMessage, adminQueueCounts, createThread, customerView, ensureGuestToken, maintain, messagesAfter, openThreadFor, ownThread, tx,
@@ -63,7 +63,7 @@ const Start = z.object({
 export async function startChatAction(input: z.input<typeof Start>): Promise<{ ok: boolean; error?: string; state?: ChatState }> {
   const v = Start.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check your message." };
-  if (!allow(`chat-start:${await clientIp()}`, 12, 60 * 60 * 1000)) return { ok: false, error: "Too many chats from this network. Please try again later or call us." };
+  if (!await allowShared(`chat-start:${await clientIp()}`, 12, 60 * 60 * 1000)) return { ok: false, error: "Too many chats from this network. Please try again later or call us." };
   let who = await whoAmI();
   let guestToken: string | undefined;
   if (who.kind === "guest") {
@@ -96,7 +96,7 @@ export async function startChatAction(input: z.input<typeof Start>): Promise<{ o
 export async function sendChatAction(threadId: number, body: string): Promise<{ ok: boolean; error?: string; state?: ChatState }> {
   const text = String(body ?? "").trim().slice(0, 2000);
   if (!text) return { ok: false, error: "Type a message." };
-  if (!allow(`chat-msg:${await clientIp()}`, 120, 60 * 60 * 1000)) return { ok: false, error: "Slow down a little — too many messages." };
+  if (!await allowShared(`chat-msg:${await clientIp()}`, 120, 60 * 60 * 1000)) return { ok: false, error: "Slow down a little — too many messages." };
   const t = await ownThread(Number(threadId), await whoAmI());
   if (!t) return { ok: false, error: "Chat not found." };
   await addMemberMessage(t.id, text);
@@ -153,7 +153,7 @@ export async function requestCallbackAction(input: z.input<typeof Callback>): Pr
   const v = Callback.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the form." };
   const ip = await clientIp();
-  if (!allow(`callback:${ip}`, 8, 60 * 60 * 1000)) return { ok: false, error: "We already have your requests — our team will call you shortly." };
+  if (!await allowShared(`callback:${ip}`, 8, 60 * 60 * 1000)) return { ok: false, error: "We already have your requests — our team will call you shortly." };
   const viewer = await getViewer();
   const { role, sla, optionKey } = await roleForTopic(v.data.topic, "callback");
   const cb = await createRequest(tx, {
@@ -176,7 +176,7 @@ export async function submitRequestAction(optionKey: string, values: Record<stri
   if (!row || !["request_form", "meeting", "video_call"].includes(row.kind) || !audienceAllows(row.audience, viewer.role)) return { ok: false, error: "This option isn't available." };
   const lock = planLock(row.min_plan, viewer);
   if (lock) return { ok: false, error: `${lock}. Upgrade your plan to use it.` };
-  if (!allow(`request:${await clientIp()}:${viewer.id ?? "g"}`, 10, 60 * 60 * 1000)) return { ok: false, error: "You've sent a few requests already — we'll be in touch shortly." };
+  if (!await allowShared(`request:${await clientIp()}:${viewer.id ?? "g"}`, 10, 60 * 60 * 1000)) return { ok: false, error: "You've sent a few requests already — we'll be in touch shortly." };
 
   const phone = phoneSchema.safeParse(contact.phone ?? "");
   if (!phone.success) return { ok: false, error: "Enter a phone number we can reach you on." };

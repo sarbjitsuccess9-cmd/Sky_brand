@@ -7,6 +7,12 @@
   src: url("/fonts/betanty.ttf") format("truetype");
   font-display: swap;
 }
+/* The rupee sign (₹) lives in the "latin-ext" part of Inter and Bricolage, which Next serves as a big file (Inter: 85 KB) that was
+   downloaded on nearly every page just for ₹. These 1 KB copies (same glyph, cut from those very files with pyftsubset) answer for ₹ instead,
+   so the big files are only fetched when a page really uses other extended Latin letters. Declared after the Next font faces, so they win for U+20B9. */
+@font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("/fonts/rupee-bricolage.woff2") format("woff2"); unicode-range: U+20B9; }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/fonts/rupee-inter.woff2") format("woff2"); unicode-range: U+20B9; }
+
 .logo-font { font-family: "betanty", var(--font-instrument), "Brush Script MT", Georgia, serif; font-style: normal; }
 .logo-grad, .logo-grad-dark { -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
 .logo-grad { background-image: linear-gradient(54deg, #072e63, #26a5ec); }
@@ -170,6 +176,10 @@
     background-size: 200% 100%;
     @apply animate-shimmer rounded-xl;
   }
+  /* Shared (cached) pages ship the signed-out header; a signed-in member's browser hides the "Sign in" link until the account menu replaces it. */
+  html[data-u] [data-guest] {
+    visibility: hidden;
+  }
   .no-scrollbar {
     scrollbar-width: none;
   }
@@ -232,3 +242,8 @@ html[data-app] img { -webkit-user-drag: none; user-select: none; }
 /* Room for the fixed phone tab bar (~64px) + gesture bar. Use on a page's last block when content hides under the tab bar. */
 .pb-tabbar { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 1024px) { .pb-tabbar { padding-bottom: 0; } }
+
+/* <picture> wrappers (WebP sources) must not paint or take a flex/grid slot: only the <img> does. */
+picture > source {
+  display: none;
+}

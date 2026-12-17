@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec, one, query, transaction } from "@/lib/db";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { createSession, getSession } from "@/lib/session";
 import { saveUpload, UploadError } from "@/lib/storage";
 import { createCustomer, findCustomerByEmail } from "@/features/accounts/customers";
@@ -67,7 +67,7 @@ const total = (c: Chan[]) => c.reduce((n, x) => n + x.followers, 0);
 /* ── 1 · Apply ─────────────────────────────────────────────────────────────────────────────── */
 export async function applyAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const ip = await clientIp();
-  if (!allow(`infl-apply:${ip}`, 6, 60 * MIN)) return fail("Too many applications from this network. Try again in an hour.");
+  if (!await allowShared(`infl-apply:${ip}`, 6, 60 * MIN)) return fail("Too many applications from this network. Try again in an hour.");
   let s = await getSession();
   if (s && !CREATOR_ROLES.includes(s.role as never)) return fail("Staff accounts can't apply. Use a personal account.");
 
@@ -303,7 +303,7 @@ const Brief = z.object({
 export async function createCampaignAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const b = await sessionBrand();
   if (!b) return fail("Please sign in again.");
-  if (!allow(`infl-brief:${b.role}:${b.id}`, 20, 60 * MIN)) return fail("That's a lot of briefs in an hour — give it a little while.");
+  if (!await allowShared(`infl-brief:${b.role}:${b.id}`, 20, 60 * MIN)) return fail("That's a lot of briefs in an hour — give it a little while.");
   const v = Brief.safeParse(Object.fromEntries(["title", "goal", "product_link", "budget", "deadline", "usage_rights", "pay_model", "commission_pct", "per_lead_amount", "brief_text"].map((k) => [k, str(fd, k) || undefined])));
   if (!v.success) return fail(first(v.error));
   const s = await getInfluencerSettings();
@@ -486,7 +486,7 @@ const ManagerReq = z.object({ goal: z.string().trim().max(30).optional(), budget
 export async function requestManagerAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const b = await sessionBrand();
   if (!b) return fail("Please sign in again.");
-  if (!allow(`infl-mgr:${b.role}:${b.id}`, 5, 60 * MIN)) return fail("You've sent a few requests already — our manager will be in touch.");
+  if (!await allowShared(`infl-mgr:${b.role}:${b.id}`, 5, 60 * MIN)) return fail("You've sent a few requests already — our manager will be in touch.");
   const v = ManagerReq.safeParse({ goal: str(fd, "goal") || undefined, budget: str(fd, "budget") || undefined, notes: str(fd, "notes"), phone: str(fd, "phone") || b.phone || "" });
   if (!v.success) return fail(first(v.error));
   const niches = slugIn(NICHES)(all(fd, "niches")).join(",");

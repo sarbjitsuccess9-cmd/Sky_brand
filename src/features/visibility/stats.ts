@@ -4,15 +4,26 @@ import { rebuildAllSummaries } from "@/features/reviews/summary";
 
 // Bulk refresh of sales/uses counters and rating summaries, at most every 30 minutes (claimed in the DB so
 // several server processes don't all do it). Ranking reads these tables instead of scanning orders per row.
+// Every ranked listing calls this, so the check itself must be free: this process looks at the DB claim at most once a minute
+// (it used to run an INSERT IGNORE + an UPDATE on every single request). `force` always goes to the DB.
 let inFlight: Promise<void> | null = null;
+let checkedAt = 0;
+let seeded = false;
 
 export function maybeRefreshStats(force = false): Promise<void> {
-  return (inFlight ??= run(force).finally(() => (inFlight = null)));
+  if (!force && !inFlight && Date.now() - checkedAt < 60_000) return Promise.resolve();
+  return (inFlight ??= run(force).finally(() => {
+    inFlight = null;
+    checkedAt = Date.now();
+  }));
 }
 
 async function run(force: boolean) {
   try {
-    await exec("INSERT IGNORE INTO sky_rank_settings (setting_key, setting_value) VALUES ('stats_refreshed_at', '2000-01-01 00:00:00')");
+    if (!seeded) {
+      await exec("INSERT IGNORE INTO sky_rank_settings (setting_key, setting_value) VALUES ('stats_refreshed_at', '2000-01-01 00:00:00')");
+      seeded = true;
+    }
     const claim = await exec(
       `UPDATE sky_rank_settings SET setting_value = NOW() WHERE setting_key = 'stats_refreshed_at' AND (? = 1 OR setting_value < NOW() - INTERVAL 30 MINUTE)`,
       [force ? 1 : 0],

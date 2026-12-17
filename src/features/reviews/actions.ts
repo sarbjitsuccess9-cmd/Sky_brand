@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
-import { allow } from "@/lib/rateLimit";
+import { allowShared } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
 import { getRankSettings } from "@/features/visibility/settings";
 import { canReview, ownsTarget } from "./eligibility";
@@ -39,7 +39,7 @@ export async function submitReviewAction(_p: ReviewResult, fd: FormData): Promis
   const d = v.data;
   const ref = refOf(d);
   const settings = await getRankSettings();
-  if (!allow(`rev:${s.role}:${s.uid}`, 20, 60 * 60 * 1000)) return fail("You're going fast — please try again in a little while.");
+  if (!await allowShared(`rev:${s.role}:${s.uid}`, 20, 60 * 60 * 1000)) return fail("You're going fast — please try again in a little while.");
   const today = await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_reviews WHERE reviewer_role = ? AND reviewer_id = ? AND created_at > NOW() - INTERVAL 1 DAY", [s.role, s.uid]);
   if (Number(today?.n ?? 0) >= settings.reviewDailyLimit) return fail(`You can write ${settings.reviewDailyLimit} reviews a day. Come back tomorrow.`);
 
@@ -85,7 +85,7 @@ export async function helpfulReviewAction(reviewId: number): Promise<ReviewResul
   if (!s) return fail("Sign in to mark reviews helpful.");
   const id = z.coerce.number().int().positive().safeParse(reviewId);
   if (!id.success) return fail("Review not found.");
-  if (!allow(`help:${s.role}:${s.uid}`, 60, 60_000)) return fail("Slow down a little.");
+  if (!await allowShared(`help:${s.role}:${s.uid}`, 60, 60_000)) return fail("Slow down a little.");
   const r = await exec("INSERT IGNORE INTO sky_review_votes (review_id, voter_role, voter_id) VALUES (?, ?, ?)", [id.data, s.role, s.uid]);
   if (r.affectedRows) await exec("UPDATE sky_reviews SET helpful_count = helpful_count + 1 WHERE id = ?", [id.data]);
   return ok("Thanks for the feedback.");
@@ -99,7 +99,7 @@ export async function reportReviewAction(input: { id: number; reason?: string })
   if (!s) return fail("Sign in to report a review.");
   const v = Report.safeParse(input);
   if (!v.success) return fail("Review not found.");
-  if (!allow(`rep:${s.role}:${s.uid}`, 10, 60 * 60 * 1000)) return fail("Too many reports — thank you, we're looking at them.");
+  if (!await allowShared(`rep:${s.role}:${s.uid}`, 10, 60 * 60 * 1000)) return fail("Too many reports — thank you, we're looking at them.");
   const r = await exec("INSERT IGNORE INTO sky_review_reports (review_id, reporter_role, reporter_id, reason) VALUES (?, ?, ?, ?)", [v.data.id, s.role, s.uid, v.data.reason || "Reported"]);
   if (r.affectedRows) {
     await exec("UPDATE sky_reviews SET report_count = report_count + 1, status = IF(report_count + 1 >= 3 AND status = 'published', 'pending', status) WHERE id = ?", [v.data.id]);

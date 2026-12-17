@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/session";
-import { allow } from "@/lib/rateLimit";
+import { allowShared } from "@/lib/rateLimit";
 import { saveUserPrefs } from "./prefs";
 import { inboxPath } from "./types";
 
@@ -12,7 +12,7 @@ export type PrefsResult = { ok: boolean; message: string; ts: number } | undefin
 export async function saveMyPrefsAction(_prev: PrefsResult, fd: FormData): Promise<PrefsResult> {
   const s = await getSession();
   if (!s) return { ok: false, message: "Please sign in again.", ts: Date.now() };
-  if (!allow(`notif-prefs:${s.role}:${s.uid}`, 30, 60_000)) return { ok: false, message: "Slow down a little — try again in a minute.", ts: Date.now() };
+  if (!await allowShared(`notif-prefs:${s.role}:${s.uid}`, 30, 60_000)) return { ok: false, message: "Slow down a little — try again in a minute.", ts: Date.now() };
   let matrix: Record<string, boolean> = {};
   try {
     const raw = JSON.parse(String(fd.get("matrix") ?? "{}")) as Record<string, unknown>;

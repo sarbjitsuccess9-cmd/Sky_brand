@@ -6,7 +6,7 @@ import { exec, one } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 import { hashPassword } from "@/lib/password";
 import { saveUpload, UploadError } from "@/lib/storage";
-import { allow } from "@/lib/rateLimit";
+import { allowShared } from "@/lib/rateLimit";
 import { networkEmailTaken } from "@/features/accounts/network";
 import { issueOtp, verifyOtp } from "./otp";
 import { encryptSensitive } from "@/features/funding/crypto";
@@ -131,7 +131,7 @@ export async function uploadProfileImageAction(_p: ProfileState, fd: FormData): 
   const file = fd.get("file");
   if (!(file instanceof File) || file.size === 0) return { error: "Choose a picture first." };
   if (!IMAGE_TYPES.has(file.type)) return { error: "Upload a JPG, PNG, WebP or GIF picture." };
-  if (!allow(`mlm-img:${s.uid}`, 20, 60 * 60_000)) return { error: "Too many uploads. Try again in a while." };
+  if (!await allowShared(`mlm-img:${s.uid}`, 20, 60 * 60_000)) return { error: "Too many uploads. Try again in a while." };
   try {
     const url = await saveUpload(file, `mlm/${kind}s`);
     await saveProfileCols(s.uid, { [col]: url });
@@ -238,7 +238,7 @@ export async function saveSignatureAction(_p: ProfileState, fd: FormData): Promi
   if (!PNG_MAGIC.every((b, i) => head[i] === b)) return { error: "That isn't a valid PNG picture." };
   const denied = await gate(s.uid, fd);
   if (denied) return denied;
-  if (!allow(`mlm-sig:${s.uid}`, 10, 60 * 60_000)) return { error: "Too many changes. Try again in a while." };
+  if (!await allowShared(`mlm-sig:${s.uid}`, 10, 60 * 60_000)) return { error: "Too many changes. Try again in a while." };
   const url = await saveUpload(file, "mlm/signatures"); // random file name; the owner is always the session's member
   await saveProfileCols(s.uid, { signature_url: url });
   return { ...done("Signature saved."), url: url ?? undefined };
@@ -270,7 +270,7 @@ export async function requestAccountChangeAction(_p: ProfileState, fd: FormData)
   if (denied) return denied;
   const open = await one("SELECT id FROM mlm_member_requests WHERE member_id = ? AND kind = ? AND status = 'pending'", [s.uid, r.data.kind]);
   if (open) return { error: "You already have a pending request of this kind. Our team will contact you." };
-  if (!allow(`mlm-req:${s.uid}`, 3, 24 * 60 * 60_000)) return { error: "Too many requests today." };
+  if (!await allowShared(`mlm-req:${s.uid}`, 3, 24 * 60 * 60_000)) return { error: "Too many requests today." };
   await exec("INSERT INTO mlm_member_requests (member_id, kind, note, new_owner_email) VALUES (?, ?, ?, ?)", [s.uid, r.data.kind, r.data.note, r.data.new_owner_email]);
   revalidatePath("/network/profile");
   return { ok: true, message: r.data.kind === "delete" ? "Request sent. If approved, your data is kept for 15 days before it is cleared." : "Request sent. Our team will verify both of you before anything changes." };

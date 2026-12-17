@@ -21,6 +21,7 @@ import {
   type ActionResult,
 } from "./types";
 import { emitEvent } from "@/features/automation/emit"; // AU
+import { publicChanged, revalidateProduct, type PublicArea } from "@/lib/publicCache";
 import { mirrorRegistration } from "@/features/docmgmt/core"; // LD
 
 // Every action: requirePermission(module, action) first (src/features/admin/access.ts), validate, write, revalidate the panel, return a toast message.
@@ -29,6 +30,15 @@ const guard = (module: string, action: Action = "edit") => requirePermission(mod
 const ok = (message: string): ActionResult => {
   revalidatePath("/admin", "layout");
   return { ok: true, message, ts: Date.now() };
+};
+// Public pages are cached (ISR): tell them what changed so the edit shows up at once (src/lib/publicCache.ts).
+const okPub = (area: PublicArea, message: string): ActionResult => {
+  publicChanged(area);
+  return ok(message);
+};
+const okProduct = async (id: number, message: string): Promise<ActionResult> => {
+  await revalidateProduct(id);
+  return ok(message);
 };
 const fail = (message: string): ActionResult => ({ ok: false, message, ts: Date.now() });
 const int = (fd: FormData, name: string) => {
@@ -162,7 +172,7 @@ export async function toggleProductFlag(_p: ActionResult, fd: FormData): Promise
   const on = p?.v === 1;
   const label = { status: on ? "Product is live" : "Product hidden", is_featured: on ? "Marked featured" : "Removed from featured", is_trending: on ? "Marked trending" : "Removed from trending", is_spotlight: on ? "Added to spotlight" : "Removed from spotlight" }[flag];
   await audit({ action: "product.flag", module: "products", targetType: "product", targetId: id, detail: `${label} (${flag})`, after: { [flag]: on ? 1 : 0 } });
-  return ok(label!);
+  return okProduct(id, label!);
 }
 
 export async function updateProductQuick(_p: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -178,7 +188,7 @@ export async function updateProductQuick(_p: ActionResult, fd: FormData): Promis
   const r = await exec("UPDATE product_list SET price = ?, reg_price = ?, stock = ?, date_updated = NOW() WHERE id = ?", [String(price), String(reg), String(stock), id]);
   if (!r.affectedRows) return fail("Product not found.");
   await audit({ action: "product.update", module: "products", targetType: "product", targetId: id, detail: `Price ₹${price}, MRP ₹${reg}, stock ${stock}`, before, after: { price, reg_price: reg, stock } });
-  return ok("Price and stock saved.");
+  return okProduct(id, "Price and stock saved.");
 }
 
 export async function deleteProduct(_p: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -187,7 +197,7 @@ export async function deleteProduct(_p: ActionResult, fd: FormData): Promise<Act
   const r = await exec("UPDATE product_list SET delete_flag = 1, status = 0, date_updated = NOW() WHERE id = ?", [id]);
   if (!r.affectedRows) return fail("Product not found.");
   await audit({ action: "product.delete", module: "products", targetType: "product", targetId: id, detail: "Removed from the catalogue (soft delete)" });
-  return ok("Product removed from the catalogue.");
+  return okProduct(id, "Product removed from the catalogue.");
 }
 
 export async function createHouseProduct(_p: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -301,11 +311,11 @@ export async function saveBanner(_p: ActionResult, fd: FormData): Promise<Action
       "UPDATE banners SET zone = ?, image_path = ?, eyebrow = ?, title = ?, subtitle = ?, price = ?, old_price = ?, link = ?, sort_order = ?, status = ? WHERE id = ?",
       [...values, id],
     );
-    return r.affectedRows ? ok("Banner saved.") : fail("Banner not found.");
+    return r.affectedRows ? okPub("home", "Banner saved.") : fail("Banner not found.");
   }
   await exec("INSERT INTO banners (zone, image_path, eyebrow, title, subtitle, price, old_price, link, sort_order, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", values);
   await audit({ action: "banner.create", module: "products", targetType: "banner", detail: `${zone}: ${title}` });
-  return ok("Banner added.");
+  return okPub("home", "Banner added.");
 }
 
 export async function deleteBanner(_p: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -313,7 +323,7 @@ export async function deleteBanner(_p: ActionResult, fd: FormData): Promise<Acti
   const r = await exec("DELETE FROM banners WHERE id = ?", [int(fd, "id")]);
   if (!r.affectedRows) return fail("Banner not found.");
   await audit({ action: "banner.delete", module: "products", targetType: "banner", targetId: int(fd, "id"), detail: "Banner deleted" });
-  return ok("Banner deleted.");
+  return okPub("home", "Banner deleted.");
 }
 
 /* ── Categories ───────────────────────────────────────────────────────────────────── */
@@ -331,10 +341,10 @@ export async function saveCategory(_p: ActionResult, fd: FormData): Promise<Acti
       "UPDATE category_list SET name = ?, description = ?, image = ?, status = ?, sort_order = ?, date_updated = NOW() WHERE id = ? AND eb_vendor_id IS NULL",
       [...vals, id],
     );
-    return r.affectedRows ? ok("Category saved.") : fail("Category not found.");
+    return r.affectedRows ? okPub("site", "Category saved.") : fail("Category not found.");
   }
   await exec("INSERT INTO category_list (vendor_id, eb_vendor_id, name, description, image, status, sort_order, delete_flag) VALUES (0, NULL, ?, ?, ?, ?, ?, 0)", vals);
-  return ok(`Category “${name}” added.`);
+  return okPub("site", `Category “${name}” added.`);
 }
 
 export async function deleteCategory(_p: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -345,7 +355,7 @@ export async function deleteCategory(_p: ActionResult, fd: FormData): Promise<Ac
   const r = await exec("UPDATE category_list SET delete_flag = 1, status = 0 WHERE id = ? AND eb_vendor_id IS NULL", [id]);
   if (!r.affectedRows) return fail("Category not found.");
   await audit({ action: "category.delete", module: "products", targetType: "category", targetId: id, detail: "Category removed" });
-  return ok("Category removed.");
+  return okPub("site", "Category removed.");
 }
 
 /* ── Business types ───────────────────────────────────────────────────────────────── */
@@ -355,7 +365,7 @@ export async function toggleModuleFlag(_p: ActionResult, fd: FormData): Promise<
   const flag = field(fd, "flag");
   if (!["is_active", "is_featured"].includes(flag)) return fail("Unknown setting.");
   const r = await exec(`UPDATE business_modules SET ${flag} = 1 - ${flag} WHERE id = ?`, [id]);
-  return r.affectedRows ? ok(flag === "is_active" ? "Visibility updated." : "Featured updated.") : fail("Business type not found.");
+  return r.affectedRows ? okPub("business", flag === "is_active" ? "Visibility updated." : "Featured updated.") : fail("Business type not found.");
 }
 
 export async function updateModule(_p: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -370,7 +380,7 @@ export async function updateModule(_p: ActionResult, fd: FormData): Promise<Acti
     field(fd, "tags") || null,
     id,
   ]);
-  return r.affectedRows ? ok("Business type saved.") : fail("Business type not found.");
+  return r.affectedRows ? okPub("business", "Business type saved.") : fail("Business type not found.");
 }
 
 /* ── Plans & trial ────────────────────────────────────────────────────────────────── */

@@ -2,12 +2,13 @@ import "server-only";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
+import { privateRoot } from "@/lib/storage";
 import { ALLOWED_EXT, MAX_FILE_BYTES } from "./types";
 
 // Case papers live OUTSIDE the public /uploads folder (storage/private/doccases/<case>/…) and are only served by /api/docmgmt/file/[id]
 // after an ownership / permission check. Swap this one file for S3 later — callers only see the stored key.
 export class DocFileError extends Error {}
-const root = () => path.resolve(process.cwd(), "storage/private/doccases");
+const root = () => privateRoot("doccases");
 
 export async function saveCaseFile(file: File | null | undefined, caseId: number) {
   if (!file || typeof file === "string" || file.size === 0) throw new DocFileError("Choose a file to upload.");

@@ -3,11 +3,11 @@ import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono } from "ne
 import { ToastProvider } from "@/components/ui/Toast";
 import { NativeBridge } from "@/features/appsupport/components/NativeBridge";
 import { TrackBeacon } from "@/features/users360/track/Beacon";
-import { HelpLauncher } from "@/features/tutorials/components/HelpLauncher";
+import { HelpLauncherGate } from "@/features/tutorials/components/HelpLauncherGate";
 import "./globals.css";
 
-// Every page reads live data from MySQL, so render on request (no build-time DB needed).
-export const dynamic = "force-dynamic";
+// No route-wide "force-dynamic": public pages are static / ISR (see docs/perf/FRONTEND.md); anything personal opts itself into
+// dynamic rendering by reading cookies()/searchParams, and admin / engine / seller / API routes set their own `dynamic`.
 
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -37,12 +37,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={`${bricolage.variable} ${inter.variable} ${instrument.variable} ${jetbrains.variable}`}>
+    <html lang="en-IN" suppressHydrationWarning className={`${bricolage.variable} ${inter.variable} ${instrument.variable} ${jetbrains.variable}`}>
       <body>
         <ToastProvider>{children}</ToastProvider>
         <NativeBridge />
         <TrackBeacon />
-        <HelpLauncher /> {/* TV: "?" help drawer + guided tours in every panel (src/features/tutorials) */}
+        <HelpLauncherGate /> {/* TV: "?" help drawer + guided tours in every panel (src/features/tutorials) */}
       </body>
     </html>
   );

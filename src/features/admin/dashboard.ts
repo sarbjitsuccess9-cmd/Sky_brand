@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { one, query } from "@/lib/db";
 import { env } from "@/lib/env";
 import { mailEnabled } from "@/features/auth/mail";
@@ -90,7 +91,8 @@ export async function kpis(): Promise<Kpi[]> {
 
 /* ── Needs attention ────────────────────────────────────────────────────────── */
 export type Attention = { label: string; count: number; href: string; module: string; oldest: string | null; tone: "sale" | "warn" | "brand" };
-export async function attentionCounts(): Promise<Attention[]> {
+// The admin layout (sidebar badges) and the dashboard both ask for this in the same request: one query per request.
+export const attentionCounts = cache(async (): Promise<Attention[]> => {
   const r = await one<Record<string, number | string | null>>(`SELECT
     (SELECT COUNT(*) FROM order_list WHERE status = 0) AS orders, (SELECT MIN(date_created) FROM order_list WHERE status = 0) AS orders_old,
     (SELECT COUNT(*) FROM user_registrations WHERE status = 'pending') AS docs, (SELECT MIN(submitted_at) FROM user_registrations WHERE status = 'pending') AS docs_old,
@@ -121,7 +123,7 @@ export async function attentionCounts(): Promise<Attention[]> {
     { label: "Plans ending within 7 days", count: g("expiring"), href: "/admin/entrepreneurs?trial=expiring", module: "plans", oldest: null, tone: "brand" },
   ];
   return list;
-}
+});
 
 /* ── System health ──────────────────────────────────────────────────────────── */
 export type Health = { id: string; label: string; state: "ok" | "warn" | "off"; detail: string; href?: string };

@@ -1,6 +1,7 @@
 import "server-only";
 import type { PoolConnection } from "mysql2/promise";
 import { exec, one, query, transaction } from "@/lib/db";
+import { memo } from "@/lib/memo";
 import { legacyPlanEnum } from "@/features/home/plans";
 import { emitEvent } from "@/features/automation/emit";
 import { notifyTemplate } from "@/features/notifications/notify";
@@ -31,12 +32,16 @@ async function loadMe(id: number, conn?: PoolConnection, lock = false): Promise<
 }
 
 export async function planOnSale(planId: string): Promise<{ plan_id: string; plan_name: string; plan_price: number; contact_only: number } | null> {
-  const p = await one<{ plan_id: string; plan_name: string; plan_price: number; contact_only: number | null }>(
-    `SELECT s.plan_id, s.plan_name, s.plan_price, COALESCE(d.contact_only, 0) AS contact_only FROM subscription_plans s LEFT JOIN sky_plan_details d ON d.plan_id = s.plan_id
-     WHERE s.plan_id = ? AND s.plan_type = 'eb_vendor' AND s.is_active = 1`,
-    [planId],
-  );
-  return p ? { ...p, plan_price: Number(p.plan_price), contact_only: Number(p.contact_only) } : null;
+  // Read on every Engine page for the expiry banner: shared in-process cache (15 s), dropped at once when a plan is edited in Admin → Plans.
+  const key = String(planId).slice(0, 60);
+  return memo(`plans:onsale:${key}`, 15_000, async () => {
+    const p = await one<{ plan_id: string; plan_name: string; plan_price: number; contact_only: number | null }>(
+      `SELECT s.plan_id, s.plan_name, s.plan_price, COALESCE(d.contact_only, 0) AS contact_only FROM subscription_plans s LEFT JOIN sky_plan_details d ON d.plan_id = s.plan_id
+       WHERE s.plan_id = ? AND s.plan_type = 'eb_vendor' AND s.is_active = 1`,
+      [planId],
+    );
+    return p ? { ...p, plan_price: Number(p.plan_price), contact_only: Number(p.contact_only) } : null;
+  }, ["subscription_plans", "sky_plan_details"]);
 }
 
 export type GrantInput = {

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { exec, one } from "@/lib/db";
 import { flag } from "@/features/admin/flags";
 import { getSession } from "@/lib/session";
-import { allow } from "@/lib/rateLimit";
+import { allowShared } from "@/lib/rateLimit";
 import { notifyTemplate, staffTargets } from "@/features/notifications/notify";
 import { field } from "@/lib/utils";
 import { containsContact } from "./types";
@@ -26,7 +26,7 @@ async function me(): Promise<Me> {
   const s = await getSession();
   if (!s || !AD_ROLES.includes(s.role)) return { error: "Please sign in as a business or seller to advertise."};
   if (!(await flag("ads_self_serve", true))) return { error: "Self-serve advertising is paused. Please write to support and we will set it up for you."};
-  if (!allow(`adact:${s.role}:${s.uid}`, 60, 60_000)) return { error: "Slow down a little — try again in a minute."};
+  if (!await allowShared(`adact:${s.role}:${s.uid}`, 60, 60_000)) return { error: "Slow down a little — try again in a minute."};
   const adv = await ensureAdvertiser({ role: s.role, id: s.uid });
   if (adv.status !== "active") return { error: "Your advertiser account is on hold. Please contact support."};
   return { s, adv};
@@ -145,7 +145,7 @@ export async function saveMyBillingAction(_p: ActionResult, fd: FormData): Promi
 /* ── Public "Advertise with us" enquiry ───────────────────────────────────────────────── */
 export async function advertiseEnquiryAction(_p: ActionResult, fd: FormData): Promise<Res> {
   const { clientIp } = await import("@/lib/rateLimit");
-  if (!allow(`adenq:${await clientIp()}`, 4, 60 * 60_000)) return res(false, "That’s a few too many in a row — please try again later.");
+  if (!await allowShared(`adenq:${await clientIp()}`, 4, 60 * 60_000)) return res(false, "That’s a few too many in a row — please try again later.");
   if (field(fd, "website")) return res(true, "Thank you!"); // honeypot
   const name = field(fd, "name").slice(0, 120);
   const email = field(fd, "email").slice(0, 160);

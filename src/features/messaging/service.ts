@@ -1,6 +1,6 @@
 import "server-only";
 import { exec, one, query } from "@/lib/db";
-import { allow } from "@/lib/rateLimit";
+import { allowShared } from "@/lib/rateLimit";
 import { getSession, type Role } from "@/lib/session";
 import { encryptSecret } from "@/features/gateways/crypto";
 import { isBusinessRole } from "@/features/privacy/contact";
@@ -81,7 +81,7 @@ export async function openBusinessThread(i: OpenInput): Promise<{ ok: true; thre
   const have = await find();
   if (have) return { ok: true, threadId: have.id, created: false };
   if (isBusinessRole(me.role) && target.role === "customer") return { ok: false, error: "Reply inside the customer's message — you can't start one." };
-  if (!allow(`biz-open:${me.role}:${me.id}`, 30, 60 * 60_000)) return { ok: false, error: "You've started a lot of conversations — try again in a little while." };
+  if (!await allowShared(`biz-open:${me.role}:${me.id}`, 30, 60 * 60_000)) return { ok: false, error: "You've started a lot of conversations — try again in a little while." };
   const r = await exec(
     `INSERT IGNORE INTO biz_threads (a_role, a_id, b_role, b_id, context_type, context_ref, context_label, created_by_role, created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [me.role, me.id, target.role, target.id, type, ref, i.contextLabel ? String(i.contextLabel).slice(0, 160) : null, me.role, me.id],
@@ -126,7 +126,7 @@ export async function postMessage(i: { threadId: number; sender: Party; body: st
   if (t.status === "closed" && !staff) return { ok: false, error: "This conversation is closed." };
   if (!staff) {
     if (await isBlockedEitherWay({ role: t.a_role, id: t.a_id }, { role: t.b_role, id: t.b_id })) return { ok: false, error: "This message couldn't be delivered." };
-    if (!allow(`biz-msg:${i.sender.role}:${i.sender.id}`, 40, 60_000)) return { ok: false, error: "Slow down a little — too many messages in a minute." };
+    if (!await allowShared(`biz-msg:${i.sender.role}:${i.sender.id}`, 40, 60_000)) return { ok: false, error: "Slow down a little — too many messages in a minute." };
   }
   const raw = String(i.body ?? "").trim().slice(0, 2000);
   const att = i.attachments ?? [];

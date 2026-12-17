@@ -1,6 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { one, query } from "@/lib/db";
+import { memo } from "@/lib/memo";
+import { getSettings } from "@/lib/settings";
 import { saleBadgesFor, type SaleBadgeInfo } from "@/features/sales/queries";
 import { getBillingFor } from "@/features/sales/billing";
 import type { ProductBilling } from "@/features/sales/billing-label";
@@ -184,7 +186,8 @@ export type ProductDetail = ProductCardData & {
   seller_logo: string | null;
 };
 
-export async function getProduct(id: number): Promise<ProductDetail | null> {
+// generateMetadata() and the page both load the product: one query pair per request.
+export const getProduct = cache(async (id: number): Promise<ProductDetail | null> => {
   const p = await one<ProductCardData & Omit<ProductDetail, "images">>(
     `SELECT x.*, pl.description, pl.key_text, pl.has_variants, pl.variant_options, pl.sku, pl.pack_info, pl.warranty, pl.tax, pl.date_created, e2.business_city AS seller_city, e2.profile_image AS seller_logo
      FROM (${SELECT_CARD} WHERE p.id = ? AND p.delete_flag = 0) x
@@ -197,7 +200,7 @@ export async function getProduct(id: number): Promise<ProductDetail | null> {
   const raw = [...String(p.image_path ?? "").split("|"), ...imgs.map((i) => i.image_url)].map((x) => x.trim()).filter((x) => x && x !== "0");
   const images = Array.from(new Set(raw.map((x) => resolveImage(x))));
   return { ...p, image_path: resolveImage(p.image_path), images: images.length ? images : [resolveImage(null)] };
-}
+});
 
 export type Review = { id: number; name: string; rating: number; title: string | null; review: string; verified_purchase: number; created_at: string };
 export async function getReviews(productId: number, limit = 10): Promise<Review[]> {
@@ -210,16 +213,19 @@ export async function getReviews(productId: number, limit = 10): Promise<Review[
 export type Category = { id: number; name: string; description: string; image: string | null; product_count: number };
 
 /** Marketplace categories (not an entrepreneur's private ones). */
-export const listCategories = cache(async (): Promise<Category[]> => {
-  const rows = await query<Category>(
-    `SELECT c.id, c.name, c.description, c.image,
-            (SELECT COUNT(*) FROM product_list p WHERE p.category_id = c.id AND p.status = 1 AND p.delete_flag = 0) AS product_count
-     FROM category_list c
-     WHERE c.status = 1 AND c.delete_flag = 0 AND c.eb_vendor_id IS NULL
-     ORDER BY c.sort_order, c.name`,
-  );
-  return rows.map((c) => ({ ...c, image: resolveImage(c.image) }));
-});
+// Shared in-process cache: category edits show at once (tagged with category_list); the product_count badge can trail new/removed
+// products by up to 30 s (product_list is written on every product view, so it is deliberately not a cache tag).
+export const listCategories = cache(async (): Promise<Category[]> =>
+  memo("catalog:categories", 30_000, async () => {
+    const rows = await query<Category>(
+      `SELECT c.id, c.name, c.description, c.image,
+              (SELECT COUNT(*) FROM product_list p WHERE p.category_id = c.id AND p.status = 1 AND p.delete_flag = 0) AS product_count
+       FROM category_list c
+       WHERE c.status = 1 AND c.delete_flag = 0 AND c.eb_vendor_id IS NULL
+       ORDER BY c.sort_order, c.name`,
+    );
+    return rows.map((c) => ({ ...c, image: resolveImage(c.image) }));
+  }, ["category_list"]));
 
 export async function getCategory(id: number): Promise<Category | null> {
   const all = await listCategories();
@@ -237,18 +243,18 @@ export type Banner = {
   old_price: number | null;
   link: string;
 };
-export async function getBanners(zone: Banner["zone"]): Promise<Banner[]> {
-  const rows = await query<Banner>(
-    "SELECT id, zone, image_path, eyebrow, title, subtitle, price, old_price, link FROM banners WHERE zone = ? AND status = 1 ORDER BY sort_order, id",
-    [zone],
-  );
-  return rows.map(fixImage);
-}
+export const getBanners = cache(async (zone: Banner["zone"]): Promise<Banner[]> =>
+  memo(`catalog:banners:${zone}`, 30_000, async () => {
+    const rows = await query<Banner>(
+      "SELECT id, zone, image_path, eyebrow, title, subtitle, price, old_price, link FROM banners WHERE zone = ? AND status = 1 ORDER BY sort_order, id",
+      [zone],
+    );
+    return rows.map(fixImage);
+  }, ["banners"]));
 
 export type Feature = { id: number; icon: string; title: string; subtitle: string | null };
-export async function getHomeFeatures(): Promise<Feature[]> {
-  return query<Feature>("SELECT id, icon, title, subtitle FROM homepage_features WHERE status = 1 ORDER BY sort_order, id");
-}
+export const getHomeFeatures = cache(async (): Promise<Feature[]> =>
+  memo("catalog:home_features", 30_000, () => query<Feature>("SELECT id, icon, title, subtitle FROM homepage_features WHERE status = 1 ORDER BY sort_order, id"), ["homepage_features"]));
 
 export type StorefrontCard = {
   user_id: number;
@@ -278,11 +284,10 @@ export async function listStorefronts(limit = 8): Promise<StorefrontCard[]> {
 }
 
 export type BusinessModule = { id: number; module_key: string; name: string; description: string | null; category: string | null; tags: string | null; is_featured: number };
-export const listBusinessModules = cache(async (): Promise<BusinessModule[]> => {
-  return query<BusinessModule>(
-    "SELECT id, module_key, name, description, category, tags, is_featured FROM business_modules WHERE is_active = 1 ORDER BY display_order, id",
-  );
-});
+export const listBusinessModules = cache(async (): Promise<BusinessModule[]> =>
+  memo("catalog:business_modules", 30_000, () =>
+    query<BusinessModule>("SELECT id, module_key, name, description, category, tags, is_featured FROM business_modules WHERE is_active = 1 ORDER BY display_order, id"),
+  ["business_modules"]));
 
 /* ── Category page extras ─────────────────────────────────────────────────────────────── */
 
@@ -405,7 +410,6 @@ export async function returnWindowFor(role: SellerRole, id: number): Promise<num
     const r = await one<{ d: number }>("SELECT return_window_days AS d FROM seller_profiles WHERE seller_role = ? AND seller_id = ?", [role, id]);
     return r ? Number(r.d) : 7;
   }
-  const s = await one<{ value: string | null }>("SELECT `value` FROM settings WHERE `key` = 'return_window_days'");
-  const n = Number(s?.value);
+  const n = Number((await getSettings())["return_window_days"]); // same value as the settings row (cached, dropped when Admin edits it)
   return Number.isFinite(n) && n >= 0 ? n : 7;
 }

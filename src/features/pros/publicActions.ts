@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { one, exec } from "@/lib/db";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
 import { notifyStaff, notifyTemplate } from "@/features/notifications/notify";
 import { redactContacts } from "@/features/privacy/redact";
@@ -36,7 +36,7 @@ export async function askProAction(_p: PublicState, fd: FormData): Promise<Publi
   const v = Ask.safeParse(Object.fromEntries(["name", "need", "category", "city", "state", "budget", "urgency", "phone", "email"].map((k) => [k, String(fd.get(k) ?? "")])));
   if (!v.success) return { error: v.error.issues[0]?.message ?? "Please check the form." };
   const max = await proNumber("ask_per_ip_hour", 5);
-  if (!allow(`pro-ask:${await clientIp()}`, max, 60 * 60_000)) return { error: "You've sent a few enquiries already — please wait a little before sending another." };
+  if (!await allowShared(`pro-ask:${await clientIp()}`, max, 60 * 60_000)) return { error: "You've sent a few enquiries already — please wait a little before sending another." };
   const s = await getSession();
   const owner = s && ["customer", "entrepreneur", "vendor", "retailer", "network", "franchise"].includes(s.role) ? { role: s.role, id: s.uid } : null;
   if (!owner && !v.data.phone && !v.data.email) return { error: "Add a phone number or e-mail so Sky can reach you. The professional never sees it." };
@@ -86,7 +86,7 @@ export async function complainAboutProAction(_p: PublicState, fd: FormData): Pro
   if (body.length < 15) return { error: "Tell us what happened in a line or two." };
   const c = await one<{ id: number; pro_id: number }>("SELECT id, pro_id FROM sky_pro_cases WHERE id = ? AND client_role = ? AND client_id = ?", [Number(fd.get("case_id")), s.role, s.uid]);
   if (!c) return { error: "You can report a professional you've worked with." };
-  if (!allow(`pro-complain:${s.role}:${s.uid}`, 5, 24 * 60 * 60_000)) return { error: "You've reported a few already — our team is looking at them." };
+  if (!await allowShared(`pro-complain:${s.role}:${s.uid}`, 5, 24 * 60 * 60_000)) return { error: "You've reported a few already — our team is looking at them." };
   await exec("INSERT INTO sky_pro_complaints (pro_id, case_id, from_role, from_id, body) VALUES (?, ?, ?, ?, ?)", [c.pro_id, c.id, s.role, s.uid, body]);
   await notifyStaff({ topic: "general", title: "Complaint about a professional", body: body.slice(0, 140), link: "/admin/pros?tab=complaints" });
   return { ok: true, message: "We've received it. Our team will look into it and write back." };

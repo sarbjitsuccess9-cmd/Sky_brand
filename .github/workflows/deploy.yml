@@ -1,0 +1,77 @@
+name: Build and deploy
+
+# Every push to main: build the Docker image, push it to GitHub Container Registry (ghcr.io/<owner>/<repo>),
+# then - only if the SSH secrets below exist - log in to your server, pull the new image, migrate the database and restart.
+#
+# Secrets (Settings -> Secrets and variables -> Actions) - all optional, the image is built and pushed without them:
+#   DEPLOY_HOST      server IP or name              DEPLOY_USER     ssh user (e.g. deploy)
+#   DEPLOY_SSH_KEY   private key of that user       DEPLOY_PATH     folder with the repo on the server (e.g. /srv/sky)
+#   DEPLOY_PORT      ssh port (default 22)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.flag.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=short
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - id: flag
+        env:
+          HAS_HOST: ${{ secrets.DEPLOY_HOST != '' && secrets.DEPLOY_SSH_KEY != '' }}
+        run: echo "deploy=$HAS_HOST" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: image
+    if: needs.image.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update the server over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER || 'root' }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || 22 }}
+          script_stop: true
+          script: |
+            cd "${{ secrets.DEPLOY_PATH || '/srv/sky' }}"
+            git pull --ff-only
+            # private repo/package: log in once on the server with a read:packages token (see deploy/README.md)
+            deploy/scripts/update.sh

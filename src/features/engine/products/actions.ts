@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateProduct } from "@/lib/publicCache";
 import { saveProductBilling } from "@/features/sales/billing";
 import { redirect } from "next/navigation";
 import { exec, one, query, transaction } from "@/lib/db";
@@ -118,6 +119,7 @@ export async function saveProductAction(_prev: ActionResult, fd: FormData): Prom
   const billingError = await saveProductBilling(uid, productId, fd); // one-time / monthly / quarterly / yearly
   if (billingError) return fail(billingError);
   revalidatePath("/engine", "layout");
+  await revalidateProduct(productId);
   if (!id) redirect(`/engine/products/${productId}?created=1`);
   return ok("Product saved", productId);
 }
@@ -128,6 +130,7 @@ export async function toggleProductAction(fd: FormData) {
   const status = field(fd, "status") === "1" ? 1 : 0;
   await exec("UPDATE product_list SET status = ?, date_updated = NOW() WHERE id = ? AND eb_vendor_id = ?", [status, id, uid]);
   revalidatePath("/engine", "layout");
+  await revalidateProduct(id);
 }
 
 export async function deleteProductAction(fd: FormData) {
@@ -135,6 +138,7 @@ export async function deleteProductAction(fd: FormData) {
   const id = Number(field(fd, "id"));
   await exec("UPDATE product_list SET delete_flag = 1, status = 0, date_updated = NOW() WHERE id = ? AND eb_vendor_id = ?", [id, uid]);
   revalidatePath("/engine", "layout");
+  await revalidateProduct(id);
   redirect("/engine/products?deleted=1");
 }
 
@@ -167,5 +171,6 @@ export async function savePricesAction(_prev: ActionResult, fd: FormData): Promi
     }
   });
   revalidatePath("/engine", "layout");
+  await Promise.all(rows.map((r) => revalidateProduct(r.id)));
   return ok(`Prices updated for ${n} product${n === 1 ? "" : "s"}`);
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { one, query } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
+import { memo } from "@/lib/memo";
 import { listEnginePlans } from "./plans";
 import { listProducts, type ProductCardData } from "@/features/catalog/queries";
 
@@ -16,12 +17,13 @@ export async function getPlans() {
 /** Headline numbers for the stats band. Marketing figures come from `settings` (editable in Admin → Settings). */
 export async function getPlatformStats() {
   const s = await getSettings();
-  const live = await one<{ products: number; stores: number; modules: number; categories: number }>(
+  // Live counters for the marketing stats band: one shared lookup per minute instead of four COUNT(*) scans per page view.
+  const live = await memo("home:live_counts", 60_000, () => one<{ products: number; stores: number; modules: number; categories: number }>(
     `SELECT (SELECT COUNT(*) FROM product_list WHERE status = 1 AND delete_flag = 0) AS products,
             (SELECT COUNT(*) FROM user_websites WHERE is_published = 1) AS stores,
             (SELECT COUNT(*) FROM business_modules WHERE is_active = 1) AS modules,
             (SELECT COUNT(*) FROM category_list WHERE status = 1 AND delete_flag = 0 AND eb_vendor_id IS NULL) AS categories`,
-  );
+  ), ["business_modules", "category_list"]);
   const n = (k: string, fallback: number) => {
     const v = Number(s[k]);
     return Number.isFinite(v) && v > 0 ? v : fallback;

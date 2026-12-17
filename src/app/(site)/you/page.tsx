@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LazyVideo } from "@/components/ui/LazyVideo";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Img, SectionHeading } from "@/components/ui/Bits";
@@ -121,7 +122,7 @@ export default async function YouPage() {
         {/* Final CTA */}
         <section className="wrap">
           <Link href="/start" className="group relative isolate flex min-h-[340px] flex-col items-center justify-center overflow-hidden rounded-3xl bg-night px-6 py-14 text-center text-white">
-            <video className="absolute inset-0 -z-20 size-full object-cover opacity-40 transition-transform duration-[2s] group-hover:scale-105" src={media.video.city.src} poster={media.video.city.poster} autoPlay muted loop playsInline preload="metadata" />
+            <LazyVideo className="absolute inset-0 -z-20 size-full object-cover opacity-40 transition-transform duration-[2s] group-hover:scale-105" src={media.video.city.src} poster={media.video.city.poster} />
             <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/60 to-brand/30" />
             <p className="eyebrow text-glow">One click ahead</p>
             <h2 className="mt-3 max-w-3xl font-display text-[38px] font-extrabold leading-[1] tracking-[-0.04em] sm:text-6xl">
@@ -137,3 +138,7 @@ export default async function YouPage() {
     </div>
   );
 }
+
+// Public page: built once and shared by every visitor (ISR), refreshed in the background every 600s and right away when staff edit it
+// (revalidatePath in the admin actions / src/lib/publicCache.ts). Must stay free of cookies()/headers(): personal bits belong in client islands.
+export const revalidate = 600;

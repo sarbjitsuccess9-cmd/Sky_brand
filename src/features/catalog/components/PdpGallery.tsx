@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Maximize2, Play, RotateCw, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { webpOf } from "@/lib/mediaWebp";
 
 // Product page gallery. Items are image URLs (already through resolveImage) or video files (.mp4/.webm/.mov → played inline,
 // poster = first image). `view360` is an optional folder-less 360° slot: pass an array of frames and it becomes a drag-to-spin item.
@@ -76,7 +77,11 @@ export function PdpGallery({ images, name, badge, view360 }: { images: string[];
               {it.kind === "video" ? (
                 poster ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={poster} alt="" className="size-full object-cover opacity-70" /> : null
               ) : (
-                /* eslint-disable-next-line @next/next/no-img-element */ <img src={it.src} alt="" width={84} height={84} className="size-full object-cover" loading={i < 5 ? "eager" : "lazy"} />
+                <picture className="contents">
+                  {webpOf(it.src) && <source srcSet={webpOf(it.src)!} type="image/webp" />}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={it.src} alt="" width={84} height={84} className="size-full object-cover" loading={i < 5 ? "eager" : "lazy"} />
+                </picture>
               )}
               {it.kind !== "image" && (
                 <span className="absolute inset-0 grid place-items-center bg-ink/30 text-white">{it.kind === "video" ? <Play className="size-5 fill-white" /> : <RotateCw className="size-5" />}</span>
@@ -119,19 +124,22 @@ function Slide({ item, name, i, poster, active, zoom, onOpen, desktop }: { item:
   if (item.kind === "spin") return <Spin frames={item.frames!} name={name} />;
   return (
     <button type="button" onClick={onOpen} className={cn("block size-full", desktop ? "cursor-zoom-in" : "")} aria-label="Open photo full screen">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={item.src}
-        alt={`${name} — photo ${i + 1}`}
-        width={900}
-        height={900}
-        className="size-full object-cover transition-transform duration-300 ease-out"
-        style={zoom ? { transform: "scale(1.9)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
-        loading={i === 0 ? "eager" : "lazy"}
-        fetchPriority={i === 0 ? "high" : "auto"}
-        decoding="async"
-        draggable={false}
-      />
+      <picture className="contents">
+        {webpOf(item.src) && <source srcSet={webpOf(item.src)!} type="image/webp" />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={item.src}
+          alt={`${name} — photo ${i + 1}`}
+          width={900}
+          height={900}
+          className="size-full object-cover transition-transform duration-300 ease-out"
+          style={zoom ? { transform: "scale(1.9)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
+          loading={i === 0 ? "eager" : "lazy"}
+          fetchPriority={i === 0 ? "high" : "auto"}
+          decoding="async"
+          draggable={false}
+        />
+      </picture>
     </button>
   );
 }

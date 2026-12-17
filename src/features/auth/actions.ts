@@ -6,7 +6,7 @@ import { z } from "zod";
 import { exec, one } from "@/lib/db";
 import { env } from "@/lib/env";
 import { hashPassword, verifyPassword } from "@/lib/password";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { createSession, destroySession } from "@/lib/session";
 import { field } from "@/lib/utils";
 import { USER_TYPES, homeFor, inSentence, parseRole, userType, type PublicRole } from "./userTypes";
@@ -55,7 +55,7 @@ export async function loginAction(_prev: AuthState, fd: FormData): Promise<AuthS
   if (!login || !password) return { error: "Enter your email and password.", fields };
 
   const ip = await clientIp();
-  if (!allow(`login:ip:${ip}`, 30, 10 * MINUTE) || !allow(`login:id:${login}`, 8, 10 * MINUTE)) {
+  if (!await allowShared(`login:ip:${ip}`, 30, 10 * MINUTE) || !await allowShared(`login:id:${login}`, 8, 10 * MINUTE)) {
     return { error: "Too many attempts. Take a breath and try again in a few minutes.", fields };
   }
 
@@ -115,7 +115,7 @@ export async function signupAction(_prev: AuthState, fd: FormData): Promise<Auth
   for (const [k, v] of fd.entries()) if (typeof v === "string" && !k.startsWith("$") && k !== "password") raw[k] = v.trim();
   const fields = { ...raw, email: (raw.email ?? "").toLowerCase(), as: role };
 
-  if (!allow(`signup:${await clientIp()}`, 8, 60 * MINUTE)) return { error: "Too many sign-ups from this network. Please try again later.", fields };
+  if (!await allowShared(`signup:${await clientIp()}`, 8, 60 * MINUTE)) return { error: "Too many sign-ups from this network. Please try again later.", fields };
 
   const parsed = schemas[role].safeParse({ ...fields, password: field(fd, "password") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, fields };
@@ -214,7 +214,7 @@ export async function forgotPasswordAction(_prev: AuthState, fd: FormData): Prom
   const fields = { email, as: role };
   if (!z.email().safeParse(email).success) return { error: "Enter the email you signed up with.", fields };
   const ip = await clientIp();
-  if (!allow(`forgot:${ip}`, 6, 60 * MINUTE) || !allow(`forgot:${email}`, 3, 60 * MINUTE)) return { ok: true, message: RESET_SENT, fields };
+  if (!await allowShared(`forgot:${ip}`, 6, 60 * MINUTE) || !await allowShared(`forgot:${email}`, 3, 60 * MINUTE)) return { ok: true, message: RESET_SENT, fields };
 
   const a = await findByEmail(role, email);
   if (a && a.active) {
@@ -238,7 +238,7 @@ export async function resetPasswordAction(_prev: AuthState, fd: FormData): Promi
   const password = field(fd, "password");
   if (password.length < 8) return { error: "Use at least 8 characters for your password." };
   if (password !== field(fd, "confirm")) return { error: "The two passwords don't match." };
-  if (!allow(`reset:${await clientIp()}`, 10, 10 * MINUTE)) return { error: "Too many attempts. Try again in a few minutes." };
+  if (!await allowShared(`reset:${await clientIp()}`, 10, 10 * MINUTE)) return { error: "Too many attempts. Try again in a few minutes." };
 
   const row = await findResetToken(token);
   if (!row) return { error: "This reset link has expired or was already used. Ask for a new one." };
@@ -261,7 +261,7 @@ export async function adminLoginAction(_prev: AuthState, fd: FormData): Promise<
   const password = field(fd, "password");
   const code = field(fd, "code");
   if (!login || !password) return { error: "Enter your email and password.", fields: { email: login } };
-  if (!allow(`admin-login:${await clientIp()}`, 15, 10 * MINUTE)) return { error: "Too many attempts. Try again in a few minutes.", fields: { email: login } };
+  if (!await allowShared(`admin-login:${await clientIp()}`, 15, 10 * MINUTE)) return { error: "Too many attempts. Try again in a few minutes.", fields: { email: login } };
   const { ip } = await requestMeta();
   const r = await authenticateStaff(login, password, code, ip);
   if (!r.ok) {

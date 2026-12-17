@@ -11,7 +11,10 @@ import { FrequentlyBought, RecentlyViewed } from "@/features/catalog/components/
 import { BulkPricing, MlmNote, QuestionsList, RichDescription, SellerCard, TrustRow } from "@/features/catalog/components/PdpSections";
 import { jsonLdString, productJsonLd } from "@/features/catalog/seo";
 import { moqOf } from "@/features/catalog/channels";
-import { hasReviewed, ratingSummary, recordView, relatedProducts } from "@/features/shop/queries";
+import { ratingSummary, relatedProducts } from "@/features/shop/queries";
+import { ContentView } from "@/features/seo/components/ContentView";
+import { MemberSwap } from "@/features/reviews/components/MemberSwap";
+import { mlmNoteForMe, reviewsForMe } from "@/features/reviews/liveActions";
 import { RatingSummary } from "@/features/reviews/components/RatingSummary";
 import { ReviewList } from "@/features/reviews/components/ReviewList";
 import { TrackView } from "@/features/visibility/components/TrackView";
@@ -24,7 +27,6 @@ import { Carousel } from "@/components/ui/Interactive";
 import { Avatar } from "@/components/ui/Bits";
 import { Reveal } from "@/components/motion/Motion";
 import { env } from "@/lib/env";
-import { getSession } from "@/lib/session";
 import { discountPercent, formatDate, idSlug, parseIdSlug, toNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -68,23 +70,21 @@ export default async function ProductPage({ params }: Props) {
   const id = parseIdSlug((await params).slug);
   const p = await getProduct(id);
   if (!p) notFound();
-  const session = await getSession();
-  const isCustomer = session?.role === "customer";
+  // Cached, shared page: nothing here may depend on who is looking (no session, no cookies). The member-only bits — your own review box,
+  // the MLM commission — are client islands that ask for them after the page has loaded (MemberSwap / MlmNoteForMembers).
   const role = p.seller_role ?? "sky";
   const sellerId = Number(p.seller_id ?? 0);
   const moq = moqOf(p.channel, p.moq);
-  const [summary, reviews, related, fromSeller, together, reviewed, seller, returnDays, sales, billing] = await Promise.all([
+  const [summary, reviews, related, fromSeller, together, seller, returnDays, sales, billing] = await Promise.all([
     ratingSummary(p.id),
     getReviews(p.id, 12),
     relatedProducts(p),
     role === "sky" ? Promise.resolve([]) : role === "entrepreneur" ? listProducts({ ebVendorId: sellerId, limit: 8 }) : listProducts({ sellerRole: role, sellerId, limit: 8 }),
     boughtTogether(p.id, p.category_id, 3),
-    isCustomer ? hasReviewed(session.uid, p.id) : Promise.resolve(false),
     getSellerCard(role, sellerId, p.seller_name),
     returnWindowFor(role, sellerId),
     saleBadgesFor([p.id]),
     getProductBilling(p.id),
-    recordView(p.id),
   ]);
   const price = toNumber(p.price);
   const regular = Math.max(price, toNumber(p.reg_price));
@@ -97,7 +97,6 @@ export default async function ProductPage({ params }: Props) {
   const storeHref = p.seller_slug ? `/store/${p.seller_slug}` : null;
   const cycle = billingLabel(billing, price);
   const sale = sales[p.id];
-  const mlmCommission = session?.role === "network" && p.mlm_commission != null ? Number(p.mlm_commission) : null;
 
   const split = (s: string | null | undefined) => (s ?? "").split(/[·\n|]/).map((x) => x.trim()).filter(Boolean);
   const highlights = [...new Set([...split(p.headline), ...split(p.key_text)])].slice(0, 8);
@@ -222,7 +221,7 @@ export default async function ProductPage({ params }: Props) {
           />
 
           {p.channel === "b2b" && <BulkPricing price={price} moq={moq} stock={stock} taxPercent={taxPercent} />}
-          {p.channel === "mlm_special" && <MlmNote commission={mlmCommission} kind={null} />}
+          {p.channel === "mlm_special" && <MemberSwap roles={["network"]} load={mlmNoteForMe.bind(null, p.id)}><MlmNote commission={null} kind={null} /></MemberSwap>}
           <TrustRow returnDays={returnDays} warranty={hasWarranty ? p.warranty : null} />
           <SellerCard s={seller} id={sellerId} storeHref={storeHref} productId={p.id} productName={p.name} />
         </div>
@@ -288,10 +287,13 @@ export default async function ProductPage({ params }: Props) {
         <h2 className="font-display text-2xl font-bold tracking-tight">Ratings & reviews</h2>
         <div className="mt-5 grid gap-8 lg:grid-cols-[360px_1fr]">
           <RatingSummary target={{ type: "product", id: p.id }} />
-          <ReviewList target={{ type: "product", id: p.id }} path={href} title="What buyers say" />
+          <MemberSwap load={reviewsForMe.bind(null, { type: "product", id: p.id }, href, "What buyers say")}>
+            <ReviewList target={{ type: "product", id: p.id }} path={href} title="What buyers say" visitor />
+          </MemberSwap>
         </div>
       </section>
       <TrackView kind="product" id={p.id} />
+      <ContentView kind="product" id={p.id} />
 
       {fromSeller.filter((x) => x.id !== p.id).length > 0 && (
         <section className="wrap mt-14">
@@ -323,4 +325,11 @@ export default async function ProductPage({ params }: Props) {
       <div className="h-14" />
     </div>
   );
+}
+
+// Public page: built once and shared (ISR), refreshed every 60 s so price / stock / badges stay current, and at once when staff or the
+// seller edit the product (revalidateProduct in src/lib/publicCache.ts). No cookies in here — see the comment in ProductPage.
+export const revalidate = 60;
+export function generateStaticParams() {
+  return []; // nothing at build time; each product is generated on its first visit, then cached
 }

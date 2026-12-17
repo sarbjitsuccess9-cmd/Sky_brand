@@ -3,6 +3,7 @@ import { ArrowRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { discountPercent, formatINR, initials } from "@/lib/format";
 import { resolveImage } from "@/lib/media";
+import { webpOf } from "@/lib/mediaWebp";
 import { Character, type CharacterPose } from "@/components/ui/characters";
 
 /* Small display pieces shared across the site, Engine and Admin. */
@@ -125,8 +126,19 @@ export function Card({ className, children }: { className?: string; children: Re
   return <div className={cn("rounded-2xl border border-line bg-white", className)}>{children}</div>;
 }
 
-/** Plain <img> with sensible defaults (lazy, async decode, cover). */
+/** Plain <img> with sensible defaults (lazy, async decode, cover). Photos in /media with a .webp copy are offered as WebP (smaller, same picture). */
 export function Img({ className, alt = "", src, ...p }: React.ImgHTMLAttributes<HTMLImageElement>) {
+  const url = typeof src === "string" || src == null ? resolveImage(src) : src;
+  const webp = typeof url === "string" ? webpOf(url) : null;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img alt={alt} loading="lazy" decoding="async" className={cn("object-cover", className)} src={typeof src === "string" || src == null ? resolveImage(src) : src} {...p} />;
+  const img = <img alt={alt} loading="lazy" decoding="async" className={cn("object-cover", className)} src={url} {...p} />;
+  // `contents`: the <picture> wrapper generates no box, so layout and CSS act on the <img> exactly as before.
+  return webp ? (
+    <picture className="contents">
+      <source srcSet={webp} type="image/webp" />
+      {img}
+    </picture>
+  ) : (
+    img
+  );
 }

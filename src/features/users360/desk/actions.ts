@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { one } from "@/lib/db";
-import { allow } from "@/lib/rateLimit";
+import { allowShared } from "@/lib/rateLimit";
 import { field } from "@/lib/utils";
 import { requirePermission } from "@/features/admin/access";
 import type { ActionResult } from "@/features/admin/types";
@@ -28,7 +28,7 @@ export async function createDeskRequestAction(_p: ActionResult, fd: FormData): P
   const details = field(fd, "details").trim().slice(0, 1500);
   if (!role || !Number.isFinite(id)) return fail("Pick a person first.");
   if (details.length < 4) return fail("Write what the person needs, in a line or two.");
-  if (!allow(`desk-req:${s.uid}`, 60, 60 * 60_000)) return fail("That is a lot of requests in an hour — slow down.");
+  if (!await allowShared(`desk-req:${s.uid}`, 60, 60 * 60_000)) return fail("That is a lot of requests in an hour — slow down.");
   const d = ROLE_DEFS[role];
   const p = await one<{ name: string; email: string | null; mobile: string | null }>(`SELECT ${d.name} AS name, ${d.email} AS email, ${d.mobile} AS mobile FROM ${d.table} WHERE id = ?`, [id]);
   if (!p) return fail("Account not found.");

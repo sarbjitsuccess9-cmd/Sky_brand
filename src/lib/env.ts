@@ -14,7 +14,10 @@ export const env = {
   },
   appUrl: read("APP_URL", "http://localhost:3000").replace(/\/$/, ""),
   sessionSecret: read("SESSION_SECRET"),
-  uploadDir: read("UPLOAD_DIR", "./storage/uploads"),
+  // ONE root for everything written to disk (uploads + storage/private/*). Point it at a mounted volume when you run several copies or move hosts.
+  storageDir: read("STORAGE_DIR", "./storage"),
+  // Public uploads (served at /uploads/...). Defaults to <STORAGE_DIR>/uploads; UPLOAD_DIR still wins when set.
+  uploadDir: read("UPLOAD_DIR", `${read("STORAGE_DIR", "./storage")}/uploads`),
   // Folder of the old PHP project (the one containing index.php, uploads/, images/). Lets the app show legacy images.
   legacyPublicDir: read("LEGACY_PUBLIC_DIR"),
   google: {

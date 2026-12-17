@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { exec, one, query } from "@/lib/db";
 import { field } from "@/lib/utils";
+import { privateRoot } from "@/lib/storage";
 import { requireRole } from "@/lib/session";
 import { audit } from "@/features/admin/audit";
 import { notify } from "@/features/notifications/notify";
@@ -128,7 +129,7 @@ export async function readNotice(_p: ActionResult, fd: FormData): Promise<Action
 }
 
 /* ── onboarding / KYC ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
-const KYC_DIR = path.join(process.cwd(), "storage", "private", "staff-kyc");
+const KYC_DIR = privateRoot("staff-kyc");
 const KYC_TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
 export async function saveOnboarding(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const g = await actor("staff", "edit");

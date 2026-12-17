@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { one, query } from "@/lib/db";
 import { sellerProductFilter, type Seller } from "./identity";
 
@@ -30,17 +31,25 @@ const DEFAULT_PROFILE: SellerProfile = {
   return_window_days: 7,
 };
 
-export async function getProfile(s: S): Promise<SellerProfile> {
+// The Seller layout, the page and shellCounts all read the profile in one request: one query per request (keyed by role + id).
+const profileOf = cache(async (role: string, id: number): Promise<SellerProfile> => {
   const r = await one<SellerProfile>(
     `SELECT store_tagline, logo, banner, default_courier_charge, free_shipping_over, default_eta_days, low_stock_threshold, return_window_days
      FROM seller_profiles WHERE seller_role = ? AND seller_id = ?`,
-    [s.role, s.id],
+    [role, id],
   );
   return r ? { ...r, default_courier_charge: Number(r.default_courier_charge), free_shipping_over: r.free_shipping_over === null ? null : Number(r.free_shipping_over) } : DEFAULT_PROFILE;
+});
+export async function getProfile(s: S): Promise<SellerProfile> {
+  return profileOf(s.role, s.id);
 }
 
 /** Badge counts for the nav. */
 export async function shellCounts(s: S) {
+  return shellCountsOf(s.role, s.id);
+}
+const shellCountsOf = cache(async (role: S["role"], id: number) => {
+  const s: S = { role, id };
   const f = sellerProductFilter(s);
   const threshold = (await getProfile(s)).low_stock_threshold;
   const [orders, stock, returns, reviews] = await Promise.all([
@@ -64,7 +73,7 @@ export async function shellCounts(s: S) {
     openReturns: Number(returns?.n ?? 0),
     unreplied: Number(reviews?.n ?? 0),
   };
-}
+});
 
 export async function unreadNotifications(s: S): Promise<number> {
   const r = await one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_notifications WHERE user_role = ? AND user_id = ? AND read_at IS NULL", [s.role, s.id]);

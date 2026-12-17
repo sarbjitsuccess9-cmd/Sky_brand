@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { publicChanged } from "@/lib/publicCache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { exec, one, query, transaction } from "@/lib/db";
@@ -88,6 +89,7 @@ export async function deletePostAction(fd: FormData) {
   const id = z.coerce.number().int().positive().parse(fd.get("id"));
   await exec("UPDATE sky_posts SET status = 'draft' WHERE id = ?", [id]); // unpublish, never hard-delete
   done("/admin/seo/content");
+  revalidatePath("/blog/[slug]", "page");
 }
 
 /** One-click: question → draft post with a skeleton the editor fills in. */
@@ -139,6 +141,7 @@ export async function saveSettingsAction(fd: FormData) {
   clearSeoCache();
   done("/admin/seo/settings");
   revalidatePath("/robots.txt");
+  revalidatePath("/", "layout"); // verification tags + analytics ids are in every cached public page
 }
 
 export async function saveSocialAction(fd: FormData) {
@@ -186,6 +189,7 @@ export async function savePageAction(fd: FormData) {
   });
   done("/admin/seo/pages");
   revalidatePath("/legal");
+  publicChanged("content"); // about / FAQ / local pages / legal are cached public pages
   redirect(`/admin/seo/pages/${d.slug}?saved=1`);
 }
 

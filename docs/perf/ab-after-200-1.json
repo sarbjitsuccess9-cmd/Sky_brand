@@ -1,0 +1,356 @@
+{
+ "label": "after-1",
+ "dir": "/tmp/claude-0/-home-user-Sky-brand/9789813f-7196-542e-afde-aefe4c42b7ef/scratchpad/after",
+ "node": "v22.23.5",
+ "cpus": 4,
+ "at": "2026-12-17T08:32:12.016Z",
+ "rssIdleMB": 199,
+ "runs": [
+  {
+   "conc": 200,
+   "seconds": 20,
+   "requests": 626,
+   "singleRequests": 258,
+   "rps": 31.3,
+   "errors": 0,
+   "redirects": 0,
+   "p50": 7172.6,
+   "p95": 20295.6,
+   "p99": 24245.1,
+   "max": 25240.8,
+   "single": {
+    "home": {
+     "path": "/",
+     "status": 200,
+     "bytes": 696962,
+     "first": 220.5,
+     "p50": 94.9,
+     "max": 149.3
+    },
+    "shop list": {
+     "path": "/shop",
+     "status": 200,
+     "bytes": 297913,
+     "first": 57.9,
+     "p50": 41.9,
+     "max": 58.9
+    },
+    "shop category": {
+     "path": "/shop/category/1-health-wellness",
+     "status": 200,
+     "bytes": 472206,
+     "first": 99.3,
+     "p50": 76.6,
+     "max": 95.6
+    },
+    "product page": {
+     "path": "/shop/p/6-aura-anc-wireless-headphones",
+     "status": 200,
+     "bytes": 275444,
+     "first": 94.7,
+     "p50": 52,
+     "max": 75.9
+    },
+    "search": {
+     "path": "/shop?q=lamp",
+     "status": 200,
+     "bytes": 149602,
+     "first": 31.2,
+     "p50": 27,
+     "max": 33.4
+    },
+    "blog": {
+     "path": "/blog",
+     "status": 200,
+     "bytes": 138708,
+     "first": 49.1,
+     "p50": 28.2,
+     "max": 36.4
+    },
+    "future": {
+     "path": "/future",
+     "status": 200,
+     "bytes": 229941,
+     "first": 54.2,
+     "p50": 28,
+     "max": 52.1
+    },
+    "you (landing)": {
+     "path": "/you",
+     "status": 200,
+     "bytes": 394613,
+     "first": 56.4,
+     "p50": 43.3,
+     "max": 58.4
+    },
+    "account (customer)": {
+     "path": "/account",
+     "status": 200,
+     "bytes": 179251,
+     "first": 88.6,
+     "p50": 34.1,
+     "max": 46.2
+    },
+    "account wishlist": {
+     "path": "/account/wishlist",
+     "status": 200,
+     "bytes": 89541,
+     "first": 21.8,
+     "p50": 21.9,
+     "max": 34.4
+    },
+    "engine home": {
+     "path": "/engine",
+     "status": 200,
+     "bytes": 172700,
+     "first": 122.3,
+     "p50": 47,
+     "max": 65.9
+    },
+    "engine products": {
+     "path": "/engine/products",
+     "status": 200,
+     "bytes": 99180,
+     "first": 49.4,
+     "p50": 33.8,
+     "max": 61.5
+    },
+    "engine orders": {
+     "path": "/engine/orders",
+     "status": 200,
+     "bytes": 212881,
+     "first": 55.4,
+     "p50": 45,
+     "max": 61.6
+    },
+    "seller hub": {
+     "path": "/seller",
+     "status": 200,
+     "bytes": 152008,
+     "first": 73.6,
+     "p50": 39.2,
+     "max": 73.8
+    },
+    "seller products": {
+     "path": "/seller/products",
+     "status": 200,
+     "bytes": 95616,
+     "first": 37.2,
+     "p50": 26.4,
+     "max": 69.3
+    },
+    "network home": {
+     "path": "/network",
+     "status": 200,
+     "bytes": 138573,
+     "first": 49.4,
+     "p50": 28.8,
+     "max": 35.1
+    },
+    "admin dashboard": {
+     "path": "/admin",
+     "status": 200,
+     "bytes": 232984,
+     "first": 105.6,
+     "p50": 54.4,
+     "max": 67.6
+    },
+    "admin orders": {
+     "path": "/admin/orders",
+     "status": 200,
+     "bytes": 180091,
+     "first": 38,
+     "p50": 29.1,
+     "max": 35.1
+    }
+   },
+   "perUrl": {
+    "home": {
+     "n": 112,
+     "p50": 7624.5,
+     "p95": 20788.1,
+     "p99": 20983.9,
+     "errors": 0,
+     "codes": {
+      "200": 112
+     }
+    },
+    "shop list": {
+     "n": 82,
+     "p50": 3562.4,
+     "p95": 15610.4,
+     "p99": 17218.8,
+     "errors": 0,
+     "codes": {
+      "200": 82
+     }
+    },
+    "shop category": {
+     "n": 34,
+     "p50": 9326.4,
+     "p95": 23462.8,
+     "p99": 24347.3,
+     "errors": 0,
+     "codes": {
+      "200": 34
+     }
+    },
+    "product page": {
+     "n": 89,
+     "p50": 10819.1,
+     "p95": 23228.6,
+     "p99": 24343,
+     "errors": 0,
+     "codes": {
+      "200": 89
+     }
+    },
+    "search": {
+     "n": 44,
+     "p50": 3430.4,
+     "p95": 15835.3,
+     "p99": 16480.6,
+     "errors": 0,
+     "codes": {
+      "200": 44
+     }
+    },
+    "blog": {
+     "n": 34,
+     "p50": 2467.8,
+     "p95": 14244.6,
+     "p99": 14374.1,
+     "errors": 0,
+     "codes": {
+      "200": 34
+     }
+    },
+    "future": {
+     "n": 20,
+     "p50": 2471.7,
+     "p95": 14847.3,
+     "p99": 14847.3,
+     "errors": 0,
+     "codes": {
+      "200": 20
+     }
+    },
+    "you (landing)": {
+     "n": 20,
+     "p50": 6085.9,
+     "p95": 19697.5,
+     "p99": 19697.5,
+     "errors": 0,
+     "codes": {
+      "200": 20
+     }
+    },
+    "account (customer)": {
+     "n": 29,
+     "p50": 3432.6,
+     "p95": 10751.2,
+     "p99": 16148.1,
+     "errors": 0,
+     "codes": {
+      "200": 29
+     }
+    },
+    "account wishlist": {
+     "n": 25,
+     "p50": 3010.9,
+     "p95": 17300.3,
+     "p99": 17513.2,
+     "errors": 0,
+     "codes": {
+      "200": 25
+     }
+    },
+    "engine home": {
+     "n": 41,
+     "p50": 12077.7,
+     "p95": 24203.4,
+     "p99": 25240.8,
+     "errors": 0,
+     "codes": {
+      "200": 41
+     }
+    },
+    "engine products": {
+     "n": 19,
+     "p50": 12456.8,
+     "p95": 24809.4,
+     "p99": 24809.4,
+     "errors": 0,
+     "codes": {
+      "200": 19
+     }
+    },
+    "engine orders": {
+     "n": 12,
+     "p50": 11907.5,
+     "p95": 24461,
+     "p99": 24461,
+     "errors": 0,
+     "codes": {
+      "200": 12
+     }
+    },
+    "seller hub": {
+     "n": 20,
+     "p50": 8968.9,
+     "p95": 22005.9,
+     "p99": 22005.9,
+     "errors": 0,
+     "codes": {
+      "200": 20
+     }
+    },
+    "seller products": {
+     "n": 12,
+     "p50": 8501.4,
+     "p95": 22010.1,
+     "p99": 22010.1,
+     "errors": 0,
+     "codes": {
+      "200": 12
+     }
+    },
+    "network home": {
+     "n": 8,
+     "p50": 8527.5,
+     "p95": 20295.6,
+     "p99": 20295.6,
+     "errors": 0,
+     "codes": {
+      "200": 8
+     }
+    },
+    "admin dashboard": {
+     "n": 20,
+     "p50": 8315.7,
+     "p95": 22422.9,
+     "p99": 22422.9,
+     "errors": 0,
+     "codes": {
+      "200": 20
+     }
+    },
+    "admin orders": {
+     "n": 5,
+     "p50": 5152.3,
+     "p95": 10361.3,
+     "p99": 10361.3,
+     "errors": 0,
+     "codes": {
+      "200": 5
+     }
+    }
+   },
+   "appCpuMsPerReq": 38.98,
+   "dbCpuMsPerReq": 9.92,
+   "rssPeakMB": 763,
+   "rssAvgMB": 535
+  }
+ ],
+ "rssAfterMB": 758
+}

@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { exec, one, query } from "@/lib/db";
+import { privateRoot } from "@/lib/storage";
 import { emitEvent } from "@/features/automation/emit";
 import { notify } from "@/features/notifications/notify";
 import { createCase } from "@/features/docmgmt/core";
@@ -141,7 +142,7 @@ async function financeStaff() {
 }
 
 // ── files ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const root = () => path.resolve(process.cwd(), "storage/private/books");
+const root = () => privateRoot("books");
 export type BooksFile = { id: number; owner_role: string; owner_id: number; filing_id: number | null; item_id: number | null; kind: string; name: string; stored: string; mime: string; size: number; uploaded_by: string; created_at: string };
 
 export async function saveBooksFile(owner: Owner, filingId: number, itemId: number | null, kind: "item" | "ack" | "attachment", file: File | null | undefined, by: string): Promise<number> {

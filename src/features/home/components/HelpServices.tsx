@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LazyVideo } from "@/components/ui/LazyVideo";
 import { ArrowUpRight, Bot, Coins, GraduationCap, Megaphone, Rocket, Store } from "lucide-react";
 import { Reveal } from "@/components/motion/Motion";
 import { media } from "@/lib/media";
@@ -16,16 +17,7 @@ const SERVICES = [
 export function HelpServices() {
   return (
     <section className="relative isolate overflow-hidden rounded-3xl bg-night px-5 py-12 text-white sm:px-10 sm:py-14">
-      <video
-        className="absolute inset-0 -z-20 size-full object-cover opacity-25"
-        src={media.video.workspace.src}
-        poster={media.video.workspace.poster}
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="metadata"
-      />
+      <LazyVideo className="absolute inset-0 -z-20 size-full object-cover opacity-25" src={media.video.workspace.src} poster={media.video.workspace.poster} />
       <div className="absolute inset-0 -z-10 bg-gradient-to-b from-night/70 via-night/85 to-night" />
       <div className="absolute -right-32 top-0 -z-10 size-[460px] rounded-full bg-violet/25 blur-[120px]" />
       <div className="absolute -left-32 bottom-0 -z-10 size-[460px] rounded-full bg-brand/30 blur-[120px]" />

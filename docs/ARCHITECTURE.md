@@ -70,3 +70,6 @@ The site is mobile-first with a bottom tab bar, safe-area padding, and a PWA man
 | `business_services/*` (eb_vendor_list, business_modules) | `/start` wizard, `/engine/*` |
 | `vendor/*`, `vendor_b2b/*`, `vendor_retail/*`, `franchise/*` | still served by PHP (legacy vendor tables untouched) |
 | `admin/*` | `/admin/*` (new staff panel; PHP admin keeps working) |
+
+## Public pages are cached (P2)
+Home, `/you`, product pages, blog posts, FAQ, compare, legal, `/in`, business types are static / ISR (`export const revalidate`, `generateStaticParams() { return [] }` for `[slug]` pages), not rendered per visitor. Rules: (1) nothing under `(site)/layout.tsx` or inside a cached page may read `cookies()` / `headers()` / `getSession()` — the signed-in header (account menu, bell, staff bypass of maintenance) is `components/layout/SessionIsland.tsx` (`sky_u` flag cookie → `/api/me`); (2) personal bits inside a cached page use `MemberSwap` + a server action; (3) after editing data a cached page shows, call `publicChanged(...)` / `revalidateProduct(id)` from `src/lib/publicCache.ts`; (4) `APP_URL` must be the real site URL **at build time** (canonical / JSON-LD URLs are baked into the cached HTML). Numbers, cache headers, Cloudflare rules: `docs/perf/FRONTEND.md`.

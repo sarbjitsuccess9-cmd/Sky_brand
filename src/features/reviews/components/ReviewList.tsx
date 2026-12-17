@@ -13,8 +13,9 @@ import { HelpfulButton, ReplyForm, ReportButton, WriteReviewForm } from "./Revie
  *   <ReviewList target={{ type: "business", role: "entrepreneur", id: store.id }} />
  * `path` is revalidated after a review or reply so the page updates straight away.
  */
-export async function ReviewList({ target, path, limit = 8, title = "Reviews" }: { target: TargetRef; path?: string; limit?: number; title?: string }) {
-  const [session, reviews] = await Promise.all([getSession(), listReviews(target, { limit, sort: "helpful" })]);
+export async function ReviewList({ target, path, limit = 8, title = "Reviews", visitor = false }: { target: TargetRef; path?: string; limit?: number; title?: string; visitor?: boolean }) {
+  // visitor: the signed-out view, used inside cached pages (no cookies read). The signed-in view is swapped in by <MemberSwap>.
+  const [session, reviews] = await Promise.all([visitor ? Promise.resolve(null) : getSession(), listReviews(target, { limit, sort: "helpful" })]);
   const who = session ? { role: session.role, uid: session.uid } : null;
   const [voted, mine, elig, canReply] = await Promise.all([
     votedIds(reviews.map((r) => r.id), who),

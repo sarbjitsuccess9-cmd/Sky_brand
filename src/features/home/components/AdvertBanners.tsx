@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LazyVideo } from "@/components/ui/LazyVideo";
 import { ArrowRight, Play } from "lucide-react";
 import { Img } from "@/components/ui/Bits";
 import { media } from "@/lib/media";
@@ -21,7 +22,7 @@ export function AdvertBanners({ banners }: { banners: Banner[] }) {
             className={`group relative isolate flex min-h-[280px] flex-col justify-end overflow-hidden rounded-3xl bg-night p-6 text-white sm:p-8 ${k === 0 ? "lg:row-span-1" : ""}`}
           >
             {video ? (
-              <video className="absolute inset-0 -z-10 size-full object-cover transition-transform duration-[1.4s] group-hover:scale-105" src={video.src} poster={video.poster} autoPlay muted loop playsInline preload="metadata" />
+              <LazyVideo className="absolute inset-0 -z-10 size-full object-cover transition-transform duration-[1.4s] group-hover:scale-105" src={video.src} poster={video.poster} />
             ) : (
               <Img src={b.image_path} alt="" className="absolute inset-0 -z-10 size-full transition-transform duration-[1.4s] group-hover:scale-110" />
             )}

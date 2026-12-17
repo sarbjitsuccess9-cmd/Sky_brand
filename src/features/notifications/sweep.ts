@@ -2,6 +2,7 @@ import "server-only";
 import { exec, one, query } from "@/lib/db";
 import { emailEnabled, sendEmail } from "@/features/email/mailer";
 import { env } from "@/lib/env";
+import { withDbLock } from "@/lib/lock";
 import { runDueBroadcasts } from "./broadcast";
 import { sendOnChannel } from "./core";
 import { notifyTemplate } from "./notify";
@@ -19,6 +20,12 @@ import type { Channel } from "./types";
 export type SweepResult = { plans: number; webinars: number; broadcasts: number; quiet: number; digests: number; purged: number };
 
 export async function runNotificationSweep(): Promise<SweepResult> {
+  // Several app copies may call this at once (cron on each host): only one runs the sweep, the others return zeros.
+  const r = await withDbLock("notifications.sweep", sweepOnce);
+  return r.ran ? r.value : { plans: 0, webinars: 0, broadcasts: 0, quiet: 0, digests: 0, purged: 0 };
+}
+
+async function sweepOnce(): Promise<SweepResult> {
   const out: SweepResult = { plans: 0, webinars: 0, broadcasts: 0, quiet: 0, digests: 0, purged: 0 };
   const step = async (name: string, fn: () => Promise<number>, key: keyof SweepResult) => {
     try {

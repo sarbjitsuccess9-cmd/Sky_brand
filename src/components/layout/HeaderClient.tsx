@@ -38,7 +38,7 @@ import { cn } from "@/lib/utils";
 import { idSlug } from "@/lib/format";
 import { resolveImage } from "@/lib/media";
 import type { Category } from "@/features/catalog/queries";
-import type { Session } from "@/lib/session";
+import { useMe } from "./SessionIsland";
 import { inboxPath } from "@/features/notifications/types";
 
 const YOU_PATHS = ["/you", "/start", "/engine"];
@@ -264,11 +264,12 @@ function Dot({ n }: { n: number }) {
 }
 
 /* ── Account menu ─────────────────────────────────────────────────────────────────────── */
-export function AccountMenu({ session }: { session: Session | null }) {
+export function AccountMenu() {
+  const session = useMe();
   const [open, setOpen] = useState(false);
   if (!session) {
     return (
-      <Link href="/login" className="hidden h-10 items-center gap-2 rounded-full px-3 text-[13px] font-semibold text-ink transition hover:bg-mist md:flex">
+      <Link href="/login" data-guest className="hidden h-10 items-center gap-2 rounded-full px-3 text-[13px] font-semibold text-ink transition hover:bg-mist md:flex">
         <User className="size-5" /> Sign in
       </Link>
     );
@@ -365,7 +366,8 @@ export function MobileSearch() {
 }
 
 /* ── Mobile drawer menu ───────────────────────────────────────────────────────────────── */
-export function MobileMenu({ categories, session }: { categories: Category[]; session: Session | null }) {
+export function MobileMenu({ categories }: { categories: Category[] }) {
+  const session = useMe();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);

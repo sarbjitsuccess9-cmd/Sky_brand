@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { exec, query } from "@/lib/db";
+import { memo } from "@/lib/memo";
 import { parseSettings } from "./scoring";
 import type { Highlight, RankSettings } from "./types";
 
@@ -8,8 +9,10 @@ import type { Highlight, RankSettings } from "./types";
 
 const rawSettings = cache(async (): Promise<Record<string, string>> => {
   try {
-    const rows = await query<{ setting_key: string; setting_value: string }>("SELECT setting_key, setting_value FROM sky_rank_settings");
-    return Object.fromEntries(rows.map((r) => [r.setting_key, r.setting_value]));
+    return await memo("rank:settings", 30_000, async () => {
+      const rows = await query<{ setting_key: string; setting_value: string }>("SELECT setting_key, setting_value FROM sky_rank_settings");
+      return Object.fromEntries(rows.map((r) => [r.setting_key, r.setting_value]));
+    }, ["sky_rank_settings"]);
   } catch {
     return {}; // table missing (migration not applied yet): defaults keep the site working
   }
@@ -26,11 +29,13 @@ export async function saveSetting(key: string, value: string, description?: stri
 }
 
 /** Active highlights right now (window checked in SQL; scope/slot/target checked in scoring.ts). */
+// Cached 10 s in-process (the start/end window is evaluated when it loads, so a highlight begins/ends within 10 s of its time);
+// creating, editing or pausing one (a write to sky_highlights) drops the cache at once.
 export const getActiveHighlights = cache(async (): Promise<Highlight[]> => {
   try {
-    return await query<Highlight>(
+    return await memo("rank:highlights", 10_000, () => query<Highlight>(
       `SELECT * FROM sky_highlights WHERE is_active = 1 AND (starts_at IS NULL OR starts_at <= NOW()) AND (ends_at IS NULL OR ends_at >= NOW())`,
-    );
+    ), ["sky_highlights"]);
   } catch {
     return [];
   }

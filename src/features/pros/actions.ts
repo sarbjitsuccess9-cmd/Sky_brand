@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { exec, one } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 import { field } from "@/lib/utils";
-import { allow } from "@/lib/rateLimit";
+import { allowShared } from "@/lib/rateLimit";
 import { emitEvent } from "@/features/automation/emit";
 import { notifyStaff, notifyTemplate } from "@/features/notifications/notify";
 import { encryptSensitive } from "@/features/funding/crypto";
@@ -106,7 +106,7 @@ export async function removeServiceAction(_p: ActionResult, fd: FormData): Promi
 /* ── Verification papers ─────────────────────────────────────────────────────────────── */
 export async function uploadKycAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const pro = await me();
-  if (!allow(`pro-kyc:${pro.id}`, 12, 60 * 60_000)) return fail("Too many uploads — try again in a little while.");
+  if (!await allowShared(`pro-kyc:${pro.id}`, 12, 60 * 60_000)) return fail("Too many uploads — try again in a little while.");
   const kind = ["licence", "id_proof", "pan", "address", "photo", "other"].includes(field(fd, "kind")) ? field(fd, "kind") : "other";
   let saved;
   try { saved = await savePrivate(fd.get("file") as File | null, "kyc"); } catch (e) { return fail(e instanceof PrivateFileError ? e.message : "We couldn't save that file."); }
@@ -124,7 +124,7 @@ export async function uploadKycAction(_p: ActionResult, fd: FormData): Promise<A
 /* ── Enquiries: pick / pass / hand back ──────────────────────────────────────────────── */
 export async function pickEnquiryAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const pro = await me();
-  if (!allow(`pro-pick:${pro.id}`, 40, 60 * 60_000)) return fail("Slow down — too many picks in an hour.");
+  if (!await allowShared(`pro-pick:${pro.id}`, 40, 60 * 60_000)) return fail("Slow down — too many picks in an hour.");
   const enquiryId = Number(field(fd, "enquiry_id"));
   const r = await pickEnquiry(pro.id, enquiryId);
   if (!r.ok) return fail(r.error);

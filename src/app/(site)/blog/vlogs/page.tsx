@@ -17,3 +17,7 @@ export default async function Vlogs() {
     </>
   );
 }
+
+// Public page: built once and shared by every visitor (ISR), refreshed in the background every 600s and right away when staff edit it
+// (revalidatePath in the admin actions / src/lib/publicCache.ts). Must stay free of cookies()/headers(): personal bits belong in client islands.
+export const revalidate = 600;

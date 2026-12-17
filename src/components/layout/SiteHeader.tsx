@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { Flame, GraduationCap, Headphones, Package, Rocket, Search, Store, Truck } from "lucide-react";
-import { getSession } from "@/lib/session";
 import { listCategories } from "@/features/catalog/queries";
 import { getAppConfig } from "@/features/appConfig/queries";
 import { AnnouncementBar } from "@/features/appConfig/components/AnnouncementBar";
-import { PanelBell } from "@/features/notifications/components/PanelBell";
 import { Logo } from "./Logo";
 import { AccountMenu, CartIcons, MegaMenu, MobileMenu, MobileSearch, ScopeLoaderHost, ScopeToggle } from "./HeaderClient";
+import { HeaderBell } from "./SessionIsland";
 
 const NAV = [
   { href: "/shop", label: "Products" },
@@ -23,7 +22,8 @@ const NAV = [
 ];
 
 export async function SiteHeader() {
-  const [session, categories, config] = await Promise.all([getSession(), listCategories(), getAppConfig()]);
+  // Cached/shared page: nothing here may depend on who is looking — the member view (account menu, bell) is filled in by the browser (SessionIsland).
+  const [categories, config] = await Promise.all([listCategories(), getAppConfig()]);
   return (
     <header className="sticky top-0 z-40 pt-safe">
       <ScopeLoaderHost />
@@ -48,7 +48,7 @@ export async function SiteHeader() {
       {/* Main bar */}
       <div className="relative border-b border-line bg-white/90 backdrop-blur-xl">
         <div className="wrap flex h-16 items-center gap-2 sm:gap-3 lg:h-[72px] lg:gap-6">
-          <MobileMenu categories={categories} session={session} />
+          <MobileMenu categories={categories} />
           <Logo />
           <form action="/shop" className="hidden h-12 flex-1 items-center rounded-full border border-line bg-mist pl-2 transition focus-within:border-brand focus-within:bg-white focus-within:ring-4 focus-within:ring-brand/10 lg:flex">
             <select name="cat" aria-label="Category" className="h-9 max-w-40 rounded-full bg-white px-3 text-[13px] font-medium text-ink shadow-card outline-none">
@@ -66,8 +66,8 @@ export async function SiteHeader() {
             <ScopeToggle className="mr-1 hidden sm:grid" />
             <ScopeToggle size="sm" className="mr-0.5 sm:hidden" />
             <MobileSearch />
-            {session && <PanelBell tone="light" className="max-sm:hidden" />}
-            <AccountMenu session={session} />
+            <HeaderBell className="max-sm:hidden" />
+            <AccountMenu />
             <CartIcons />
           </div>
         </div>

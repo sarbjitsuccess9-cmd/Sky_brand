@@ -1,5 +1,4 @@
 import Link from "next/link";
-import QRCode from "qrcode";
 import { QrCode } from "lucide-react";
 import { requireRole } from "@/lib/session";
 import { env } from "@/lib/env";
@@ -18,7 +17,7 @@ export default async function SharePage({ searchParams }: { searchParams: Promis
   if (!m) return null;
   const picked = products.find((p) => String(p.id) === sp.product) ?? products[0];
   const url = `${env.appUrl}/signup?as=network&sponsor=${encodeURIComponent(m.code)}${picked ? `&product=${picked.id}` : ""}`;
-  const qr = await QRCode.toDataURL(url, { margin: 1, width: 360, color: { dark: "#060a14", light: "#ffffff" } });
+  const qr = await (await import("qrcode")).default.toDataURL(url, { margin: 1, width: 360, color: { dark: "#060a14", light: "#ffffff" } });
   return (
     <>
       <PageTitle eyebrow="Share & earn" title="Pick a product," accent="share the link." />

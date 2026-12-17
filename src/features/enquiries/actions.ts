@@ -6,7 +6,7 @@ import { requirePermission } from "@/features/admin/access";
 import { flag } from "@/features/admin/flags";
 import { audit } from "@/features/admin/audit";
 import type { ActionResult } from "@/features/admin/types";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
 import { field } from "@/lib/utils";
 import { autoOffer, closeEnquiry, createEnquiry, grantCredits, logEvent, offerTo, pick, release, setting, upsertPartner } from "./core";
@@ -19,7 +19,7 @@ export async function submitEnquiryAction(_p: EnquiryState, fd: FormData): Promi
   if (field(fd, "website")) return { ok: true, code: "ENQ-SENT" }; // honeypot
   const ip = await clientIp();
   const limit = await setting("max_per_ip_hour", 5);
-  if (!allow(`enquiry:${ip}`, limit, 60 * 60_000)) return { error: "You've sent a few requests already — please wait a little before sending another." };
+  if (!await allowShared(`enquiry:${ip}`, limit, 60 * 60_000)) return { error: "You've sent a few requests already — please wait a little before sending another." };
   const s = await getSession();
   const owner = s && s.role !== "admin" ? { role: s.role, id: s.uid } : null;
   const ref = field(fd, "ref").replace(/[^a-z0-9:_-]/gi, "").slice(0, 60) || null;

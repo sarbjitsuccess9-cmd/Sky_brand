@@ -1,5 +1,6 @@
 import "server-only";
 import { query } from "@/lib/db";
+import { memo } from "@/lib/memo";
 import { parseFeatures } from "@/lib/format";
 import type { PlanMatrix } from "./planRows";
 
@@ -62,6 +63,11 @@ const toPlan = (r: Row): Plan => ({
 
 /** Active Business Engine plans in display order. Falls back to every active eb_vendor plan if details are missing. */
 export async function listEnginePlans(): Promise<Plan[]> {
+  // Shared in-process cache (30 s); an edit in Admin → Plans writes subscription_plans / sky_plan_details and drops it at once.
+  return memo("plans:engine", 30_000, loadEnginePlans, ["subscription_plans", "sky_plan_details"]);
+}
+
+async function loadEnginePlans(): Promise<Plan[]> {
   let rows: Row[] = [];
   try {
     rows = await query<Row>(

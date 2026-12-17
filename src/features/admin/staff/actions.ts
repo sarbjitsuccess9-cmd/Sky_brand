@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { exec, one, query, transaction } from "@/lib/db";
 import { env } from "@/lib/env";
 import { hashPassword, verifyPassword } from "@/lib/password";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { createSession, requireRole } from "@/lib/session";
 import { field } from "@/lib/utils";
 import { sendMail } from "@/features/auth/mail";
@@ -394,7 +394,7 @@ export async function deleteRole(_p: ActionResult, fd: FormData): Promise<Action
 /* ── My account (any signed-in staff) ─────────────────────────────────────────── */
 export async function changeOwnPassword(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const s = await requireRole("admin", "/admin/account");
-  if (!allow(`admin-pw:${s.uid}`, 8, 10 * 60_000)) return fail("Too many tries. Wait a few minutes.");
+  if (!await allowShared(`admin-pw:${s.uid}`, 8, 10 * 60_000)) return fail("Too many tries. Wait a few minutes.");
   const cur = field(fd, "current");
   const pw = field(fd, "password");
   if (pw !== field(fd, "confirm")) return fail("The two new passwords don't match.");
@@ -439,7 +439,7 @@ export async function saveMyWidgets(_p: ActionResult, fd: FormData): Promise<Act
 export async function acceptInvite(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const token = field(fd, "token");
   const pw = field(fd, "password");
-  if (!allow(`admin-invite:${await clientIp()}`, 10, 10 * 60_000)) return fail("Too many tries. Wait a few minutes.");
+  if (!await allowShared(`admin-invite:${await clientIp()}`, 10, 10 * 60_000)) return fail("Too many tries. Wait a few minutes.");
   if (pw !== field(fd, "confirm")) return fail("The two passwords don't match.");
   const e = validPassword(pw);
   if (e) return fail(e);

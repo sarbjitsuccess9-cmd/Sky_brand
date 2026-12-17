@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { transaction } from "@/lib/db";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { destroySession, getSession } from "@/lib/session";
 import { getAccount } from "@/features/accounts/registry";
 import { activeProgramFor } from "./lookup";
@@ -32,7 +32,7 @@ export async function switchProgramAction(_prev: SwitchState, fd: FormData): Pro
   const to = parsed.data.to as (typeof PROGRAM_ROLES)[number];
   const from = session.role as (typeof PROGRAM_ROLES)[number];
   if (to === from) return { error: "You're already in this program." };
-  if (!allow(`switch:${session.uid}`, 5, 60 * 60_000)) return { error: "Too many changes in a short time. Please try again in an hour." };
+  if (!await allowShared(`switch:${session.uid}`, 5, 60 * 60_000)) return { error: "Too many changes in a short time. Please try again in an hour." };
 
   const acc = await getAccount(from, session.uid);
   if (!acc) return { error: "We couldn't find your account. Please sign in again." };
@@ -57,7 +57,7 @@ export async function switchProgramAction(_prev: SwitchState, fd: FormData): Pro
 
 /** Wizard / sign-up helper: does this email or mobile already belong to a program? */
 export async function checkProgramAction(email: string, mobile: string): Promise<ProgramCheck> {
-  if (!allow(`program-check:${await clientIp()}`, 40, 10 * 60_000)) return { found: false };
+  if (!await allowShared(`program-check:${await clientIp()}`, 40, 10 * 60_000)) return { found: false };
   const e = String(email ?? "").trim().toLowerCase().slice(0, 190);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && String(mobile ?? "").replace(/\D/g, "").length < 8) return { found: false };
   const p = await activeProgramFor(e, mobile);

@@ -1,5 +1,7 @@
 import "server-only";
+import { cache } from "react";
 import { exec, one, query } from "@/lib/db";
+import { invalidate, memo } from "@/lib/memo";
 
 /**
  * FEATURE SWITCHES — `sky_feature_flags`, edited at /admin/flags.
@@ -13,21 +15,20 @@ export type FeatureFlag = { flag_key: string; label: string; description: string
 export const FLAG_SCOPES = ["global", "customer", "engine", "seller", "network", "admin"] as const;
 
 const TTL = 8_000;
-let cache: { at: number; map: Map<string, boolean> } | null = null;
 
-async function load(): Promise<Map<string, boolean>> {
-  if (cache && Date.now() - cache.at < TTL) return cache.map;
+// Shared in-process cache (8 s) built once per request; a write to sky_feature_flags (setFlag, a migration through this app)
+// drops it immediately in this process and within ~2 s in the others (src/lib/memo.ts).
+const load = cache(async (): Promise<Map<string, boolean>> => {
   try {
-    const rows = await query<{ flag_key: string; enabled: number }>("SELECT flag_key, enabled FROM sky_feature_flags");
-    cache = { at: Date.now(), map: new Map(rows.map((r) => [r.flag_key, r.enabled === 1])) };
+    const rows = await memo("flags:all", TTL, () => query<{ flag_key: string; enabled: number }>("SELECT flag_key, enabled FROM sky_feature_flags"), ["sky_feature_flags"]);
+    return new Map(rows.map((r) => [r.flag_key, r.enabled === 1]));
   } catch {
-    cache = { at: Date.now(), map: new Map() };
+    return new Map();
   }
-  return cache.map;
-}
+});
 
 export function clearFlagCache() {
-  cache = null;
+  invalidate("sky_feature_flags");
 }
 
 export async function flag(key: string, fallback = false): Promise<boolean> {

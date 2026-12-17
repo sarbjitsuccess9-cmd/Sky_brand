@@ -1,0 +1,63 @@
+# Caddy: automatic HTTPS (Let's Encrypt), compression, security headers, and load-balancing across every app copy.
+# DOMAIN and ACME_EMAIL come from the environment (docker-compose.yml).
+{
+	email {$ACME_EMAIL}
+
+	servers {
+		# Only Cloudflare's published ranges may tell us who the real visitor is (CF-Connecting-IP).
+		# If you do not use Cloudflare, this list is simply never matched. https://www.cloudflare.com/ips/
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Security headers. "?" = only when the app has not already set the header itself.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		?X-Content-Type-Options "nosniff"
+		?X-Frame-Options "SAMEORIGIN"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(self), payment=(self)"
+		-Server
+		-X-Powered-By
+	}
+
+	# Fingerprinted build files never change: browsers (and Cloudflare) may keep them for a year.
+	@immutable path /_next/static/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	# Photos / video / fonts that ship with the app.
+	@assets path /media/* /fonts/* /brand/*
+	header @assets ?Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+
+	# Uploads (server actions go up to 12 MB; videos by staff go through /api/admin/mlm-media).
+	request_body {
+		max_size 64MB
+	}
+
+	reverse_proxy {
+		# "docker compose up -d --scale app=3": Caddy re-reads the DNS name `app` every 5 s and balances over all copies.
+		dynamic a {
+			name app
+			port 3000
+			refresh 5s
+			versions ipv4
+		}
+		lb_policy least_conn
+		lb_try_duration 5s
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 120s
+		}
+		# Hand the app ONE trustworthy visitor IP (rate limits and tracking read x-forwarded-for); a spoofed header from the browser is dropped.
+		header_up X-Forwarded-For {client_ip}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

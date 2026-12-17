@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { PoolConnection } from "mysql2/promise";
 import { exec, one, query, transaction } from "@/lib/db";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
 import { sendEmail } from "@/features/email/mailer";
 import { emailPromoted, emailRegistration } from "./notify";
@@ -66,7 +66,7 @@ export async function registerAction(_p: WebinarActionResult, fd: FormData): Pro
   const parsed = registerSchema.safeParse(formObj(fd));
   if (!parsed.success) return fail(firstIssue(parsed.error));
   const d = parsed.data;
-  if (!allow(`webinar-reg:${await clientIp()}`, 20, 60 * 60 * 1000)) return fail("Too many registrations from this network. Please try again in a while.");
+  if (!await allowShared(`webinar-reg:${await clientIp()}`, 20, 60 * 60 * 1000)) return fail("Too many registrations from this network. Please try again in a while.");
   const s = await getSession();
   const member = s && s.role !== "admin" ? s : null;
 
@@ -174,7 +174,7 @@ export async function feedbackAction(_p: WebinarActionResult, fd: FormData): Pro
 export async function proposeWebinarAction(_p: WebinarActionResult, fd: FormData): Promise<WebinarActionResult> {
   const s = await getSession();
   if (!s || s.role === "admin") return fail("Log in with your member account to host a webinar.");
-  if (!allow(`webinar-propose:${s.role}:${s.uid}`, 5, 24 * 60 * 60 * 1000)) return fail("You've sent several proposals today. Please wait for our team to review them.");
+  if (!await allowShared(`webinar-propose:${s.role}:${s.uid}`, 5, 24 * 60 * 60 * 1000)) return fail("You've sent several proposals today. Please wait for our team to review them.");
   const parsed = webinarSchema.safeParse(formObj(fd));
   if (!parsed.success) return fail(firstIssue(parsed.error));
   const d = parsed.data;

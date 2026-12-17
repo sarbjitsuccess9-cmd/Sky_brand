@@ -1,6 +1,7 @@
 import "server-only";
 import { exec, one, query } from "@/lib/db";
 import { env } from "@/lib/env";
+import { withDbLock } from "@/lib/lock";
 import { absUrl, isPublicHttpsSite, siteUrl } from "./site";
 import { getSeoSettings, seoNum } from "./settings";
 import { allEntries } from "./sitemapData";
@@ -211,6 +212,11 @@ async function questionsToday(): Promise<number> {
 }
 
 export async function runDaily(opts: { fetchPages?: boolean } = {}): Promise<DailySummary> {
+  const locked = await withDbLock("seo.daily", () => runDailyOnce(opts));
+  return locked.ran ? locked.value : { skipped: true, note: "already running on another instance" };
+}
+
+async function runDailyOnce(opts: { fetchPages?: boolean }): Promise<DailySummary> {
   const started = await one<{ t: string }>("SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS t");
   const runStart = started!.t;
   await exec("INSERT INTO sky_seo_runs (run_date, started_at) VALUES (CURDATE(), NOW()) ON DUPLICATE KEY UPDATE started_at = NOW(), finished_at = NULL");

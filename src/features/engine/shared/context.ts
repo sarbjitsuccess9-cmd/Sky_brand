@@ -38,10 +38,11 @@ export type ActionResult = { ok?: boolean; error?: string; message?: string; id?
 export const ok = (message: string, id?: number): ActionResult => ({ ok: true, message, id, at: Date.now() });
 export const fail = (error: string): ActionResult => ({ ok: false, error, at: Date.now() });
 
-export async function unreadTeamMessages(uid: number): Promise<number> {
+// Asked by the Engine layout AND by the page in the same request: one query per request.
+export const unreadTeamMessages = cache(async (uid: number): Promise<number> => {
   const r = await one<{ n: number }>("SELECT COUNT(*) AS n FROM eb_messages WHERE user_id = ? AND sender = 'team' AND read_at IS NULL", [uid]);
   return Number(r?.n ?? 0);
-}
+});
 
 export type MyCategory = { id: number; name: string; own: number };
 /** Marketplace categories + the entrepreneur's own categories. */

@@ -24,6 +24,16 @@ export function uploadRoot() {
   return path.resolve(process.cwd(), env.uploadDir);
 }
 
+/** Root of everything the app writes outside /uploads (env STORAGE_DIR, default ./storage). */
+export function storageRoot() {
+  return path.resolve(process.cwd(), env.storageDir);
+}
+
+/** Private (never publicly served) folder: privateRoot("pro") → <STORAGE_DIR>/private/pro */
+export function privateRoot(...parts: string[]) {
+  return path.join(storageRoot(), "private", ...parts);
+}
+
 export async function saveUpload(file: File | null | undefined, folder: string): Promise<string | null> {
   if (!file || typeof file === "string" || file.size === 0) return null;
   const ext = ALLOWED[file.type];

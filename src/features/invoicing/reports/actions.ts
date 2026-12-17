@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exec, one, query, transaction } from "@/lib/db";
 import { env } from "@/lib/env";
-import { allow } from "@/lib/rateLimit";
+import { allowShared } from "@/lib/rateLimit";
 import { sendEmail } from "@/features/email/mailer";
 import type { Owner } from "../types";
 import { rupees, todayISO, fmtDate } from "../money";
@@ -26,7 +26,7 @@ async function ctx(): Promise<Ctx | string> {
   } catch (e) {
     return e instanceof Error ? e.message : "Please sign in again.";
   }
-  if (!allow(`inv-rep:${access.owner.role}:${access.owner.id}`, 240, 60_000)) return "Slow down a little — try again in a minute.";
+  if (!await allowShared(`inv-rep:${access.owner.role}:${access.owner.id}`, 240, 60_000)) return "Slow down a little — try again in a minute.";
   return { owner: access.owner, actorRole: access.actor.role, actorId: access.actor.id, access };
 }
 const audit = (o: Owner, a: { actorRole: string; actorId: number }, invoiceId: number, action: string, summary: string) =>
@@ -206,7 +206,7 @@ export async function sendReminders(input: { ids: number[] }): Promise<Res<{ sen
   if (typeof c === "string") return bad(c);
   const p = bulkIds.safeParse(input);
   if (!p.success) return bad("Pick up to 200 bills.");
-  if (!allow(`inv-remind:${c.owner.role}:${c.owner.id}`, 60, 3_600_000)) return bad("That's plenty of reminders for one hour — try later.");
+  if (!await allowShared(`inv-remind:${c.owner.role}:${c.owner.id}`, 60, 3_600_000)) return bad("That's plenty of reminders for one hour — try later.");
   const biz = (await one<{ business_name: string }>("SELECT business_name FROM inv_owners WHERE owner_role = ? AND owner_id = ?", [c.owner.role, c.owner.id]))?.business_name || "Sky Brand";
   let sent = 0;
   let skipped = 0;

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse, type NextRequest } from "next/server";
 import { one } from "@/lib/db";
+import { privateRoot } from "@/lib/storage";
 import { requirePermission } from "@/features/admin/access";
 import { audit } from "@/features/admin/audit";
 
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
   const key = (req.nextUrl.searchParams.get("k") ?? "").slice(0, 30);
   const r = await one<{ doc_file: string | null; doc_name: string | null }>("SELECT doc_file, doc_name FROM sky_staff_onboarding WHERE user_id = ? AND item_key = ?", [uid, key]);
   if (!r?.doc_file) return new NextResponse("No document.", { status: 404 });
-  const buf = await readFile(path.join(process.cwd(), "storage", "private", "staff-kyc", path.basename(r.doc_file))).catch(() => null);
+  const buf = await readFile(path.join(privateRoot("staff-kyc"), path.basename(r.doc_file))).catch(() => null);
   if (!buf) return new NextResponse("File missing.", { status: 404 });
   await audit({ action: "staff.kyc_view", module: "staff", targetType: "staff", targetId: uid, detail: key });
   const ext = r.doc_file.split(".").pop();

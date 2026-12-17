@@ -2,6 +2,7 @@ import "server-only";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
+import { privateRoot } from "@/lib/storage";
 
 // Private files (KYC papers, deliverables) live OUTSIDE the public /uploads folder and are only served by /api/pro/file/* after an ownership check.
 const ALLOWED: Record<string, string> = {
@@ -12,7 +13,7 @@ const ALLOWED: Record<string, string> = {
 const MAX = 15 * 1024 * 1024;
 export class PrivateFileError extends Error {}
 
-const root = () => path.resolve(process.cwd(), "storage/private/pro");
+const root = () => privateRoot("pro");
 
 export async function savePrivate(file: File | null | undefined, folder: "kyc" | "deliverables"): Promise<{ path: string; name: string; mime: string; size: number } | null> {
   if (!file || typeof file === "string" || file.size === 0) return null;

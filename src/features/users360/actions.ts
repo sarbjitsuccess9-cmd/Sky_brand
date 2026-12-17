@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { exec, one, query, transaction } from "@/lib/db";
 import { env } from "@/lib/env";
-import { allow, clientIp } from "@/lib/rateLimit";
+import { allowShared, clientIp } from "@/lib/rateLimit";
 import { forgetRevocation } from "@/lib/sessionRevoke";
 import { field } from "@/lib/utils";
 import { requirePermission, type Action } from "@/features/admin/access";
@@ -178,7 +178,7 @@ export async function passwordResetAction(_p: ActionResult, fd: FormData): Promi
   await guard(t.role, "edit");
   const row = await one<{ email: string | null; name: string | null }>(`SELECT ${ROLE_DEFS[t.role].email} AS email, ${ROLE_DEFS[t.role].name} AS name FROM ${ROLE_DEFS[t.role].table} WHERE id = ?`, [t.id]);
   if (!row?.email || !row.email.includes("@")) return fail("This account has no e-mail on file to send a reset link to.");
-  if (!allow(`cs-reset:${t.role}:${t.id}`, 3, 60 * 60_000)) return fail("A reset link was already sent a few times this hour.");
+  if (!await allowShared(`cs-reset:${t.role}:${t.id}`, 3, 60 * 60_000)) return fail("A reset link was already sent a few times this hour.");
   const token = randomBytes(32).toString("base64url");
   await exec("INSERT INTO sky_password_resets (role, user_id, token_hash, expires_at, request_ip) VALUES (?, ?, ?, NOW() + INTERVAL 1 HOUR, ?)", [t.role, t.id, sha256(token), (await clientIp()).slice(0, 45)]);
   const sent = await sendMail({
@@ -215,7 +215,7 @@ export async function adjustWalletAction(_p: ActionResult, fd: FormData): Promis
   const reason = reasonOf(fd, 8);
   if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 100000) return fail("Enter an amount between ₹1 and ₹1,00,000 (use − to deduct).");
   if (!reason) return fail("Explain the adjustment (at least 8 characters) — the member can see it on their ledger.");
-  if (!allow(`cs-wallet:${s.uid}`, 20, 60 * 60_000)) return fail("Too many adjustments this hour.");
+  if (!await allowShared(`cs-wallet:${s.uid}`, 20, 60 * 60_000)) return fail("Too many adjustments this hour.");
   const w = await one<{ balance: number }>("SELECT balance FROM mlm_wallets WHERE member_id = ?", [t.id]);
   if (amount < 0 && (w?.balance ?? 0) + amount < 0) return fail("That would take the wallet below zero.");
   await adjustWallet(t.id, amount, reason, s.uid);
@@ -284,7 +284,7 @@ export async function revealAction(roleRaw: string, id: number, key: string, rea
   await requirePermission(ROLE_DEFS[role].module, "view");
   const reason = reasonRaw.trim().slice(0, 300);
   if (reason.length < 3) return { ok: false, message: "Pick or type a reason first." };
-  if (!allow(`cs-reveal:${s.uid}`, 40, 60_000)) return { ok: false, message: "Slow down — too many reveals in a minute." };
+  if (!await allowShared(`cs-reveal:${s.uid}`, 40, 60_000)) return { ok: false, message: "Slow down — too many reveals in a minute." };
 
   let value: string | null = null;
   let kind: "text" | "file" = "text";

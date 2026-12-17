@@ -1,10 +1,20 @@
 import "server-only";
 import { cache } from "react";
 import { query } from "@/lib/db";
+import { memo } from "@/lib/memo";
 import { CONFIG, CONFIG_KEYS, DEFAULTS, FLAG_KEYS, type AppConfig, type ConfigKey, type FlagKey } from "./schema";
 
 /** All settings, validated; anything missing or invalid falls back to DEFAULTS. Cached per request. */
 export const getAppConfig = cache(async (): Promise<AppConfig> => {
+  // Parsed once and shared by every request for up to 30 s; Admin → App settings (a write to sky_app_config) drops it at once.
+  try {
+    return await memo("appconfig:parsed", 30_000, loadAppConfig, ["sky_app_config"]);
+  } catch {
+    return structuredClone(DEFAULTS);
+  }
+});
+
+async function loadAppConfig(): Promise<AppConfig> {
   const out: AppConfig = structuredClone(DEFAULTS);
   let rows: { key: string; value: string }[] = [];
   try {
@@ -25,7 +35,7 @@ export const getAppConfig = cache(async (): Promise<AppConfig> => {
     }
   }
   return out;
-});
+}
 
 export async function isFeatureOn(flag: FlagKey): Promise<boolean> {
   return (await getAppConfig()).flags[flag] !== false;

@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { exec, one } from "@/lib/db";
-import { allow } from "@/lib/rateLimit";
+import { allowShared } from "@/lib/rateLimit";
 import { planAtLeast } from "@/features/home/planRank";
 import type { InvoicingAccess } from "../owner";
 import type { Owner } from "../types";
@@ -40,7 +40,7 @@ export async function apiAuth(req: NextRequest, need: "read" | "write" = "read")
 
   const bearer = /^Bearer\s+(\S{20,200})$/i.exec(req.headers.get("authorization") ?? "")?.[1];
   if (bearer) {
-    if (!allow(`inv-api-key:${ip(req)}`, 300, 60_000)) return apiError(429, "rate_limited", "Too many requests. Try again in a minute.", { "Retry-After": "60" });
+    if (!await allowShared(`inv-api-key:${ip(req)}`, 300, 60_000)) return apiError(429, "rate_limited", "Too many requests. Try again in a minute.", { "Retry-After": "60" });
     const hash = createHash("sha256").update(bearer).digest("hex");
     const k = await one<{ id: number; owner_role: string; owner_id: number; scopes: string }>("SELECT id, owner_role, owner_id, scopes FROM inv_api_keys WHERE key_hash = ? AND is_revoked = 0", [hash]);
     if (!k) return apiError(401, "invalid_key", "That API key is not valid.");
@@ -69,7 +69,7 @@ export async function apiAuth(req: NextRequest, need: "read" | "write" = "read")
     }
   }
   if (!planAtLeast(plan, "ignite")) return apiError(402, "plan_required", "Invoicing comes with the Ignite plan and above.");
-  if (!allow(`inv-api:${owner.role}:${owner.id}`, 120, 60_000)) return apiError(429, "rate_limited", "Too many requests. Try again in a minute.", { "Retry-After": "60" });
+  if (!await allowShared(`inv-api:${owner.role}:${owner.id}`, 120, 60_000)) return apiError(429, "rate_limited", "Too many requests. Try again in a minute.", { "Retry-After": "60" });
   if (need === "write" && !scopes.includes("write")) return apiError(403, "read_only_key", "This API key can only read.");
 
   const access: InvoicingAccess = { owner, actor, allowed: true, plan, name };

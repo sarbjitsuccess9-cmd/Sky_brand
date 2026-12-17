@@ -26,7 +26,10 @@ export async function sessionRevoked(role: string, uid: number, issuedAt: number
     }
     hit = { at: now, before };
     cache.set(key, hit);
-    if (cache.size > 5000) for (const [k, v] of cache) if (now - v.at > TTL) cache.delete(k);
+    if (cache.size > 5000) {
+      for (const [k, v] of cache) if (now - v.at > TTL) cache.delete(k);
+      if (cache.size > 5000) cache.clear(); // hard cap: never grow without bound
+    }
   }
   return hit.before !== null && (issuedAt ?? 0) <= hit.before;
 }

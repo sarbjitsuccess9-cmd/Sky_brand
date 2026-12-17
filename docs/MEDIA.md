@@ -28,11 +28,16 @@ import { media, businessImage } from "@/lib/media";
 JPEGs are progressive mozjpeg at quality ~80 with metadata stripped. Videos are 8–15 s, `-movflags +faststart`,
 and every video has a poster `.jpg` with the same name.
 
+## Lighter copies (WebP + hero thumbs)
+
+`npm run media:optimize` writes a `.webp` next to every JPEG (about 30% fewer bytes, same picture) and 64×64 hero button thumbnails in `hero/thumbs/`, and lists them in `src/lib/mediaWebp.json`. `<Img>`, the home hero and the product gallery offer the WebP to browsers that can show it and keep the JPEG as fallback. **After adding or swapping a photo, run it again and commit the new `.webp`** — a photo that is not listed is simply served as the JPEG. Videos below the fold use `LazyVideo` (starts downloading ~400 px before it scrolls into view; the poster shows meanwhile).
+
 ## Swap a file (no code change)
 
 1. Prepare the replacement at the size in the table above (crop to fill, keep the subject centred).
 2. Save it over the old file **with the same name**, e.g. `public/media/products/p-perfume.jpg`.
 3. Update its row in `public/media/CREDITS.md` (or delete the row if it is your own photo).
+4. Run `npm run media:optimize`; if browsers/Cloudflare still show the old picture, purge that URL (media files are cached 7 days in browsers, 30 days on a CDN).
 
 To add a new slot: put the file in the right folder, add a key to `src/lib/media.ts`, add a prompt entry to
 `scripts/media-prompts.json`, and a credits row.

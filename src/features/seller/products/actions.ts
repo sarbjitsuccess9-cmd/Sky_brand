@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateProduct } from "@/lib/publicCache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { exec, one, transaction } from "@/lib/db";
@@ -170,6 +171,7 @@ export async function saveProductAction(_prev: ActionResult, fd: FormData): Prom
     await notifySeller(seller, { kind: "stock", title: `${v.name} is low on stock`, body: `${v.stock} left — restock to stay visible in search.`, link: "/seller/inventory" });
   }
   revalidatePath("/seller", "layout");
+  await revalidateProduct(productId, v.name);
   if (!v.id) redirect(`/seller/products/${productId}?created=1`);
   return ok("Product saved", productId);
 }
@@ -180,6 +182,7 @@ export async function toggleProductAction(fd: FormData) {
   const status = fd.get("status") === "1" ? 1 : 0;
   await exec(`UPDATE product_list SET status = ?, date_updated = NOW() WHERE id = ? AND ${ownerColumn(seller)} = ?`, [status, id, seller.id]);
   revalidatePath("/seller", "layout");
+  await revalidateProduct(id);
 }
 
 export async function deleteProductAction(fd: FormData) {
@@ -187,6 +190,7 @@ export async function deleteProductAction(fd: FormData) {
   const id = z.coerce.number().int().positive().parse(fd.get("id"));
   await exec(`UPDATE product_list SET delete_flag = 1, status = 0, date_updated = NOW() WHERE id = ? AND ${ownerColumn(seller)} = ?`, [id, seller.id]);
   revalidatePath("/seller", "layout");
+  await revalidateProduct(id);
   redirect("/seller/products?deleted=1");
 }
 
@@ -208,6 +212,7 @@ export async function adjustStockAction(_prev: ActionResult, fd: FormData): Prom
     await notifySeller(seller, { kind: "stock", title: `${row.name} is low on stock`, body: `${next} left.`, link: "/seller/inventory" });
   }
   revalidatePath("/seller", "layout");
+  await revalidateProduct(s.data.id, row.name);
   return ok(`${row.name}: ${next} in stock`);
 }
 

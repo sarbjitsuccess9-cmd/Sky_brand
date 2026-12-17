@@ -5,6 +5,7 @@ function dtf(tz: string) {
   let f = fmtCache.get(tz);
   if (!f) {
     f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    if (fmtCache.size > 100) fmtCache.clear();
     fmtCache.set(tz, f);
   }
   return f;
