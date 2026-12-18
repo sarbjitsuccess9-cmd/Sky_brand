@@ -471,30 +471,59 @@ function tabOn(href: string, p: string) {
 export function MobileTabBar({ items }: { items?: { href: string; label: string; icon: string; center?: boolean }[] }) {
   const pathname = usePathname();
   const { count, ready } = useCart();
+  const [typing, setTyping] = useState(false); // hide while a text field is focused so the keyboard never sits on top of a second bar
+  const [away, setAway] = useState(false); // slides down while reading (scrolling down), comes back on any scroll up
   // Items come from Admin → App settings ("tabbar"); the default is the classic five.
   const tabs = (items && items.length >= 3 ? items : DEFAULT_TABS).map((t) => ({ ...t, Icon: TAB_ICON[t.icon] ?? Home, on: tabOn(t.href, pathname) }));
+
+  useEffect(() => {
+    const field = (t: EventTarget | null) => t instanceof HTMLElement && (t.matches("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), textarea, select, [contenteditable=true]"));
+    const inn = (e: FocusEvent) => field(e.target) && setTyping(true);
+    const out = () => setTyping(false);
+    let last = window.scrollY;
+    const scroll = () => {
+      const y = window.scrollY, d = y - last;
+      if (Math.abs(d) < 12) return; // ignore jitter
+      setAway(d > 0 && y > 160);
+      last = y;
+    };
+    document.addEventListener("focusin", inn);
+    document.addEventListener("focusout", out);
+    window.addEventListener("scroll", scroll, { passive: true });
+    return () => { document.removeEventListener("focusin", inn); document.removeEventListener("focusout", out); window.removeEventListener("scroll", scroll); };
+  }, []);
+  useEffect(() => setAway(false), [pathname]); // a new page always starts with the bar visible
+
+  const tap = (e: React.MouseEvent, href: string, on: boolean) => {
+    try { (window as unknown as { Capacitor?: { Plugins?: { Haptics?: { impact?: (o: { style: string }) => void } } } }).Capacitor?.Plugins?.Haptics?.impact?.({ style: "LIGHT" }); } catch { /* not in the app */ }
+    if (on && pathname === href.split("?")[0]) { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); } // tapping the current tab goes back to the top, like a native app
+  };
+
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white/90 pb-safe backdrop-blur-xl lg:hidden" aria-label="App navigation">
-      <div className="mx-auto grid max-w-md" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
-        {tabs.map(({ href, label, Icon, on, center }) => {
-          return (
-            <Link key={href} href={href} className="relative flex flex-col items-center gap-0.5 pb-2 pt-2 text-[10px] font-semibold">
-              {center ? (
-                <span className={cn("-mt-6 grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-brand to-glow text-white shadow-glow transition", on && "scale-105")}>
-                  <Icon className="size-5" />
-                </span>
-              ) : (
-                <span className="relative">
-                  <Icon className={cn("size-[22px] transition", on ? "text-brand" : "text-muted")} />
-                  {href === "/cart" && ready && count > 0 && (
-                    <span className="absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[9px] text-white">{count}</span>
-                  )}
-                </span>
-              )}
-              <span className={on ? "text-brand" : "text-muted"}>{label}</span>
-            </Link>
-          );
-        })}
+    <nav
+      className={cn("fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white/95 pb-safe shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.18)] backdrop-blur-xl transition-transform duration-300 lg:hidden", (typing || away) && "translate-y-full")}
+      aria-label="App navigation"
+      data-tabbar
+    >
+      <div className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+        {tabs.map(({ href, label, Icon, on, center }) => (
+          <Link key={href} href={href} onClick={(e) => tap(e, href, on)} aria-current={on ? "page" : undefined} aria-label={href === "/cart" && ready && count > 0 ? `${label}, ${count} items` : label}
+            className="group relative flex min-h-[58px] touch-manipulation select-none flex-col items-center justify-center gap-0.5 text-[11px] font-semibold leading-none active:scale-95 [-webkit-tap-highlight-color:transparent]">
+            {center ? (
+              <span className={cn("-mt-6 grid size-[52px] place-items-center rounded-2xl bg-gradient-to-br from-brand to-glow text-white shadow-glow ring-4 ring-white transition", on && "scale-105")}>
+                <Icon className="size-[22px]" />
+              </span>
+            ) : (
+              <span className={cn("relative grid h-8 w-14 place-items-center rounded-full transition-colors", on ? "bg-brand/10" : "group-active:bg-mist")}>
+                <Icon className={cn("size-[22px] transition", on ? "text-brand" : "text-muted")} strokeWidth={on ? 2.4 : 2} />
+                {href === "/cart" && ready && count > 0 && (
+                  <span className="absolute right-1.5 top-0 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-white ring-2 ring-white">{count > 99 ? "99+" : count}</span>
+                )}
+              </span>
+            )}
+            <span className={cn(on ? "text-brand" : "text-muted", center && "mt-0.5")}>{label}</span>
+          </Link>
+        ))}
       </div>
     </nav>
   );

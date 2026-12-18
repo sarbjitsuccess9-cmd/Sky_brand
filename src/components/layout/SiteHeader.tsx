@@ -50,7 +50,9 @@ export async function SiteHeader() {
       <div className="relative border-b border-line bg-white/90 backdrop-blur-xl">
         <div className="wrap flex h-16 items-center gap-2 sm:gap-3 lg:h-[72px] lg:gap-6">
           <MobileMenu categories={categories} />
-          <OccasionLogo />
+          {/* Narrow phones (under 400px): the round mark instead of the full wordmark, so menu, switch, search and cart all fit on one row. */}
+          <OccasionLogo className="max-[399px]:hidden" />
+          <OccasionLogo compact className="hidden max-[399px]:flex" />
           <form action="/shop" {...({ toolname: "search_products", tooldescription: "Search Sky Brand products and services by keyword." } as Record<string, string>)} className="hidden h-12 flex-1 items-center rounded-full border border-line bg-mist pl-2 transition focus-within:border-brand focus-within:bg-white focus-within:ring-4 focus-within:ring-brand/10 lg:flex">
             <select name="cat" aria-label="Category" className="h-9 max-w-40 rounded-full bg-white px-3 text-[13px] font-medium text-ink shadow-card outline-none">
               <option value="">All</option>
@@ -63,9 +65,9 @@ export async function SiteHeader() {
               <Search className="size-4" />
             </button>
           </form>
-          <div className="ml-auto flex items-center gap-0.5 sm:gap-1 lg:ml-0">
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1 lg:ml-0">
             <ScopeToggle className="mr-1 hidden sm:grid" />
-            <ScopeToggle size="sm" className="mr-0.5 sm:hidden" />
+            <ScopeToggle size="sm" className="mr-0.5 max-[399px]:w-[96px] sm:hidden" />
             <MobileSearch />
             <HeaderBell className="max-sm:hidden" />
             <AccountMenu />

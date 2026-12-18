@@ -23,17 +23,20 @@ var b=el.querySelector("[data-slow-hide]");if(b)b.addEventListener("click",funct
 export function SlowLoader() {
   return (
     <>
-      <div id="sky-slow" role="status" aria-live="polite" className="fixed inset-0 z-[200] hidden flex-col items-center justify-center gap-5 bg-white/95 px-6 text-center backdrop-blur-sm">
-        <div className="aspect-[540/716] w-[min(72vw,300px)] overflow-hidden rounded-3xl bg-mist shadow-lift">
-          {/* The source is added by the script only when this screen opens (nothing is downloaded before that). */}
+      {/* Phones: the clip fills the whole screen (cover), text sits over a soft fade at the bottom. From sm up: a centred card. */}
+      <div id="sky-slow" role="status" aria-live="polite" className="fixed inset-0 z-[200] hidden items-center justify-center bg-white sm:flex-col sm:gap-5 sm:bg-white/95 sm:px-6 sm:text-center sm:backdrop-blur-sm">
+        {/* The source is added by the script only when this screen opens (nothing is downloaded before that). */}
+        <div className="absolute inset-0 sm:static sm:aspect-[540/716] sm:w-[300px] sm:overflow-hidden sm:rounded-3xl sm:bg-mist sm:shadow-lift">
           {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
           <video data-src="/media/brand/loading.mp4" poster="/media/brand/loading-poster.webp" muted loop playsInline preload="none" aria-hidden className="size-full object-cover" />
         </div>
-        <p className="font-display text-2xl font-bold tracking-tight text-ink">
-          Loading<span className="inline-block w-6 text-left" aria-hidden><span className="animate-pulse">...</span></span>
-        </p>
-        <p className="max-w-xs text-[14px] text-muted">This is taking a little longer than usual. Please keep this page open, it will appear in a moment.</p>
-        <button type="button" data-slow-hide className="text-[13px] font-semibold text-brand underline underline-offset-4">Hide this</button>
+        <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 bg-gradient-to-t from-white via-white/90 to-transparent px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-24 text-center sm:static sm:gap-5 sm:bg-none sm:p-0">
+          <p className="font-display text-2xl font-bold tracking-tight text-ink">
+            Loading<span className="inline-block w-6 text-left" aria-hidden><span className="animate-pulse">...</span></span>
+          </p>
+          <p className="max-w-xs text-[14px] text-muted">This is taking a little longer than usual. Please keep this page open, it will appear in a moment.</p>
+          <button type="button" data-slow-hide className="mt-1 rounded-full px-4 py-2 text-[13px] font-semibold text-brand underline underline-offset-4">Hide this</button>
+        </div>
       </div>
       <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />
     </>
