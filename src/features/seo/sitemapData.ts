@@ -1,3 +1,4 @@
+import { publicVideos } from "@/features/youtube/queries";
 import "server-only";
 import { query } from "@/lib/db";
 import { idSlug, slugify } from "@/lib/format";
@@ -10,8 +11,8 @@ import { getGuide, listGuides, localBundle, localGate, localStores, placesWithIt
 
 // URL inventory behind /sitemap.xml (index), /sitemap/<kind>-<n>.xml chunks, the daily job and llms.txt.
 export const CHUNK = 5000;
-export type SitemapEntry = { loc: string; lastmod?: string; images?: string[]; video?: { title: string; description: string; thumbnail: string; content: string; duration?: number | null }; changefreq?: string; priority?: number };
-export const KINDS = ["pages", "posts", "products", "categories", "business", "stores", "courses", "webinars", "experts", "local"] as const;
+export type SitemapEntry = { loc: string; lastmod?: string; images?: string[]; video?: { title: string; description: string; thumbnail: string; content?: string; player?: string; duration?: number | null }; changefreq?: string; priority?: number };
+export const KINDS = ["pages", "posts", "products", "categories", "business", "stores", "courses", "webinars", "experts", "local", "videos"] as const;
 export type Kind = (typeof KINDS)[number];
 
 const PUB_STORE = storeListedSql("anon", "e.id");
@@ -43,6 +44,16 @@ async function pagesEntries(): Promise<SitemapEntry[]> {
   for (const v of svc) out.push(stat(`/services/${v.slug}`, isoOf(v.updated_at), 0.6));
   const seen = new Set<string>();
   return out.filter((e) => (seen.has(e.loc) ? false : (seen.add(e.loc), true)));
+}
+
+async function videoEntries(): Promise<SitemapEntry[]> {
+  const vids = await publicVideos(1000);
+  const out: SitemapEntry[] = vids.length ? [stat("/videos", undefined, 0.6)] : [];
+  for (const v of vids) out.push({
+    loc: absUrl(`/videos/${v.slug}`), lastmod: isoOf(v.published_at ?? undefined), priority: 0.6,
+    video: { title: v.title, description: v.description.slice(0, 2000), thumbnail: `https://i.ytimg.com/vi/${v.youtube_id}/hqdefault.jpg`, player: `https://www.youtube.com/embed/${v.youtube_id}` },
+  });
+  return out;
 }
 
 async function postsEntries(): Promise<SitemapEntry[]> {
@@ -163,6 +174,7 @@ export async function sitemapEntries(kind: Kind, chunk: number): Promise<Sitemap
     case "webinars": return slice(await webinarEntries());
     case "experts": return slice(await expertEntries());
     case "local": return slice(await localEntries());
+    case "videos": return slice(await videoEntries());
   }
 }
 
@@ -179,6 +191,6 @@ export async function allEntries(): Promise<(SitemapEntry & { kind: Kind })[]> {
 export function entryXml(e: SitemapEntry, esc: (s: string) => string): string {
   return `<url><loc>${esc(e.loc)}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ""}${e.priority ? `<priority>${e.priority.toFixed(1)}</priority>` : ""}` +
     (e.images ?? []).map((i) => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`).join("") +
-    (e.video ? `<video:video><video:thumbnail_loc>${esc(e.video.thumbnail)}</video:thumbnail_loc><video:title>${esc(e.video.title.slice(0, 100))}</video:title><video:description>${esc(e.video.description.slice(0, 2000))}</video:description><video:content_loc>${esc(e.video.content)}</video:content_loc>${e.video.duration ? `<video:duration>${e.video.duration}</video:duration>` : ""}</video:video>` : "") +
+    (e.video ? `<video:video><video:thumbnail_loc>${esc(e.video.thumbnail)}</video:thumbnail_loc><video:title>${esc(e.video.title.slice(0, 100))}</video:title><video:description>${esc(e.video.description.slice(0, 2000))}</video:description>${e.video.content ? `<video:content_loc>${esc(e.video.content)}</video:content_loc>` : ""}${e.video.player ? `<video:player_loc>${esc(e.video.player)}</video:player_loc>` : ""}${e.video.duration ? `<video:duration>${e.video.duration}</video:duration>` : ""}</video:video>` : "") +
     "</url>";
 }
