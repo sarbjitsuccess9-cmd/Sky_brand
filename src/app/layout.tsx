@@ -1,3 +1,4 @@
+import { SlowLoader } from "@/components/ui/SlowLoader";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-IN" suppressHydrationWarning className={`${bricolage.variable} ${inter.variable} ${instrument.variable} ${jetbrains.variable}`}>
       <body>
+        <SlowLoader /> {/* "Loading" animation, shown only if a page keeps people waiting more than 20 seconds */}
         <SiteDesignStyle /> {/* staff edits from Admin → Developer (renders nothing until something is changed) */}
         <ToastProvider>{children}</ToastProvider>
         <NativeBridge />

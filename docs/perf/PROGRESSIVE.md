@@ -15,3 +15,7 @@ Goal: on slow phones the visitor sees (and can use) the first screen immediately
 Measured (Chromium, 4× CPU throttle, home): first contentful paint ≈ 430 ms on a 390 px phone; no console errors; sections render correctly while scrolling.
 
 Rule of thumb for new pages: server-render the content, keep client islands small and below the fold, add `cv` to long lists, never put a `loading.tsx` on a public indexable route.
+
+## "Still loading" screen (20 s)
+`src/components/ui/SlowLoader.tsx` (rendered first in the root layout): if the first page load, or a panel skeleton (`PanelSkeleton` → `SlowLoadHook`), keeps someone waiting more than 20 seconds, a full-screen card shows the Sky Brand animation (`public/media/brand/loading.mp4`, ~650 KB, 540×716, no audio, poster `loading-poster.webp`) with the word "Loading…" and a "Hide this" link. Nothing is downloaded before that moment (`preload="none"`, the `src` is added when the screen opens). `window.skySlow.start()/stop()` are counted; the first load stops on the window `load` event. Reduced-motion visitors get the poster, not the video. To change the delay edit `SLOW_AFTER_MS`; to change the clip, replace the two files (keep the paths).
+Public routes still have no `loading.tsx`, so soft navigations between public pages are covered only by the first-load timer.

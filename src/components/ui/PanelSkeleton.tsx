@@ -1,3 +1,5 @@
+import { SlowLoadHook } from "./SlowLoadHook";
+
 /** Instant placeholder shown inside a panel while its page data loads. The sidebar/header (layout) are already on screen, so the user sees
  *  the shell first and the content streams in right after. Pure CSS, no JavaScript. */
 export function PanelSkeleton() {
@@ -18,6 +20,7 @@ export function PanelSkeleton() {
         ))}
       </div>
       <span className="sr-only">Loading…</span>
+      <SlowLoadHook /> {/* after 20 s of waiting, the full-screen "Loading" animation opens */}
     </div>
   );
 }

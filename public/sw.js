@@ -4,7 +4,7 @@
  *  - /api/*, auth pages, account/engine/admin/seller/... and every non-GET request: never touched (no private data on disk).
  *  - Updates: a new worker waits; the page shows "Update available" and sends SKIP_WAITING, then reloads.
  */
-const VERSION = "v1";
+const VERSION = "v2"; // v2: video/range requests are no longer cached (a cached full response cannot answer a browser's Range request, so videos under /media/brand failed)
 const STATIC = "sky-static-" + VERSION;
 const PRECACHE = "sky-precache-" + VERSION;
 const OFFLINE_URL = "/offline";
@@ -49,6 +49,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js") return; // dynamic / private: straight to the network
+  if (req.headers.has("range") || /\.(?:mp4|webm|mov|m4v|mp3)$/i.test(url.pathname)) return; // media is streamed with Range requests: let the browser and CDN handle it
 
   if (req.mode === "navigate") {
     e.respondWith(
