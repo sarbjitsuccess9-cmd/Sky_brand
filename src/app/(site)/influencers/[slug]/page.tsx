@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BadgeCheck, ExternalLink, MapPin, Megaphone, ShieldCheck, Star } from "lucide-react";
@@ -12,7 +13,7 @@ import { PlatformBadge, RateList } from "@/features/influencers/components/Bits"
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = await creatorBySlug((await params).slug);
-  return c ? { title: `${c.display_name} · Creator`, description: c.headline ?? undefined } : { title: "Creator" };
+  return c ? buildMetadata({ title: `${c.display_name}: creator profile`, description: c.headline ? `${c.headline}. Creator on Sky Brand: see channels, topics and work with them on a brief.` : `${c.display_name} is a creator on Sky Brand: see channels, topics and hire them for a brand brief.`, path: `/influencers/${c.slug}`, kicker: "Creator" }) : { title: "Creator", robots: { index: false } };
 }
 
 export default async function CreatorProfile({ params }: Props) {

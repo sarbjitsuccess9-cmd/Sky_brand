@@ -24,15 +24,32 @@ export type MetaInput = {
   kicker?: string;
 };
 
+const TITLE_SUFFIX = " · Sky Brand";
+/** Search results cut titles at ~60 characters: keep the " · Sky Brand" suffix only when it fits, otherwise use the title alone (never over 60). */
+export function fitTitle(title: string, absolute = false): Metadata["title"] {
+  const t = title.replace(/\s+/g, " ").trim();
+  if (absolute || t.length + TITLE_SUFFIX.length > 60) return { absolute: truncate(t, 60) };
+  return t;
+}
+
+const DESC_PAD = "Explore it on Sky Brand, India's marketplace and Business Engine for founders and sellers.";
+/** Meta descriptions work best at 120-160 characters: short ones get a plain closing sentence, long ones are cut at a word. */
+export function fitDescription(desc: string | null | undefined, fallback: string): string {
+  let t = (desc ?? "").replace(/\s+/g, " ").trim() || fallback.replace(/\s+/g, " ").trim();
+  if (t.length < 120) t = `${t.replace(/[.!?…]*$/, ".")} ${DESC_PAD}`;
+  if (t.length < 120) t = `${t} Free to browse and easy to start.`;
+  return truncate(t, 160);
+}
+
 export const ogCard = (title: string, kicker = "Sky Brand") => `/og?title=${encodeURIComponent(truncate(title, 90))}&kicker=${encodeURIComponent(truncate(kicker, 40))}`;
 
 /** One helper for every page's <head>: canonical, Open Graph, Twitter card, robots, pagination, hreflang. */
 export function buildMetadata(i: MetaInput): Metadata {
-  const description = truncate(i.description, 160);
+  const description = fitDescription(i.description, i.title);
   const image = i.image || ogCard(i.title, i.kicker);
   const keywords = Array.isArray(i.keywords) ? i.keywords.join(", ") : i.keywords || undefined;
   const m: Metadata = {
-    title: i.absoluteTitle ? { absolute: i.title } : i.title,
+    title: fitTitle(i.title, i.absoluteTitle),
     description,
     keywords,
     alternates: { canonical: i.path, ...(i.languages ? { languages: i.languages } : {}) },

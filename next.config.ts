@@ -37,6 +37,21 @@ const SECURITY_HEADERS = [
 // Signed-in areas: never stored by a browser, proxy or CDN, never indexed.
 const PRIVATE_AREAS = ["/admin/:path*", "/engine/:path*", "/seller/:path*", "/network/:path*", "/franchise/:path*", "/pro/:path*", "/account/:path*", "/checkout/:path*", "/api/me", "/api/v1/me", "/api/notifications/:path*"];
 
+// ── Agent discovery (Round 9) ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+// RFC 8288 Link header on the homepage: where an agent finds the site summary, the Markdown version, the sitemap and the MCP server card.
+const AGENT_LINKS = [
+  '</llms.txt>; rel="describedby"; type="text/plain"',
+  '</index.md>; rel="alternate"; type="text/markdown"',
+  '</sitemap.xml>; rel="sitemap"; type="application/xml"',
+  '</.well-known/mcp/server-card.json>; rel="mcp-server-card"; type="application/json"',
+  '</api/mcp>; rel="service-desc"; type="application/json"',
+].join(", ");
+// Public pages can answer `Accept: text/markdown` (src/proxy.ts), so shared caches must key them on Accept.
+const NEGOTIABLE = "/((?!_next/|api/|admin|engine|seller|network|franchise|pro/|account|checkout|cart|login|signup|media/|fonts/|icons/|uploads/|pdf-fonts/|pdfjs/|demo/|\\.well-known/)[^.]*)";
+// One canonical host: www.<apex> permanently redirects to APP_URL (duplicate hosts split ranking signals).
+const appHost = (() => { try { return new URL(process.env.APP_URL || "").hostname; } catch { return ""; } })();
+const canonicalOrigin = (() => { try { return new URL(process.env.APP_URL || "").origin; } catch { return ""; } })();
+
 const nextConfig: NextConfig = {
   // Lets several dev servers run side by side (NEXT_DIST_DIR=.next-a npm run dev -- -p 3001).
   distDir: process.env.NEXT_DIST_DIR || ".next",
@@ -45,7 +60,16 @@ const nextConfig: NextConfig = {
   ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   // IndexNow ownership file: /<SEO_INDEXNOW_KEY>.txt is served by the SEO module (404 unless the key matches).
   async rewrites() {
-    return [{ source: "/:key([A-Za-z0-9-]{8,128}).txt", destination: "/api/seo/indexnow-key/:key" }];
+    return [
+      { source: "/:key([A-Za-z0-9-]{8,128}).txt", destination: "/api/seo/indexnow-key/:key" },
+      // Markdown twin of any public page: /index.md, /faq.md, /blog/some-post.md
+      { source: "/index.md", destination: "/api/md?path=/" },
+      { source: "/:p(.+)\\.md", destination: "/api/md?path=/:p" },
+    ];
+  },
+  async redirects() {
+    if (!appHost || appHost === "localhost" || appHost.startsWith("www.") || /^[\d.]+$/.test(appHost)) return [];
+    return [{ source: "/:path*", has: [{ type: "host" as const, value: `www.${appHost}` }], destination: `${canonicalOrigin}/:path*`, permanent: true }];
   },
   // P2 (front-end weight): gzip on (Cloudflare re-compresses with brotli), no framework banner header.
   compress: true,
@@ -73,6 +97,9 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=60, stale-while-revalidate=600" }],
       })),
+      { source: NEGOTIABLE, headers: [{ key: "Vary", value: "Accept" }] },
+      { source: "/", headers: [{ key: "Link", value: AGENT_LINKS }, { key: "Vary", value: "Accept" }] },
+      { source: "/index.md", headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=300, stale-while-revalidate=3600" }] },
       { source: "/manifest.webmanifest", headers: [{ key: "Cache-Control", value: "public, max-age=86400, s-maxage=86400" }] },
       { source: "/robots.txt", headers: [{ key: "Cache-Control", value: "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400" }] },
     ];

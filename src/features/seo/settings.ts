@@ -41,6 +41,9 @@ export const SEO_DEFAULTS: Record<string, string> = {
   stale_days: "180",
   stale_min_views: "50",
   indexnow_enabled: "1",
+  // robots.txt Content-Signal line (contentsignals.org): what crawlers may do with the content. Same allow-all stance as the AI-bot rows below;
+  // set "search=yes, ai-input=yes, ai-train=no" here to keep search + AI answers but opt out of model training.
+  content_signal: "search=yes, ai-input=yes, ai-train=yes",
   ...Object.fromEntries(AI_BOTS.map((b) => [b.key, "allow"])),
 };
 

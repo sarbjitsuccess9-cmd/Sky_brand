@@ -14,7 +14,7 @@ import { ApplyFundingButton, NewCampaignButton } from "@/features/engine/growth/
 import { PLAN_LABEL, planAtLeast, type PlanTier } from "@/features/home/planRank";
 import { isOnTrial } from "@/features/accounts/entrepreneurs";
 import { Badge, EmptyState } from "@/components/ui/Bits";
-import { Reveal } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { formatCompact, formatDate, formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

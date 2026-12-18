@@ -9,7 +9,7 @@ import { AuthScreen } from "@/features/auth/components/AuthForms";
 import { listShopTypes } from "@/features/accounts/vendors";
 import { listProTypeOptions } from "@/features/pros/queries";
 
-export const metadata: Metadata = { title: "Create account" };
+export const metadata: Metadata = { title: "Create account", robots: { index: false, follow: true } };
 
 // /signup?as=<type>&next=/path · network invites: /signup?as=network&sponsor=MNET25
 export default async function SignupPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarPlus, ChevronDown, Clock, Download, ExternalLink, FileText, Globe2, MapPin, Presentation, Star, Video } from "lucide-react";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const w = await getWebinar((await params).slug);
   if (!w) return { title: "Webinar not found" };
   const title = `${w.title}${w.city ? ` · ${w.city}` : ""}`;
-  return { title, description: w.summary ?? w.subtitle ?? undefined, alternates: { canonical: `/webinars/${w.slug}` }, openGraph: { title, description: w.summary ?? undefined, images: w.cover ? [w.cover] : undefined } };
+  return buildMetadata({ title, description: w.summary ?? w.subtitle ?? `${w.title}: a webinar on Sky Brand.`, path: `/webinars/${w.slug}`, image: w.cover || undefined, kicker: "Webinar" });
 }
 
 function ReplayPlayer({ url, title }: { url: string; title: string }) {

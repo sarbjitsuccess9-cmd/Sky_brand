@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { ArrowUpRight, Check, TrendingDown, TrendingUp } from "lucide-react";
-import { CountUp, Reveal } from "@/components/motion/Motion";
+import { CountUp } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { Img } from "@/components/ui/Bits";
 import { Sparkline } from "./ui";
 import { cn } from "@/lib/utils";

@@ -26,6 +26,7 @@ export default async function SeoSettingsPage() {
         </Box>
         <Box title="AI crawler policy (robots.txt)">
           <p className="mb-3 text-[12px] text-muted">Allow lets the crawler read public pages; deny adds Disallow: / for that bot. Private areas are always blocked. robots.txt is advisory, so well-behaved bots follow it.</p>
+          <div className="mb-3 max-w-xl">{field("content_signal", "Content-Signal line (what crawlers may do with your content)", "Format: search=yes, ai-input=yes, ai-train=no. search = show in search results, ai-input = use in AI answers, ai-train = train AI models. Leave empty to publish no signal.")}</div>
           <div className="grid gap-2 md:grid-cols-2">{AI_BOTS.map((b) => <F key={b.key} label={`${b.ua} — ${b.label}`}><select name={b.key} defaultValue={s[b.key]} className={inputCls}><option>allow</option><option>deny</option></select></F>)}</div>
         </Box>
         <Btn>Save settings</Btn>

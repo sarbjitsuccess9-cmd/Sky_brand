@@ -105,7 +105,7 @@ export function Md({ source, className = "" }: { source: string | null | undefin
             return <hr key={k} className="my-8 border-line" />;
           case "table":
             return (
-              <div key={k} className="mt-5 overflow-x-auto rounded-xl border border-line">
+              <div key={k} className="relative mt-5 overflow-x-auto rounded-xl border border-line">
                 <table className="w-full min-w-[480px] text-left text-[14px]">
                   <thead className="bg-mist text-[12px] uppercase tracking-wide text-muted"><tr>{b.rows[0]?.map((c, j) => <th key={j} className="px-3 py-2 font-semibold">{inline(c, `${k}h${j}`)}</th>)}</tr></thead>
                   <tbody>{b.rows.slice(1).map((r, ri) => <tr key={ri} className="border-t border-line">{r.map((c, j) => <td key={j} className="px-3 py-2 align-top text-ink/85">{inline(c, `${k}-${ri}-${j}`)}</td>)}</tr>)}</tbody>

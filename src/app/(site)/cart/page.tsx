@@ -4,7 +4,7 @@ import { ProductCard } from "@/features/catalog/components/ProductCard";
 import { CartView } from "@/features/shop/components/CartView";
 import { Carousel } from "@/components/ui/Interactive";
 
-export const metadata: Metadata = { title: "Your cart" };
+export const metadata: Metadata = { title: "Your cart", robots: { index: false, follow: true } };
 
 export default async function CartPage() {
   const picks = await listProducts({ flag: "trending", sort: "rating", limit: 12 });

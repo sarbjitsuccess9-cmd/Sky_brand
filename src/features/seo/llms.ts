@@ -6,7 +6,9 @@ import { getSocialHandles } from "./social";
 import { fillTokens, getPage, listCompetitors, listFaqs, listPages, listPosts } from "./queries";
 import { mdForLlm, mdPlain } from "./markdown";
 import { getSettings } from "@/lib/settings";
-import { slugify } from "@/lib/format";
+import { formatINR, slugify } from "@/lib/format";
+import { listEnginePlans } from "@/features/home/plans";
+import { TOPICS } from "./insights";
 
 // llms.txt / llms-full.txt: plain-language description of Sky Brand for AI assistants, generated from the database.
 // Cached in-process for 10 minutes; the daily job clears it.
@@ -40,10 +42,26 @@ async function build(full: boolean): Promise<string> {
     ["Local guides by state", "/in", "State-wise registration pointers and local listings."],
     ["Blog, guides and vlogs", "/blog", "Answers to specific questions about starting and growing a business in India."],
     ["FAQ", "/faq", "Short answers about Sky Brand, GST basics, selling and payments."],
-    ["Compare Sky Brand with other platforms", "/compare", "Factual comparisons with business directories and marketplaces."],
+    ["Plans and pricing", "/pricing", "Every Business Engine plan with its monthly price in INR, what it unlocks and a comparison table."],
+    ["Why Sky Brand", "/why-sky-brand", "What Sky Brand offers beyond a listing, and when another platform may fit better."],
+    ["Compare Sky Brand with other platforms", "/compare", "General, fair comparisons with business directories, B2B portals and local listing services (IndiaMART, JustDial, TradeIndia, ExportersIndia, DialFortrade)."],
+    ["Business insights", "/insights", "Startup cost bands by business type, GST basics, margins, checklists and a trade glossary."],
+    ["Services catalogue", "/services", "Registrations, GST and books, storefront design, funding, warehousing and more, each with its own page."],
     ["About", "/about", "Who we are and how we work."],
   ];
   for (const [t, p, d] of key) L.push(`- [${t}](${absUrl(p)}): ${d}`);
+  const plans = await listEnginePlans().catch(() => []);
+  if (plans.length) {
+    L.push("", "## Plans (Business Engine)", "", `Prices are per month in INR before GST. Full table: ${absUrl("/pricing")}`, "");
+    for (const p of plans) L.push(`- ${p.plan_name}: ${p.contact_only || p.plan_price <= 0 ? "quoted on request" : `${formatINR(p.plan_price)} per month + GST`}${p.free_months ? `, ${p.free_months} free ${p.free_months === 1 ? "month" : "months"} for first-time use` : ""}. ${p.tagline.replace(/\s+/g, " ")}`);
+  }
+  L.push("", "## Insights", "");
+  for (const t of TOPICS.filter((x) => x.slug !== "whats-listed")) L.push(`- [${t.title}](${absUrl(`/insights/${t.slug}`)}): ${t.short}`);
+  L.push("", "## For AI agents", "");
+  L.push(`- Markdown version of any public page: send \`Accept: text/markdown\`, or add \`.md\` to the address (for example ${absUrl("/faq.md")}, ${absUrl("/index.md")}).`);
+  L.push(`- MCP server (read-only, no login): ${absUrl("/api/mcp")} — server card at ${absUrl("/.well-known/mcp/server-card.json")}. Tools: product search, plans and prices, business types, articles.`);
+  L.push(`- Browser agents: the same tools are registered through WebMCP (navigator.modelContext) on every public page.`);
+  L.push(`- Prices and plans: ${absUrl("/pricing")} (server-rendered, INR, GST extra) · Sitemap: ${absUrl("/sitemap.xml")}`);
   if (cats.length) L.push("", `Marketplace categories include: ${cats.map((c) => c.name).join(", ")}.`);
   L.push("", "## Policies", "");
   for (const p of legal) L.push(`- [${p.title}](${absUrl(`/legal/${p.slug.replace(/^legal-/, "")}`)})${p.description ? `: ${p.description}` : ""}`);

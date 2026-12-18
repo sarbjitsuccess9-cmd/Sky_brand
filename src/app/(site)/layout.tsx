@@ -8,6 +8,7 @@ import { SmoothScroll } from "@/components/motion/Motion";
 import { getAppConfig } from "@/features/appConfig/queries";
 import { dynamicIfNoDb } from "@/lib/publicCache";
 import { SeoHead, SiteJsonLd } from "@/features/seo/jsonld";
+import { WebMcp } from "@/features/agents/WebMcp";
 import { IntentProvider } from "@/features/intent/IntentProvider";
 import { INTENT_BOOT_SCRIPT } from "@/features/intent/boot";
 import { orderCss } from "@/features/intent/config";
@@ -29,6 +30,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <SeoHead />
       <SiteJsonLd />
       <SmoothScroll />
+      <WebMcp />
       <SiteHeader />
       <OccasionBand />
       <main className="min-h-[60vh]">{children}</main>

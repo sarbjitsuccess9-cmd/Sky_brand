@@ -14,7 +14,7 @@ const NAV = [
   { href: "/ideas", label: "Ideas", key: "ideas" },
   { href: "/services", label: "Services", key: "services" },
   { href: "/experts", label: "Experts", key: "experts" },
-  { href: "/you#plans", label: "Plans", key: "plans" },
+  { href: "/pricing", label: "Plans", key: "plans" },
   { href: "/learn", label: "Degrees & Courses", hot: true, key: "learn" },
   { href: "/webinars", label: "Webinars", key: "webinars" },
   { href: "/stores", label: "Stores", key: "stores" },
@@ -51,14 +51,14 @@ export async function SiteHeader() {
         <div className="wrap flex h-16 items-center gap-2 sm:gap-3 lg:h-[72px] lg:gap-6">
           <MobileMenu categories={categories} />
           <OccasionLogo />
-          <form action="/shop" className="hidden h-12 flex-1 items-center rounded-full border border-line bg-mist pl-2 transition focus-within:border-brand focus-within:bg-white focus-within:ring-4 focus-within:ring-brand/10 lg:flex">
+          <form action="/shop" {...({ toolname: "search_products", tooldescription: "Search Sky Brand products and services by keyword." } as Record<string, string>)} className="hidden h-12 flex-1 items-center rounded-full border border-line bg-mist pl-2 transition focus-within:border-brand focus-within:bg-white focus-within:ring-4 focus-within:ring-brand/10 lg:flex">
             <select name="cat" aria-label="Category" className="h-9 max-w-40 rounded-full bg-white px-3 text-[13px] font-medium text-ink shadow-card outline-none">
               <option value="">All</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
-            <input name="q" placeholder="Search products, services, business ideas…" className="h-full flex-1 bg-transparent px-4 text-[15px] outline-none placeholder:text-faint" />
+            <input name="q" {...({ toolparamdescription: "Words to search for, e.g. solar kit or cotton fabric" } as Record<string, string>)} placeholder="Search products, services, business ideas…" className="h-full flex-1 bg-transparent px-4 text-[15px] outline-none placeholder:text-faint" />
             <button className="mr-1.5 grid size-9 place-items-center rounded-full bg-brand text-white transition hover:bg-brand-600" aria-label="Search">
               <Search className="size-4" />
             </button>

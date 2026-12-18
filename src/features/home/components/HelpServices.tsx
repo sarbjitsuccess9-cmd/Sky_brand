@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LazyVideo } from "@/components/ui/LazyVideo";
 import { ArrowUpRight, Bot, Coins, GraduationCap, Megaphone, Rocket, Store } from "lucide-react";
-import { Reveal } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { media } from "@/lib/media";
 
 const SERVICES = [

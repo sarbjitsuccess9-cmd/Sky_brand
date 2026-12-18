@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { ArrowRight, Check, FileSignature, Headset, PhoneCall, Rocket } from "lucide-react";
 import { Img, SectionHeading } from "@/components/ui/Bits";
-import { Reveal } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { media } from "@/lib/media";
 import { getSettings } from "@/lib/settings";
 import { PartnerForm } from "@/features/home/components/PartnerForm";
 
-export const metadata: Metadata = {
-  title: "Work with us",
-  description: "Sell, distribute, franchise, white-label, earn as an affiliate or invest with Sky Brand.",
-};
+export const metadata: Metadata = buildMetadata({
+  title: "Work with Sky Brand: sell, distribute, franchise or partner",
+  description: "Sell, distribute, franchise, white-label, earn as an affiliate or invest with Sky Brand. Choose a track and talk to our partnerships team about how to start.",
+  path: "/partner", kicker: "Partner",
+});
 
 const TRACKS = [
   { key: "seller", title: "Sell on Sky Brand", img: media.wizard.market, line: "List once, sell to 48 cities and every marketplace.", points: ["Storefront + marketplace listing", "Payments in 2 days", "Shipping labels & pickup"] },
@@ -29,7 +31,7 @@ const HOW = [
 ];
 
 const FAQ = [
-  ["Is there a fee to become a seller?", "Plans start at ₹1,299 a month, and Ignite (₹2,999/month) comes with your first 2 months free — your store, products and orders are yours from day one."],
+  ["Is there a fee to become a seller?", "Business Engine plans are priced per month and some include free months — see the pricing page for the current numbers. Your store, products and orders are yours from day one."],
   ["Do I need GST to partner?", "Sellers shipping across states need GST — we can register it for you in about 3 working days. Affiliates and investors don't."],
   ["How fast are payouts?", "Sellers are paid 2 days after delivery. Affiliates are paid every Friday to UPI."],
   ["Can I partner from outside India?", "Yes. We work with partners in the UAE, Singapore and the UK, and handle IEC, HSN and export paperwork for Indian sellers."],

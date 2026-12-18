@@ -7,7 +7,7 @@ import { DocumentsBoard } from "@/features/engine/documents/DocumentsUI";
 import { docStatus, dueDate, metaFor } from "@/features/engine/documents/meta";
 import { getBrandProfile } from "@/features/engine/brand/queries";
 import { CallbackButton, LiveChatButton } from "@/features/support/components/SupportActions";
-import { Reveal } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { clientCases, clientStartable } from "@/features/docmgmt/queries"; // LD

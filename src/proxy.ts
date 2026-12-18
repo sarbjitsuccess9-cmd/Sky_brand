@@ -18,8 +18,27 @@ function notFound(req: NextRequest) {
   return NextResponse.rewrite(new URL("/__not-found", req.url), { status: 404, headers: { "Cache-Control": "no-store" } });
 }
 
+// Agents ask for Markdown with `Accept: text/markdown` (RFC 9110 content negotiation). Serve it for public pages only; browsers never send it.
+const MD_BLOCK = /^\/(api|_next|admin|engine|seller|network|franchise|pro|account|checkout|cart|login|signup|forgot|reset|i|ads|learn\/my|uploads|c|rate|offline|webinars\/host|opportunities\/(mine|track)|staff|media|fonts|icons|pdf-fonts|pdfjs|demo|\.well-known)(\/|$)/;
+function prefersMarkdown(accept: string | null): boolean {
+  if (!accept || !/text\/markdown/i.test(accept)) return false;
+  let md = -1, html = -1;
+  accept.split(",").forEach((part, i) => {
+    const [type, ...params] = part.trim().toLowerCase().split(";");
+    const q = Number(params.map((p) => p.trim()).find((p) => p.startsWith("q="))?.slice(2) ?? 1);
+    if (type === "text/markdown" && md < 0) md = q * 1000 - i;
+    if ((type === "text/html" || type === "application/xhtml+xml") && html < 0) html = q * 1000 - i;
+  });
+  return md > 0 && (html < 0 || md >= html);
+}
+
 export function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
+  if (req.method === "GET" && !MD_BLOCK.test(path) && !/\.[a-z0-9]{2,5}$/i.test(path) && prefersMarkdown(req.headers.get("accept"))) {
+    const headers = new Headers(req.headers);
+    headers.set("x-sky-md-path", encodeURIComponent(path + req.nextUrl.search)); // route handlers keep the original URL, so pass the target in a header
+    return NextResponse.rewrite(new URL("/api/md", req.url), { request: { headers } });
+  }
   const secret = resolveAdminLoginPath(process.env.ADMIN_LOGIN_PATH);
   const secretOn = secret !== DEFAULT_ADMIN_LOGIN;
   const allow = parseAllowList(process.env.ADMIN_ALLOWED_IPS);
@@ -46,4 +65,12 @@ export function proxy(req: NextRequest) {
   return NextResponse.next({ request: { headers } });
 }
 
-export const config = { matcher: ["/engine/:path*", "/admin/:path*", "/:slug([A-Za-z0-9_-]{6,60})"] };
+export const config = {
+  matcher: [
+    "/engine/:path*",
+    "/admin/:path*",
+    "/:slug([A-Za-z0-9_-]{6,60})",
+    // Only requests that ask for Markdown reach the proxy through this entry.
+    { source: "/:path*", has: [{ type: "header", key: "accept", value: ".*text/markdown.*" }] },
+  ],
+};

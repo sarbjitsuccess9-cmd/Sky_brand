@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { formatINR } from "@/lib/format";
+import { lowestPlanPrice } from "@/features/seo/pricingLd";
+import { listEnginePlans } from "@/features/home/plans";
+import { buildMetadata } from "@/features/seo/metadata";
 import { LazyVideo } from "@/components/ui/LazyVideo";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Img, SectionHeading } from "@/components/ui/Bits";
-import { Marquee, Reveal } from "@/components/motion/Motion";
+import { Marquee } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { media } from "@/lib/media";
 import { freeTrialMonths, getSetting } from "@/lib/settings";
 import { listBusinessModules, listProducts, listStorefronts } from "@/features/catalog/queries";
@@ -26,10 +31,15 @@ import { ideasForHome } from "@/features/intent/queries";
 import { listSectors } from "@/features/business/queries";
 import { TestimonialsSection } from "@/features/business/components/Testimonials";
 
-export const metadata: Metadata = {
-  title: "YOU · Business Engine",
-  description: "Turn your idea into a business in five steps — idea, domain, documents, market, orders. Plans from ₹1,299 — Ignite comes with 2 months free.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const plans = await listEnginePlans();
+  const from = lowestPlanPrice(plans);
+  return buildMetadata({
+    title: "YOU: turn your idea into a business with the Business Engine",
+    description: `Turn your idea into a business in five steps: idea, domain, documents, market and orders. ${from ? `Plans from ${formatINR(from)} a month plus GST, with free months on some plans.` : "See the plans and what each unlocks."}`,
+    path: "/you", kicker: "Business Engine",
+  });
+}
 
 const DEMO_STORE_ID = 201; // Halo Decor — used for the live Stage ↔ Engine preview
 
@@ -109,6 +119,7 @@ export default async function YouPage() {
         <section id="plans" data-sec="plans" className="wrap scroll-mt-32">
           <SectionHeading eyebrow="Entrepreneur plan" title="Start free. Pay when it's" accent="working." description={`Every new business gets ${trialMonths} months of the full plan — no card, no catch.`} />
           <PlansGrid plans={plans} trialPlan={trialPlan} trialMonths={trialMonths} />
+          <p className="mt-5 text-center text-[14px] text-muted">Every plan with its price and what it unlocks: <Link href="/pricing" className="font-semibold text-brand hover:underline">see the full pricing</Link> · <Link href="/why-sky-brand" className="font-semibold text-brand hover:underline">why Sky Brand</Link> · <Link href="/compare" className="font-semibold text-brand hover:underline">compare with directories</Link></p>
         </section>
 
         {/* Live storefronts */}

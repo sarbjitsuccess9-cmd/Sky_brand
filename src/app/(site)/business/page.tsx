@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata, isFilteredListing } from "@/features/seo/metadata";
 import Link from "next/link";
 import { ArrowRight, Compass, FileCheck2, Rocket } from "lucide-react";
 import { listBusinessTypes, listSectors } from "@/features/business/queries";
@@ -6,12 +7,12 @@ import { BusinessDirectory } from "@/features/business/components/BusinessDirect
 import { Img } from "@/components/ui/Bits";
 import { CountUp, Marquee } from "@/components/motion/Motion";
 
-export const metadata: Metadata = {
-  title: "Every business you can start",
-  description: "300+ business types — online, offline and both — with the licences, investment, launch steps and storefront for each.",
-};
-
 type Props = { searchParams: Promise<{ q?: string; sector?: string; mode?: string }> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const filtered = isFilteredListing((await searchParams) as Record<string, string>);
+  return buildMetadata({ title: "Every business you can start in India: 300+ types", description: "Browse 300+ business types, online, offline and both, with the licences, investment, launch steps and a ready storefront for each. Find the one that fits your budget.", path: "/business", kicker: "Business types", noindex: filtered });
+}
 
 // /business — the directory of every business a person can start (sky_business_types).
 export default async function BusinessDirectoryPage({ searchParams }: Props) {

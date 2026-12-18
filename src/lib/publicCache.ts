@@ -26,8 +26,8 @@ export function publicChanged(area: PublicArea) {
       revalidatePath("/business/[slug]", "page");
       revalidatePath("/business/sector/[slug]", "page");
     } else {
-      for (const p of ["/about", "/what-we-provide", "/faq", "/compare", "/legal"]) revalidatePath(p);
-      for (const p of ["/faq/[category]", "/compare/[competitor]", "/legal/[slug]", "/in/[[...slug]]"]) revalidatePath(p, "page");
+      for (const p of ["/about", "/what-we-provide", "/faq", "/compare", "/legal", "/pricing", "/why-sky-brand", "/insights", "/services"]) revalidatePath(p);
+      for (const p of ["/faq/[category]", "/compare/[competitor]", "/legal/[slug]", "/in/[[...slug]]", "/insights/[topic]", "/services/[slug]"]) revalidatePath(p, "page");
     }
   } catch {
     /* called outside a request (scripts): nothing cached to refresh */

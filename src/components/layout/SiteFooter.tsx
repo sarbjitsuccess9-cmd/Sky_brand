@@ -26,7 +26,8 @@ const COLS = [
       ["/business", "Start any business — 300+ types"],
       ["/ideas", "Business ideas by budget"],
       ["/services", "Services — GST, brand, ads, funding"],
-      ["/you#plans", "Plans from ₹1,299"],
+      ["/pricing", "Plans and pricing"],
+      ["/insights", "Business insights"],
       ["/stores", "Storefronts"],
       ["/mlm", "MLM & network business"],
       ["/warehousing", "Warehousing"],
@@ -117,6 +118,7 @@ export async function SiteFooter() {
             <Link href="/legal/refund-cancellation" className="hover:text-white">Refunds</Link>
             <Link href="/about" className="hover:text-white">About</Link>
             <Link href="/what-we-provide" className="hover:text-white">What we provide</Link>
+            <Link href="/why-sky-brand" className="hover:text-white">Why Sky Brand</Link>
             <Link href="/compare" className="hover:text-white">Compare</Link>
             <Link href="/faq" className="hover:text-white">FAQ</Link>
             <Link href="/blog" className="hover:text-white">Blog</Link>

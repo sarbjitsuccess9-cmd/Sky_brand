@@ -431,7 +431,7 @@ export async function savePlan(_p: ActionResult, fd: FormData): Promise<ActionRe
   revalidatePath("/you");
   revalidatePath("/engine/billing");
   await audit({ action: "plan.save", module: "plans", targetType: "plan", targetId: plan.plan_id, detail: `${name}: ₹${price} per ${months} month(s)${fd.get("is_active") ? "" : " (inactive)"}`, after: { name, price, months, features: features.length, active: Boolean(fd.get("is_active")) } });
-  return ok(`${name} plan saved.`);
+  return okPub("content", `${name} plan saved.`);
 }
 
 async function upsertSetting(key: string, value: string) {

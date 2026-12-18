@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ChevronRight, Globe2, LayoutTemplate, Store, Wallet } from "lucide-react";
@@ -14,7 +15,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = await getSector((await params).slug);
-  return s ? { title: `${s.name} businesses`, description: s.description ?? s.tagline ?? undefined } : { title: "Sector" };
+  return s ? buildMetadata({ title: `${s.name}: business ideas, costs and licences`, description: s.description ?? s.tagline ?? `${s.name} business ideas in India with startup cost, licences and launch steps.`, path: `/business/sector/${s.slug}`, image: s.image || undefined, kicker: "Sector" }) : { title: "Sector", robots: { index: false } };
 }
 
 // /business/sector/[slug] — every business type in one sector, its storefront design and marketplace categories.

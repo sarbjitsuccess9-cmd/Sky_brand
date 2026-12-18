@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { CalendarClock, Gift, Lock, Search, Star, UsersRound } from "lucide-react";
 import { Img } from "@/components/ui/Bits";
-import { Reveal } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { cn } from "@/lib/utils";
 import { getSession } from "@/lib/session";
 import { countExpertsByType, freeSessionStatus, freeWindowDays, isExpertType, isPlatform, listExperts, platformsForSignedIn } from "@/features/experts/queries";
@@ -12,10 +13,11 @@ import { ExpertToggles } from "@/features/experts/components/ExpertFilters";
 import { PlatformIcon } from "@/features/experts/components/PlatformIcon";
 import { TypeIcon } from "@/features/experts/components/TypeIcon";
 
-export const metadata: Metadata = {
-  title: "Experts · coaches, CAs, lawyers & guides",
-  description: "Book a business coach, documentation guide, CA, lawyer or growth expert — on Zoom, face to face, a call or chat. Your first session is free when you're new.",
-};
+export const metadata: Metadata = buildMetadata({
+  title: "Book business experts: coaches, CAs, lawyers and guides",
+  description: "Book a business coach, documentation guide, CA, lawyer or growth expert on video, face to face, by call or chat. Your first session is free when you are new.",
+  path: "/experts", kicker: "Experts",
+});
 
 type SP = Promise<{ type?: string; platform?: string; online?: string; free?: string; q?: string }>;
 

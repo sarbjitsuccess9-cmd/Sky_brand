@@ -133,6 +133,7 @@ export async function saveSettingsAction(fd: FormData) {
     let v = raw.trim().slice(0, 1000);
     if (k.startsWith("bot_")) v = v === "deny" ? "deny" : "allow";
     if (k === "ga_measurement_id" && v && !/^G-[A-Z0-9]{4,14}$/.test(v)) continue;
+    if (k === "content_signal" && v && !/^[a-z-]+=(yes|no)(\s*,\s*[a-z-]+=(yes|no))*$/i.test(v)) continue;
     if (k === "gtm_id" && v && !/^GTM-[A-Z0-9]{4,10}$/.test(v)) continue;
     if (/^(local_min|stale)/.test(k)) v = String(Math.max(0, Math.min(10000, Number(v) || 0)));
     if (k.endsWith("_verification")) v = v.replace(/[^A-Za-z0-9_\-:.]/g, "");

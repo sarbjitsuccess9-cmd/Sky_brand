@@ -2,42 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { animate, motion, useInView, useScroll, useTransform } from "motion/react";
-import Lenis from "lenis";
 import { cn } from "@/lib/utils";
 
 /* Motion helpers. Content is visible without JS; animation only adds polish. */
-
-/** Fade + rise into view once. */
-export function Reveal({
-  children,
-  delay = 0,
-  y = 24,
-  className,
-  as = "div",
-  "data-sec": dataSec,
-}: {
-  children: React.ReactNode;
-  delay?: number;
-  y?: number;
-  className?: string;
-  as?: "div" | "section" | "li" | "article";
-  /** Home section key — lets the intent CSS re-order it (src/features/intent/config.ts). */
-  "data-sec"?: string;
-}) {
-  const M = motion[as];
-  return (
-    <M
-      className={className}
-      data-sec={dataSec}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "0px 0px -60px 0px" }}
-      transition={{ duration: 0.7, delay, ease: [0.16, 1, 0.3, 1] }}
-    >
-      {children}
-    </M>
-  );
-}
 
 /** Infinite horizontal marquee. Children are rendered twice for a seamless loop. */
 export function Marquee({ children, reverse, className, speed = 40 }: { children: React.ReactNode; reverse?: boolean; className?: string; speed?: number }) {
@@ -89,20 +56,38 @@ export function Parallax({ children, offset = 60, className }: { children: React
   );
 }
 
-/** Smooth inertial scrolling for marketing pages (not used inside Engine/Admin). */
+/** Smooth inertial scrolling for marketing pages (not used inside Engine/Admin). Starts when the browser is idle, loads its code on demand,
+ *  and is skipped on touch screens, low-memory/low-core devices, data-saver and reduced-motion (native scrolling is better there). */
 export function SmoothScroll() {
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const lenis = new Lenis({ duration: 1.1, smoothWheel: true });
-    let raf = 0;
-    const loop = (t: number) => {
-      lenis.raf(t);
+    const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || window.matchMedia("(pointer: coarse)").matches) return;
+    if ((nav.deviceMemory ?? 8) <= 4 || (nav.hardwareConcurrency ?? 8) <= 4 || nav.connection?.saveData) return;
+    let stop = () => {};
+    let cancelled = false;
+    const start = async () => {
+      const { default: LenisLib } = await import("lenis");
+      if (cancelled) return;
+      const lenis = new LenisLib({ duration: 1.1, smoothWheel: true });
+      let raf = 0;
+      const loop = (t: number) => {
+        lenis.raf(t);
+        raf = requestAnimationFrame(loop);
+      };
       raf = requestAnimationFrame(loop);
+      stop = () => {
+        cancelAnimationFrame(raf);
+        lenis.destroy();
+      };
     };
-    raf = requestAnimationFrame(loop);
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    const hasIdle = typeof w.requestIdleCallback === "function";
+    const id = hasIdle ? w.requestIdleCallback!(start, { timeout: 3000 }) : window.setTimeout(start, 1500);
     return () => {
-      cancelAnimationFrame(raf);
-      lenis.destroy();
+      cancelled = true;
+      if (hasIdle) w.cancelIdleCallback?.(id);
+      else clearTimeout(id);
+      stop();
     };
   }, []);
   return null;

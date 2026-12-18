@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import { AdSlot } from "@/features/ads/components/AdSlot";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,6 +11,7 @@ import { PdpBuyBox } from "@/features/catalog/components/PdpBuyBox";
 import { FrequentlyBought, RecentlyViewed } from "@/features/catalog/components/PdpClient";
 import { BulkPricing, MlmNote, QuestionsList, RichDescription, SellerCard, TrustRow } from "@/features/catalog/components/PdpSections";
 import { jsonLdString, productJsonLd } from "@/features/catalog/seo";
+import { JsonLd, breadcrumbLd } from "@/features/seo/jsonld";
 import { moqOf } from "@/features/catalog/channels";
 import { ratingSummary, relatedProducts } from "@/features/shop/queries";
 import { ContentView } from "@/features/seo/components/ContentView";
@@ -25,7 +27,7 @@ import { getProductBilling } from "@/features/sales/billing";
 import { billingLabel } from "@/features/sales/billing-label";
 import { Carousel } from "@/components/ui/Interactive";
 import { Avatar } from "@/components/ui/Bits";
-import { Reveal } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { env } from "@/lib/env";
 import { one } from "@/lib/db";
 import { samplesVisible } from "@/features/business/samples";
@@ -41,15 +43,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProduct(parseIdSlug((await params).slug));
   if (!p) return { title: "Product not found", robots: { index: false } };
   if (p.is_sample === 1) return { title: `${p.name} (sample)`, robots: { index: false, follow: false } }; // sample listings are never indexed
-  const description = (plain(p.headline) || plain(p.description)).slice(0, 160) || `${p.name} on Sky Brand — GST invoice, tracked delivery and easy returns.`;
+  const lead = plain(p.headline) || plain(p.description);
+  const description = (lead ? `${p.name}: ${lead}` : `${p.name} on Sky Brand — GST invoice, tracked delivery and easy returns.`).slice(0, 400);
   const url = `/shop/p/${idSlug(p.id, p.name)}`;
-  return {
-    title: p.name,
-    description,
-    alternates: { canonical: url },
-    openGraph: { title: p.name, description, url, siteName: "Sky Brand", images: [{ url: p.image_path }] },
-    twitter: { card: "summary_large_image", title: p.name, description, images: [p.image_path] },
-  };
+  return buildMetadata({ title: p.name, description, path: url, image: p.image_path || undefined, kicker: "Product" });
 }
 
 /** variant_options: JSON like [{"name":"Size","values":["S","M"]}] or {"Size":["S","M"]}; anything else is ignored. */
@@ -147,6 +144,7 @@ export default async function ProductPage({ params }: Props) {
   return (
     <div className="pb-28 sm:pb-0">
       {!sample && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ld) }} />}
+      {!sample && <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Shop", path: "/shop" }, ...(p.category_id && p.category_name ? [{ name: p.category_name, path: `/shop/category/${idSlug(p.category_id, p.category_name)}` }] : []), { name: p.name, path: href }])} />}
       {sample && <SampleBanner />}
       <div className="wrap pt-4">
         <nav aria-label="Breadcrumb" className="no-scrollbar flex items-center gap-1 overflow-x-auto whitespace-nowrap text-[12px] text-muted">

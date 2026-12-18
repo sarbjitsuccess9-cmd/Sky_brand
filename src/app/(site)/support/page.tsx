@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { ChevronDown, CreditCard, FileText, Headphones, Mail, MessageCircle, PackageSearch, Phone, RotateCcw, Rocket, ShieldCheck, Truck } from "lucide-react";
 import { getSettings } from "@/lib/settings";
@@ -10,7 +11,7 @@ import { ContactHubServer } from "@/features/support/components/ContactHubServer
 import { Img } from "@/components/ui/Bits";
 import { media } from "@/lib/media";
 
-export const metadata: Metadata = { title: "Help centre", description: "Orders, delivery, returns, payments and the Business Engine — answers and a real person when you need one." };
+export const metadata: Metadata = buildMetadata({ title: "Help centre: orders, delivery, returns and payments", description: "Orders, delivery, returns, payments and the Business Engine: clear answers, live chat and a real person when you need one. Find help articles and contact options.", path: "/support", kicker: "Help" });
 
 const SECTIONS: { id: string; title: string; icon: typeof Truck; faqs: [string, string][] }[] = [
   {
@@ -59,7 +60,7 @@ const SECTIONS: { id: string; title: string; icon: typeof Truck; faqs: [string, 
     icon: Rocket,
     faqs: [
       ["How do I start selling on Sky Brand?", "Tap YOU at the top, then Start your business. The wizard registers your brand, lists your first product and opens your storefront in minutes."],
-      ["Is it really free?", "Every new business starts on Ignite with 2 months free, and Ascend gives you your first month free. After that you pay monthly from ₹1,299 — or call us about Empire."],
+      ["Is it really free?", "New businesses start with a free trial period, and some plans include free months. After that you pay monthly — see the pricing page for the current plans and prices, or call us about Empire."],
       ["Can you help with GST, trademark and documents?", "Yes. Engine → Documents lets you file GST, Udyam, trademark, IEC, FSSAI and more with an advisor."],
     ],
   },

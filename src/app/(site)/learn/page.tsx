@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { ArrowRight, Award, BookOpen, Check, Hammer, MousePointerClick, PlayCircle, Sparkles, Target } from "lucide-react";
 import { Avatar, Img } from "@/components/ui/Bits";
 import { ButtonLink } from "@/components/ui/Button";
-import { CountUp, Marquee, Reveal } from "@/components/motion/Motion";
+import { CountUp, Marquee } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { formatINR } from "@/lib/format";
 import { getSession } from "@/lib/session";
 import { academyStats, listCourses, listTracks } from "@/features/learn/queries";
@@ -11,10 +13,11 @@ import { learnMedia } from "@/features/learn/media";
 import { AcademyExplorer } from "@/features/learn/components/AcademyExplorer";
 import { formatMinutes } from "@/features/learn/components/CourseCard";
 
-export const metadata: Metadata = {
-  title: "Degrees & Courses — Sky Academy",
-  description: "Pick a goal and learn it in short, practical lessons: start a company, GST, selling online, ads, websites and servers, export and funding. Free and paid courses.",
-};
+export const metadata: Metadata = buildMetadata({
+  title: "Degrees and courses for founders: Sky Academy",
+  description: "Pick a goal and learn it in short, practical lessons: start a company, GST, selling online, ads, websites, export and funding. Free and paid courses with certificates.",
+  path: "/learn", kicker: "Academy",
+});
 
 const TOPICS = ["GST returns", "Trademark", "Marketplace listings", "Instagram selling", "₹500/day ads", "Domains & email", "VPS & cloud", "IEC & export", "Mudra loans", "Branding", "Invoicing", "Pricing for profit"];
 

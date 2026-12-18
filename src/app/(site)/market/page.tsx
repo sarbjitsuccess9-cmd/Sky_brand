@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { after } from "next/server";
 import { notFound, redirect } from "next/navigation";
@@ -15,11 +16,11 @@ import { Ticker } from "@/features/market/components/Ticker";
 import { Movers } from "@/features/market/components/Movers";
 import { AutoRefresh } from "@/features/market/components/AutoRefresh";
 
-export const metadata: Metadata = {
-  title: "Sky market",
-  description: "A live picture of how busy Sky Brand is — orders, sales, sign-ups and searches by category and state. An activity index, not a financial product.",
-  robots: { index: true, follow: true },
-};
+export const metadata: Metadata = buildMetadata({
+  title: "Sky market: a live activity index for Sky Brand",
+  description: "A live picture of how busy Sky Brand is: orders, sales, sign-ups and searches by category and state. An activity index, not a financial product or investment advice.",
+  path: "/market", kicker: "Market",
+});
 export const dynamic = "force-dynamic";
 
 export default async function MarketPage() {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, Briefcase, CalendarDays, MapPin, ShieldCheck, Users, Wallet } from "lucide-react";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const where = whereLine(j);
   const title = `${j.title} at ${j.company_name}${j.location_mode === "remote" ? " (remote)" : j.city ? ` in ${j.city}` : ""}`;
   const description = (j.summary || j.description).replace(/\s+/g, " ").slice(0, 155);
-  return { title, description, alternates: { canonical: `/opportunities/${j.slug}` }, robots: j.live ? undefined : { index: false }, openGraph: { title, description: `${where}. ${description}`.slice(0, 200), url: `${env.appUrl}/opportunities/${j.slug}` } };
+  return buildMetadata({ title, description: `${where}. ${description}`, path: `/opportunities/${j.slug}`, noindex: !j.live, kicker: "Opportunity" });
 }
 
 const Block = ({ title, text }: { title: string; text: string | null }) =>

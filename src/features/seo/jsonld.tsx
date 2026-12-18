@@ -27,6 +27,9 @@ export function organizationLd(o: { name: string; legalName?: string; descriptio
     description: o.description,
     sameAs: o.sameAs.length ? o.sameAs : undefined,
     contactPoint: o.email || o.phone ? strip({ "@type": "ContactPoint", contactType: "customer support", email: o.email, telephone: o.phone, areaServed: "IN", availableLanguage: ["English", "Hindi"] }) : undefined,
+    areaServed: { "@type": "Country", name: "India" },
+    address: { "@type": "PostalAddress", addressCountry: "IN" },
+    knowsAbout: ["online marketplace", "starting a business in India", "B2B sourcing", "ecommerce storefronts", "business loans and funding", "GST and invoicing for small business"],
   });
 }
 
@@ -180,7 +183,7 @@ export async function SiteJsonLd() {
   return (
     <JsonLd
       data={[
-        organizationLd({ name: s.org_name, legalName: s.org_legal_name || undefined, description: s.org_description, sameAs: handles.map((h) => h.url) }),
+        organizationLd({ name: s.org_name, legalName: s.org_legal_name || undefined, description: s.org_description, sameAs: handles.map((h) => h.url), email: s.grievance_email || undefined }),
         websiteLd(s.org_name),
       ]}
     />
@@ -196,9 +199,9 @@ export async function SeoHead() {
     <>
       {s.gsc_verification && <meta name="google-site-verification" content={s.gsc_verification} />}
       {s.bing_verification && <meta name="msvalidate.01" content={s.bing_verification} />}
-      {ga && <script async src={`https://www.googletagmanager.com/gtag/js?id=${ga}`} />}
-      {ga && <script dangerouslySetInnerHTML={{ __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${ga}');` }} />}
-      {gtm && <script dangerouslySetInnerHTML={{ __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtm}');` }} />}
+      {/* Analytics never compete with the page: the queue stub is instant, the library loads after the page has finished and the browser is idle. */}
+      {ga && <script dangerouslySetInnerHTML={{ __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${ga}');(function(){function l(){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=${ga}';document.head.appendChild(s)}function r(){(window.requestIdleCallback||function(f){setTimeout(f,1500)})(l)}document.readyState==='complete'?r():addEventListener('load',r)})();` }} />}
+      {gtm && <script dangerouslySetInnerHTML={{ __html: `window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});(function(){function l(){var j=document.createElement('script');j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id=${gtm}';document.head.appendChild(j)}function r(){(window.requestIdleCallback||function(f){setTimeout(f,1500)})(l)}document.readyState==='complete'?r():addEventListener('load',r)})();` }} />}
     </>
   );
 }

@@ -1,8 +1,9 @@
 import { Flame } from "lucide-react";
+import { buildMetadata } from "@/features/seo/metadata";
 import { AdSlot } from "@/features/ads/components/AdSlot";
 import { SectionHeading } from "@/components/ui/Bits";
 import { Carousel, Countdown } from "@/components/ui/Interactive";
-import { Reveal } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { ProductCard } from "@/features/catalog/components/ProductCard";
 import { getBanners, getHomeFeatures, listCategories, listProducts, listStorefronts } from "@/features/catalog/queries";
 import { getPlatformStats, pickDealOfDay, productsByIds } from "@/features/home/queries";
@@ -28,6 +29,7 @@ import { FutureTeaser } from "@/features/ventures/components/Cards";
 import { BecomeInfluencerBanner } from "@/features/influencers/components/BecomeInfluencerBanner";
 import { HomeTiers } from "@/features/visibility/components/HomeTiers";
 import { ForYou } from "@/features/intent/components/ForYou";
+import { HomeJsonLd } from "@/features/seo/homeLd";
 import { IdeasServicesDuo } from "@/features/intent/components/IdeasServicesDuo";
 import { ContinueRow } from "@/features/intent/components/ContinueRow";
 import { freshIdeasForHome, ideasForHome } from "@/features/intent/queries";
@@ -35,7 +37,12 @@ import { listSectors } from "@/features/business/queries";
 import { TestimonialsSection } from "@/features/business/components/Testimonials";
 
 // SEO: the home page is canonical at "/" (other pages set their own via buildMetadata).
-export const metadata = { alternates: { canonical: "/" } };
+export const metadata = buildMetadata({
+  title: "Sky Brand — Shop. Learn. Build. Grow.",
+  absoluteTitle: true,
+  description: "Shop 100+ categories, learn with Sky Academy and turn your idea into a business with the Business Engine: brand, documents, storefront and first orders.",
+  path: "/",
+});
 
 // US home — Sky Brand marketplace. Sections are ordered like the founder's reference: dense first screen,
 // then categories, entrepreneur offer, deals, B2B, purposes, editorial, businesses, trending, proof, services, stories.
@@ -60,6 +67,7 @@ export default async function HomePage() {
   return (
     // One flex column so intent can re-order sections with CSS alone (src/features/intent/config.ts): each block carries data-sec.
     <div className="ix-col gap-14 pb-20 pt-4 sm:gap-20 lg:gap-24 lg:pt-6">
+      <HomeJsonLd />
       {/* 1 · Hero + side cards */}
       <section data-sec="hero" className="wrap grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <HeroSlider slides={hero} />

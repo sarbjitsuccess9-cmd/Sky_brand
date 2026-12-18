@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import { AdSlot } from "@/features/ads/components/AdSlot";
 import Link from "next/link";
 import { ArrowRight, CalendarCheck, Globe2, MapPin, Mic2, Ticket } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
-import { Reveal } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { getSession } from "@/lib/session";
 import { listPast, listUpcoming, memberLocation } from "@/features/webinars/queries";
 import { WebinarExplorer } from "@/features/webinars/components/WebinarExplorer";
 import { WebinarCard } from "@/features/webinars/components/WebinarCard";
 
-export const metadata: Metadata = {
-  title: "Upcoming webinars & events: online, in your city and abroad",
-  description: "Free and paid webinars, workshops, summits and meetups across India's states and cities, online and in other countries. See dates in your time zone, register in a minute and get reminders.",
-  alternates: { canonical: "/webinars" },
-};
+export const metadata: Metadata = buildMetadata({
+  title: "Webinars and events for founders: online and in your city",
+  description: "Free and paid webinars, workshops, summits and meetups across India's states and cities, and online. See dates in your time zone, register and get reminders.",
+  path: "/webinars", kicker: "Webinars",
+});
 export const dynamic = "force-dynamic";
 
 export default async function WebinarsPage() {

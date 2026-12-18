@@ -15,14 +15,24 @@ import { Carousel, Countdown } from "@/components/ui/Interactive";
 import { idSlug, parseIdSlug } from "@/lib/format";
 import { shopHref, SORTS, type ShopParams } from "@/features/shop/params";
 import { cn } from "@/lib/utils";
+import { buildMetadata, isFilteredListing } from "@/features/seo/metadata";
+import { guideFor } from "@/features/seo/categoryGuide";
+import { JsonLd, breadcrumbLd, faqLd, itemListLd } from "@/features/seo/jsonld";
 import { TieredSections } from "@/features/visibility/components/TieredSections";
 
 type Params = ShopParams & { sub?: string };
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Params> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const c = await getCategory(parseIdSlug((await params).slug));
-  return { title: c ? c.name : "Category", description: c?.description };
+  if (!c) return { title: "Category", robots: { index: false } };
+  // Filtered / sorted / paged views duplicate the clean category page: noindex them; the canonical is always the clean URL.
+  const filtered = isFilteredListing((await searchParams) as Record<string, string>, []);
+  return buildMetadata({
+    title: `Buy ${c.name} online in India: prices, sellers and guide`,
+    description: `${c.description ? c.description.replace(/\.$/, "") + ". " : ""}Browse ${c.name.toLowerCase()} from verified Sky Brand sellers, with a buying guide and clear delivery and return terms.`,
+    path: `/shop/category/${idSlug(c.id, c.name)}`, image: c.image || undefined, kicker: "Shop", noindex: filtered,
+  });
 }
 
 // /shop/category/[id-slug] — magazine-style category: hero, sub-categories, deals, trending, sellers, businesses to start, full listing.
@@ -47,9 +57,16 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const tags = subs.length ? [] : await topTagsInCategory(cat.id);
   const mosaic = [...top, ...trending].filter((p, i, a) => a.findIndex((x) => x.id === p.id) === i).slice(0, 3);
   const others = categories.filter((c) => c.id !== cat.id);
+  const guide = guideFor(cat.name, cat.description);
+  const listed = [...top, ...trending].filter((p, i, a) => a.findIndex((x) => x.id === p.id) === i).slice(0, 12);
 
   return (
     <>
+      <JsonLd data={[
+        breadcrumbLd([{ name: "Home", path: "/" }, { name: "Shop", path: "/shop" }, { name: cat.name, path: base }]),
+        listed.length ? itemListLd(`${cat.name} on Sky Brand`, listed.map((p) => ({ name: p.name, path: `/shop/p/${idSlug(p.id, p.name)}` }))) : null,
+        faqLd(guide.faqs.map((f) => ({ q: f.q, a: f.a }))),
+      ].filter(Boolean) as Record<string, unknown>[]} />
       {/* Hero */}
       <section className="wrap pt-4 sm:pt-6">
         <div className="relative isolate overflow-hidden rounded-3xl bg-night text-white">
@@ -235,6 +252,25 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         </Suspense>
         <ShopListing base={base} params={sp} fixed={{ categoryId: cat.id, subId }} lockCategory />
       </div>
+
+      {/* Guide: unique, useful text for every category (also what search engines read) */}
+      {!sp.page && !sp.q && !subId && (
+        <section className="wrap pb-4" aria-labelledby="cat-guide">
+          <div className="grid gap-6 rounded-3xl border border-line bg-white p-6 sm:p-8 lg:grid-cols-[1.3fr_1fr]">
+            <div>
+              <h2 id="cat-guide" className="font-display text-2xl font-bold tracking-tight">Buying guide: {cat.name}</h2>
+              <p className="mt-3 text-[15px] leading-relaxed text-ink/85">{guide.intro}</p>
+              <h3 className="mt-5 font-display text-lg font-bold">What to check before you buy</h3>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-ink/85 marker:text-brand">{guide.lookFor.map((l) => <li key={l}>{l}</li>)}</ul>
+              <p className="mt-5 rounded-xl bg-brand-50 p-4 text-[14px] leading-relaxed"><b>Selling in {cat.name}?</b> {guide.sellerTip} <Link href="/pricing" className="font-semibold text-brand hover:underline">See plans</Link></p>
+            </div>
+            <div>
+              <h3 className="font-display text-lg font-bold">Questions people ask</h3>
+              <div className="mt-3 divide-y divide-line">{guide.faqs.map((f) => <details key={f.q} className="group py-3"><summary className="cursor-pointer list-none text-[14.5px] font-semibold">{f.q}</summary><p className="mt-2 text-[14px] leading-relaxed text-ink/80">{f.a}</p></details>)}</div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Start selling */}
       <section className="wrap py-12">

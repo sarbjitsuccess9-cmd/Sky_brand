@@ -1,5 +1,5 @@
 export const COMPARE_DISCLAIMER =
-  "Information about other companies is based on publicly available descriptions, last reviewed <date>, and may be out of date — please check their websites for current details. All trademarks and brand names belong to their respective owners; Sky Brand is not affiliated with, endorsed by or sponsored by them. We do not state competitors' prices.";
+  "Last reviewed <date>. All trademarks and brand names belong to their respective owners; Sky Brand is not affiliated with, endorsed by or sponsored by them. We do not state other companies' prices, fees, traffic or results.";
 
 // Only capabilities that exist in this codebase. Keep in sync with /what-we-provide.
 export const SKY_FEATURES: { label: string; text: string; href: string }[] = [

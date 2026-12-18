@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { buildMetadata } from "@/features/seo/metadata";
 import { Clock, ExternalLink, Mail, MapPin, PackageCheck, Phone, ShieldCheck, Truck, Warehouse } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { formatINR } from "@/lib/format";
@@ -7,10 +8,11 @@ import { mapsUrl } from "@/features/supply/maps";
 import { currentMe } from "@/features/supply/me";
 import { CallbackButton, LiveChatButton } from "@/features/support/components/SupportActions";
 
-export const metadata = {
-  title: "Sky Brand warehousing — store, pick, pack and ship",
-  description: "Store your stock at a Sky Brand warehouse near you. Racked storage, pick-pack-dispatch, daily courier pickup and inventory reports.",
-};
+export const metadata = buildMetadata({
+  title: "Warehousing for sellers: store, pick, pack and ship",
+  description: "Store your stock at a Sky Brand warehouse near you. Racked storage, pick-pack-dispatch, daily courier pickup and inventory reports for growing sellers.",
+  path: "/warehousing", kicker: "Warehousing",
+});
 
 export default async function WarehousingPage() {
   const session = await getSession();

@@ -4,7 +4,7 @@ import { ArrowRight, Bot } from "lucide-react";
 import { flag } from "@/features/admin/flags";
 import { buildMetadata, isFilteredListing } from "@/features/seo/metadata";
 import { JsonLd, breadcrumbLd, itemListLd } from "@/features/seo/jsonld";
-import { Reveal } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
 import { listCategories, listPublished, myPickSlugs } from "@/features/ventures/queries";
 import { HonestNote, VentureCard } from "@/features/ventures/components/Cards";

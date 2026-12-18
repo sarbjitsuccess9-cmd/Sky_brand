@@ -247,3 +247,34 @@ html[data-app] img { -webkit-user-drag: none; user-select: none; }
 picture > source {
   display: none;
 }
+
+/* ── Progressive rendering (docs/perf/PROGRESSIVE.md) ─────────────────────────────────────────────────────────────────────────────────── */
+/* Fade + rise on scroll, no JavaScript. Without browser support the content is simply visible. */
+@keyframes reveal-rise {
+  from { opacity: 0; transform: translateY(var(--ry, 24px)); }
+  to { opacity: 1; transform: none; }
+}
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: reveal-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { animation: none; }
+}
+/* The browser skips layout and paint for sections that are far off screen and does the work as they approach. The first screen
+   (hero, for-you, trust strip) is excluded; intent re-ordering (CSS `order`) is unaffected. `auto` remembers each section's real height. */
+.ix-col > :not([data-sec="hero"]):not([data-sec="foryou"]):not([data-sec="trust"]):not(script):not(style) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 640px;
+}
+@media (max-width: 640px) {
+  .ix-col > :not([data-sec="hero"]):not([data-sec="foryou"]):not([data-sec="trust"]):not(script):not(style) { contain-intrinsic-size: auto 760px; }
+}
+/* Same idea for any long list or section on other pages: add class="cv" to a block that starts below the first screen. */
+.cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}

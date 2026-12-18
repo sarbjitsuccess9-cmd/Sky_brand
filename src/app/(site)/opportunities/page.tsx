@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { ArrowRight, Building2, ClipboardCheck, Handshake, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { JobExplorer } from "@/features/opportunities/components/JobExplorer";
@@ -8,12 +9,11 @@ import { listOpenJobs } from "@/features/opportunities/queries";
 // Cached and shared (ISR). Filtering happens in the browser; "my applications" lives on /opportunities/mine.
 export const revalidate = 120;
 
-export const metadata: Metadata = {
-  title: "Jobs, internships and freelance work",
+export const metadata: Metadata = buildMetadata({
+  title: "Jobs, internships and freelance work in India",
   description: "Open roles from Sky Brand and from growing Indian businesses: jobs, internships, freelance work and gigs. Apply in minutes, get screened by Sky HR and follow every step.",
-  alternates: { canonical: "/opportunities" },
-  openGraph: { title: "Opportunities at Sky Brand", description: "Jobs, internships, freelance work and gigs with growing Indian businesses." },
-};
+  path: "/opportunities", kicker: "Opportunities",
+});
 
 const STEPS = [
   { icon: Search, t: "Find a role that fits", b: "Filter by type, city, remote work, category or company. Every posting shows pay when the company shares it." },

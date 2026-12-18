@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { Flame, Timer, Zap } from "lucide-react";
 import { listProducts } from "@/features/catalog/queries";
@@ -12,7 +13,7 @@ import { media } from "@/lib/media";
 import { idSlug, discountPercent, formatINR } from "@/lib/format";
 import type { ShopParams } from "@/features/shop/params";
 
-export const metadata: Metadata = { title: "Rush hour deals", description: "Today's biggest discounts across Sky Brand — ends at midnight." };
+export const metadata: Metadata = buildMetadata({ title: "Rush hour deals: today's biggest discounts", description: "Today's biggest discounts across Sky Brand, from fashion to electronics and home, with live prices and stock. Deals refresh daily and end at midnight.", path: "/shop/deals", kicker: "Deals" });
 
 export default async function DealsPage({ searchParams }: { searchParams: Promise<ShopParams> }) {
   const sp = await searchParams;

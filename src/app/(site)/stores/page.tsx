@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata, isFilteredListing } from "@/features/seo/metadata";
 import { AdSlot } from "@/features/ads/components/AdSlot";
 import Link from "next/link";
 import { ArrowRight, LayoutTemplate, MapPin, Package, Search, Star } from "lucide-react";
@@ -8,10 +9,10 @@ import { Img } from "@/components/ui/Bits";
 import { cn } from "@/lib/utils";
 import { SampleStoresStrip } from "@/features/business/components/SampleStores";
 
-export const metadata: Metadata = {
-  title: "Stores on Sky Brand",
-  description: "Every live storefront built with the Business Engine — and the designs you can launch yours with.",
-};
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const filtered = isFilteredListing((await searchParams) as Record<string, string>);
+  return buildMetadata({ title: "Stores on Sky Brand: live storefronts and designs", description: "Browse every live storefront built with the Sky Brand Business Engine, and the ready-made store designs you can launch your own brand with in an afternoon.", path: "/stores", kicker: "Stores", noindex: filtered });
+}
 
 type Props = { searchParams: Promise<{ q?: string; design?: string; city?: string }> };
 

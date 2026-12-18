@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BadgeCheck, CalendarClock, CheckCircle2, Gift, Languages, Lock, MapPin, MessageSquareText, Star, Timer } from "lucide-react";
 import { Img } from "@/components/ui/Bits";
-import { Reveal } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { formatINR } from "@/lib/format";
 import { getSession } from "@/lib/session";
 import { freeSessionStatus, freeWindowDays, getExpert, listExperts, platformsForSignedIn } from "@/features/experts/queries";
@@ -17,7 +18,7 @@ type Params = Promise<{ slug: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const e = await getExpert((await params).slug);
-  return e ? { title: `${e.name} · ${e.title}`, description: e.bio?.slice(0, 160) } : { title: "Expert not found" };
+  return e ? buildMetadata({ title: `${e.name}: ${e.title}`, description: e.bio || `${e.name}, ${e.title}. Book a session on Sky Brand.`, path: `/experts/${e.slug}`, kicker: "Expert" }) : { title: "Expert not found", robots: { index: false } };
 }
 
 export default async function ExpertPage({ params }: { params: Params }) {

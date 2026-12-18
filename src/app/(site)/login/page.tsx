@@ -5,7 +5,7 @@ import { getSession } from "@/lib/session";
 import { homeFor, parseRole } from "@/features/auth/userTypes";
 import { AuthScreen } from "@/features/auth/components/AuthForms";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: true } };
 
 // /login?as=customer|entrepreneur|vendor|retailer|network|franchise (old: business, shop) &next=/path &error=google_*
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, BadgeCheck, CheckCircle2, ChevronRight, Clock3, Coins, FileCheck2, Globe2, LayoutTemplate, MessagesSquare, Percent, Receipt, Rocket, ShoppingBag, Wallet, Wrench } from "lucide-react";
@@ -11,7 +12,7 @@ import { TypeCard } from "@/features/business/components/TypeCard";
 import { listLiveStores, listTemplates } from "@/features/storefront/queries";
 import { Img } from "@/components/ui/Bits";
 import { Carousel } from "@/components/ui/Interactive";
-import { Reveal } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { idSlug } from "@/lib/format";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -23,10 +24,10 @@ const sectorFilter = (sector: string) => SECTOR_MAP[sector] ?? "";
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const slug = (await params).slug;
   const [t, x] = await Promise.all([getBusinessType(slug), getBusinessTypeExtra(slug)]);
-  if (!t) return { title: "Business type" };
-  const title = x?.seo_title || `Start a ${t.name.toLowerCase()} business`;
-  const description = x?.seo_description || t.description?.slice(0, 160) || t.tagline || undefined;
-  return { title: { absolute: title.includes("Sky") ? title : `${title} | Sky Brand` }, description, alternates: { canonical: `/business/${t.slug}` }, openGraph: { title, description, images: [x?.hero_image || t.image] } };
+  if (!t) return { title: "Business type", robots: { index: false } };
+  const title = (x?.seo_title || `Start a ${t.name.toLowerCase()} business in India`).replace(/\s*[|·-]\s*Sky[- ]?[Bb]rand\s*$/, "");
+  const description = x?.seo_description || t.description || t.tagline || title;
+  return buildMetadata({ title, description, path: `/business/${t.slug}`, image: x?.hero_image || t.image || undefined, kicker: "Business idea" });
 }
 
 // /business/[slug] — one business type: what it is, money, time, licences, launch steps, revenue, storefront.

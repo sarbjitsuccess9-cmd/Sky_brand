@@ -6,18 +6,20 @@ import { getCategory } from "@/features/catalog/queries";
 import type { ShopParams } from "@/features/shop/params";
 import { after } from "next/server";
 import { logShopSearch } from "@/features/seo/searchLog";
-import { isFilteredListing } from "@/features/seo/metadata";
+import { buildMetadata, isFilteredListing } from "@/features/seo/metadata";
 import { ShopHint } from "@/features/intent/components/ShopHint";
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<ShopParams> }): Promise<Metadata> {
   const sp = await searchParams;
   // SEO: the clean /shop is canonical; filtered / searched / sorted views are duplicates, so noindex them.
   const filtered = isFilteredListing(sp as Record<string, string>);
-  return {
-    title: sp.q ? `“${sp.q}” — Shop` : sp.b2b === "1" ? "B2B & bulk orders" : "Shop everything",
-    alternates: { canonical: sp.b2b === "1" && !sp.q ? "/shop?b2b=1" : "/shop" },
-    robots: filtered && !(sp.b2b === "1" && Object.keys(sp).length === 1) ? { index: false, follow: true } : undefined,
-  };
+  const b2b = sp.b2b === "1";
+  const cleanB2b = b2b && Object.keys(sp).length === 1;
+  return buildMetadata({
+    title: sp.q ? `“${sp.q}” in the Sky Brand shop` : b2b ? "B2B and bulk orders from verified manufacturers" : "Shop online in India from verified sellers and founders",
+    description: b2b ? "Wholesale packs, private label and MOQ-friendly pricing from verified manufacturers, traders and exporters. Send an enquiry or order in bulk on Sky Brand." : "Shop fashion, home, electronics, wellness and more from verified Indian sellers and founders on Sky Brand, with live prices, GST invoices and tracked delivery.",
+    path: b2b && !sp.q ? "/shop?b2b=1" : "/shop", kicker: "Shop", noindex: filtered && !cleanB2b,
+  });
 }
 
 export default async function ShopPage({ searchParams }: { searchParams: Promise<ShopParams> }) {

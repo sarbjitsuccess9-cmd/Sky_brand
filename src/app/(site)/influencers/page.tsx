@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, CheckCircle2, ClipboardCheck, Film, IndianRupee, Megaphone, MousePointerClick, ShieldCheck, UserPlus } from "lucide-react";
-import { Reveal } from "@/components/motion/Motion";
+import { Reveal } from "@/components/motion/Reveal";
 import { EmptyState, SectionHeading } from "@/components/ui/Bits";
 import { formatINR } from "@/lib/format";
 import { getSession } from "@/lib/session";
@@ -11,10 +12,11 @@ import { CreatorCard } from "@/features/influencers/components/Bits";
 import { DirectoryFilters } from "@/features/influencers/components/DirectoryFilters";
 import { GuideCards } from "@/features/influencers/components/GuideCards";
 
-export const metadata: Metadata = {
-  title: "Creators · Become an influencer",
-  description: "Make videos for brands and get paid — or hire verified Indian creators on Instagram, YouTube, Facebook, Moj and more to grow your brand.",
-};
+export const metadata: Metadata = buildMetadata({
+  title: "Creators and influencers: work with brands, or hire one",
+  description: "Make videos for brands and get paid, or hire verified Indian creators on Instagram, YouTube, Facebook and more to introduce your products to their audience.",
+  path: "/influencers", kicker: "Creators",
+});
 
 const STEPS = [
   { icon: UserPlus, t: "Apply", d: "Share your channels, topics and prices. Takes five minutes." },

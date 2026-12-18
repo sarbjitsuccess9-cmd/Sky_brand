@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Award, BookOpen, Check, Clock, Globe, Signal, Star, Users } from "lucide-react";
@@ -29,7 +30,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = await getCourse((await params).slug);
-  return c ? { title: `${c.title} · Degrees & Courses`, description: c.summary ?? undefined } : { title: "Course not found" };
+  return c ? buildMetadata({ title: `${c.title}: course on Sky Academy`, description: c.summary ?? `${c.title}, a practical course on Sky Academy for founders and sellers.`, path: `/learn/${c.slug}`, kicker: "Course" }) : { title: "Course not found", robots: { index: false } };
 }
 
 export default async function CoursePage({ params }: Props) {

@@ -26,7 +26,7 @@ export default async function ServicesPage() {
   const experts = Object.values(counts).reduce((a, b) => a + b, 0);
   return (
     <>
-      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Services", path: "/services" }]), itemListLd("Sky Brand services", SERVICE_GROUPS.flatMap((g) => g.items).map((i) => ({ name: i.title, path: i.href.split("#")[0] })))]} />
+      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Services", path: "/services" }]), itemListLd("Sky Brand services", SERVICE_GROUPS.flatMap((g) => g.items).map((i) => ({ name: i.title, path: i.href.split("#")[0] }))), ...(catalog.length ? [itemListLd("Sky Brand service catalogue", catalog.map((c) => ({ name: c.name, path: `/services/${c.slug}` })))] : [])]} />
       <Masthead
         kicker={experts ? `${experts} experts · ${SERVICE_GROUPS.length} kinds of help` : `${SERVICE_GROUPS.length} kinds of help`}
         title="Hand the hard parts to"
@@ -87,7 +87,7 @@ export default async function ServicesPage() {
                 <li key={c.slug} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white">
                   <span className="relative block aspect-[16/8] overflow-hidden bg-mist"><Img src={c.image} alt="" className="size-full" /><span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-ink">{c.category}</span></span>
                   <div className="flex flex-1 flex-col p-5">
-                    <h3 className="font-display text-[18px] font-bold leading-tight tracking-tight">{c.name}</h3>
+                    <h3 className="font-display text-[18px] font-bold leading-tight tracking-tight"><Link href={`/services/${c.slug}`} className="hover:text-brand">{c.name}</Link></h3>
                     <p className="mt-2 text-[14px] leading-relaxed text-muted">{c.summary}</p>
                     {c.deliverables.length > 0 && (
                       <ul className="mt-3 space-y-1.5 text-[13px]">

@@ -1,13 +1,15 @@
 import Link from "next/link";
+import { buildMetadata } from "@/features/seo/metadata";
 import { ArrowRight, BadgeCheck, Calculator, Network, ShieldCheck, Users } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { SectionHeading } from "@/components/ui/Bits";
 import { ButtonLink } from "@/components/ui/Button";
 
-export const metadata = {
-  title: "MLM & network business",
-  description: "Join Sky's network, or build and run your own network-marketing business with a plan you design yourself.",
-};
+export const metadata = buildMetadata({
+  title: "Network business: join Sky's network or build your own",
+  description: "Join Sky's network, or build and run your own network-marketing business with a plan you design yourself, from 26 ready templates with worked examples.",
+  path: "/mlm", kicker: "Network",
+});
 
 const STEPS = [
   ["Pick a plan style", "26 ready templates — binary, unilevel, matrix, stair-step, hybrid and more, each with a worked example."],

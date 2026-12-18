@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildMetadata } from "@/features/seo/metadata";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Eye, MousePointerClick, ShieldCheck, Wallet } from "lucide-react";
 import { flag } from "@/features/admin/flags";
@@ -7,10 +8,11 @@ import { getAdSettings } from "@/features/ads/settings";
 import { fmtRate } from "@/features/ads/types";
 import { AdvertiseForm } from "@/features/ads/components/AdvertiseForm";
 
-export const metadata: Metadata = {
-  title: "Advertise with us",
-  description: "Put your business in front of Sky Brand shoppers and entrepreneurs. Pay only for views or clicks from a pre-paid wallet. See the rate card.",
-};
+export const metadata: Metadata = buildMetadata({
+  title: "Advertise your business on Sky Brand",
+  description: "Put your business in front of Sky Brand shoppers and entrepreneurs. Pay only for views or clicks from a pre-paid wallet, and see the rate card before you start.",
+  path: "/advertise", kicker: "Advertise",
+});
 export const revalidate = 300;
 
 const STEPS = [
