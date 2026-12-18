@@ -4,6 +4,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { NativeBridge } from "@/features/appsupport/components/NativeBridge";
 import { TrackBeacon } from "@/features/users360/track/Beacon";
 import { HelpLauncherGate } from "@/features/tutorials/components/HelpLauncherGate";
+import { SiteDesignStyle } from "@/features/devstudio/components/SiteDesignStyle";
 import "./globals.css";
 
 // No route-wide "force-dynamic": public pages are static / ISR (see docs/perf/FRONTEND.md); anything personal opts itself into
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-IN" suppressHydrationWarning className={`${bricolage.variable} ${inter.variable} ${instrument.variable} ${jetbrains.variable}`}>
       <body>
+        <SiteDesignStyle /> {/* staff edits from Admin → Developer (renders nothing until something is changed) */}
         <ToastProvider>{children}</ToastProvider>
         <NativeBridge />
         <TrackBeacon />

@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { homeFor, parseRole } from "@/features/auth/userTypes";
+import { getAuthOptions } from "@/features/devstudio/queries";
 import { AuthScreen } from "@/features/auth/components/AuthForms";
 import { listShopTypes } from "@/features/accounts/vendors";
 import { listProTypeOptions } from "@/features/pros/queries";
@@ -26,6 +27,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   const shopTypes = (await listShopTypes()).map(({ id, name }) => ({ id, name }));
   const proTypes = await listProTypeOptions();
   const role = parseRole(sp.as);
+  const options = await getAuthOptions();
   const joinProducts = await listJoinProducts(); // the role switcher can reach "network" from any tab
-  return <AuthScreen mode="signup" initialRole={role} next={sp.next ? safePath(sp.next, "") || undefined : undefined} shopTypes={shopTypes} proTypes={proTypes} sponsor={sp.sponsor?.slice(0, 50)} joinProducts={joinProducts} product={sp.product?.slice(0, 12)} prefill={prefill} />;
+  return <AuthScreen options={options} simple={!sp.as && !sp.sponsor && !sp.product && options.simpleByDefault !== false} mode="signup" initialRole={role} next={sp.next ? safePath(sp.next, "") || undefined : undefined} shopTypes={shopTypes} proTypes={proTypes} sponsor={sp.sponsor?.slice(0, 50)} joinProducts={joinProducts} product={sp.product?.slice(0, 12)} prefill={prefill} />;
 }

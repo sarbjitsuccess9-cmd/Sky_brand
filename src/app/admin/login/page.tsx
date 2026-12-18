@@ -48,9 +48,6 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
             <p role="alert" className="mb-4 rounded-xl border border-warn/30 bg-warn/5 px-4 py-3 text-sm">{blockedMessage(blocked)}</p>
           )}
           <AdminLoginForm next={safePath(sp.next, "")} />
-          {process.env.NODE_ENV !== "production" && (
-            <p className="mt-5 rounded-xl bg-mist px-3 py-2 text-center text-[12px] text-muted">Dev account: admin@skybrand.in · admin1234</p>
-          )}
         </div>
         <p className="mt-5 text-center text-[12px] text-white/40">Authorised Sky Brand staff only.</p>
       </div>

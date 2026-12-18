@@ -8,6 +8,7 @@ import { field } from "@/lib/utils";
 import { engineUid, fail, ok, type ActionResult } from "../shared/context";
 import { DEFAULT_SECTIONS, parseSettings, type SectionType, type StorefrontSettings } from "@/features/storefront/types";
 import { parseTokens } from "@/features/storefront/tokens";
+import { storefrontGate } from "@/features/devstudio/gate";
 
 const SECTION_TYPES: SectionType[] = ["hero", "products", "categories", "story", "gallery", "testimonials", "banner", "faq", "contact", "newsletter"];
 
@@ -68,6 +69,17 @@ export async function saveStorefrontAction(_prev: ActionResult, fd: FormData): P
     heroUpload = await saveUpload(fd.get("hero_upload") as File | null, `storefronts/${uid}`);
   } catch (e) {
     return fail(e instanceof UploadError ? e.message : "Hero image upload failed.");
+  }
+
+  {
+    const before = parseSettings(site.settings);
+    const gate = await storefrontGate(uid, {
+      template: tpl.slug,
+      currentTemplate: before.template,
+      enabled: (Array.isArray(incoming.sections) ? incoming.sections : []).filter((x) => x?.enabled).map((x) => String(x.type)),
+      wasEnabled: before.sections.filter((x) => x.enabled).map((x) => x.type),
+    });
+    if (gate) return fail(gate);
   }
 
   const sub = slugify(field(fd, "subdomain"));

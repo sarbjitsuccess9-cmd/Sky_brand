@@ -105,6 +105,8 @@ export function AuthScreen({
   product,
   showDemo = false,
   prefill,
+  simple = false,
+  options,
 }: {
   mode: Mode;
   initialRole: PublicRole;
@@ -119,12 +121,19 @@ export function AuthScreen({
   showDemo?: boolean;
   /** Details carried over when someone switches program (see src/features/programs/actions.ts). */
   prefill?: { name?: string; email?: string; mobile?: string };
+  /** No `?as=` in the link: show the one-step shopper form. Everyone starts as a shopper and can switch program later; sign-in already finds the account in any table. */
+  simple?: boolean;
+  /** Staff-editable options (Admin → Developer → Sign in & sign up options). */
+  options?: { google?: boolean; mobile?: "optional" | "required" | "hidden"; signupTitle?: string; signupSubtitle?: string; loginTitle?: string; loginSubtitle?: string };
 }) {
   const [role, setRole] = useState<PublicRole>(initialRole);
+  const [showPicker, setShowPicker] = useState(!simple || mode === "forgot");
+  const showGoogle = options?.google !== false;
   const t = userType(role);
-  const title = mode === "login" ? t.title : mode === "signup" ? t.signupTitle : "Forgot your password?";
+  const custom = role === "customer" && simple && !showPicker;
+  const title = custom && mode === "login" && options?.loginTitle ? options.loginTitle : custom && mode === "signup" && options?.signupTitle ? options.signupTitle : mode === "login" ? t.title : mode === "signup" ? t.signupTitle : "Forgot your password?";
   const subtitle =
-    mode === "login"
+    custom && mode === "login" && options?.loginSubtitle ? options.loginSubtitle : custom && mode === "signup" && options?.signupSubtitle ? options.signupSubtitle : mode === "login"
       ? `Sign in to your ${inSentence(t.label)} account with your ${t.loginHint.toLowerCase()}.`
       : mode === "signup"
         ? t.signupLine
@@ -178,14 +187,25 @@ export function AuthScreen({
                 <p className="mt-1.5 text-[14.5px] text-muted">{subtitle}</p>
               </motion.div>
             </AnimatePresence>
-            <div className="mt-5">
-              <p className="mb-2 text-[12px] font-semibold text-muted">I am a…</p>
-              <RolePicker value={role} onChange={pick} />
-            </div>
+            {showPicker ? (
+              <div className="mt-5">
+                <p className="mb-2 text-[12px] font-semibold text-muted">{mode === "login" ? "Sign in as…" : "I am a…"}</p>
+                <RolePicker value={role} onChange={pick} />
+              </div>
+            ) : (
+              <p className="mt-4 text-[13px] leading-relaxed text-muted">
+                {mode === "signup"
+                  ? "Just your name, email and a password — you start as a shopper. Want to sell, run a business or join the network? Switch any time from your account; your login stays one identity."
+                  : "Use the email and password you signed up with — we'll find your account, whatever type it is."}{" "}
+                <button type="button" onClick={() => setShowPicker(true)} className="font-semibold text-brand hover:underline">
+                  {mode === "signup" ? "Sign up as a seller, partner or member instead" : "Sign in as a seller, partner or member"}
+                </button>
+              </p>
+            )}
             <div className="mt-6">
               {notice && <p className="mb-4 rounded-xl bg-ok/10 px-4 py-3 text-[13.5px] font-medium text-ok">{notice}</p>}
-              {mode === "login" && <LoginForm key={role} role={role} next={next} error={error} />}
-              {mode === "signup" && <SignupForm key={role} role={role} next={next} shopTypes={shopTypes} proTypes={proTypes} sponsor={sponsor} joinProducts={joinProducts} product={product} prefill={prefill} />}
+              {mode === "login" && <LoginForm key={role} role={role} next={next} error={error} showGoogle={showGoogle} />}
+              {mode === "signup" && <SignupForm key={role} role={role} next={next} showGoogle={showGoogle} mobileMode={options?.mobile ?? "optional"} shopTypes={shopTypes} proTypes={proTypes} sponsor={sponsor} joinProducts={joinProducts} product={product} prefill={prefill} />}
               {mode === "forgot" && <ForgotForm key={role} role={role} />}
             </div>
             {showDemo && mode === "login" && (
@@ -193,7 +213,6 @@ export function AuthScreen({
                 <p className="font-semibold text-ink">Demo accounts (development only)</p>
                 <p>Business: meera@halodecor.in · demo1234</p>
                 <p>Shopper: rhea.khanna@example.in · demo1234</p>
-                <p>Staff: admin@skybrand.in · admin1234 (at /admin/login)</p>
               </div>
             )}
           </div>
@@ -217,14 +236,14 @@ function PasswordInput({ id, name = "password", autoComplete, placeholder }: { i
   );
 }
 
-export function LoginForm({ role, next, error }: { role: PublicRole; next?: string; error?: string }) {
+export function LoginForm({ role, next, error, showGoogle = true }: { role: PublicRole; next?: string; error?: string; showGoogle?: boolean }) {
   const t = userType(role);
   const [state, action, pending] = useActionState(loginAction, undefined);
   const qs = (extra = "") => `?as=${role}${next ? `&next=${encodeURIComponent(next)}` : ""}${extra}`;
   return (
     <div className="space-y-4">
-      <GoogleButton as={role} next={next} />
-      <OrDivider />
+      {showGoogle && <GoogleButton as={role} next={next} />}
+      {showGoogle && <OrDivider />}
       <form action={action} className="space-y-4">
         <input type="hidden" name="as" value={role} />
         <input type="hidden" name="next" value={next ?? ""} />
@@ -256,7 +275,7 @@ export function LoginForm({ role, next, error }: { role: PublicRole; next?: stri
 
 export type JoinChoice = { id: number; name: string; price: number; image: string; kind: string | null };
 
-export function SignupForm({ role, next, shopTypes = [], proTypes = [], sponsor, joinProducts = [], product, prefill }: { role: PublicRole; next?: string; shopTypes?: ShopTypeOption[]; proTypes?: ProTypeOption[]; sponsor?: string; joinProducts?: JoinChoice[]; product?: string; prefill?: Record<string, string | undefined> }) {
+export function SignupForm({ role, next, shopTypes = [], proTypes = [], sponsor, joinProducts = [], product, prefill, showGoogle = true, mobileMode = "optional" }: { role: PublicRole; next?: string; showGoogle?: boolean; mobileMode?: "optional" | "required" | "hidden"; shopTypes?: ShopTypeOption[]; proTypes?: ProTypeOption[]; sponsor?: string; joinProducts?: JoinChoice[]; product?: string; prefill?: Record<string, string | undefined> }) {
   const [state, action, pending] = useActionState(signupAction, undefined);
   const f = state?.fields ?? prefill ?? {};
   const [position, setPosition] = useState(f.position === "right" ? "right" : "left");
@@ -264,8 +283,8 @@ export function SignupForm({ role, next, shopTypes = [], proTypes = [], sponsor,
   const [productId, setProductId] = useState(String(f.productId ?? product ?? ""));
   return (
     <div className="space-y-4">
-      <GoogleButton as={role} next={next} label="Sign up with Google" />
-      <OrDivider />
+      {showGoogle && <GoogleButton as={role} next={next} label="Sign up with Google" />}
+      {showGoogle && <OrDivider />}
       <form action={action} className="space-y-4" onSubmit={role === "network" ? markNewMemberSignup : undefined}>
         <input type="hidden" name="as" value={role} />
         <input type="hidden" name="next" value={next ?? ""} />
@@ -346,9 +365,11 @@ export function SignupForm({ role, next, shopTypes = [], proTypes = [], sponsor,
           <Field label="Email" htmlFor="su-email">
             <Input id="su-email" name="email" type="email" required autoComplete="email" defaultValue={f.email} placeholder="you@example.com" />
           </Field>
-          <Field label={role === "customer" ? "Mobile (optional)" : "Mobile"} htmlFor="su-mobile">
-            <Input id="su-mobile" name="mobile" type="tel" required={role !== "customer"} autoComplete="tel" defaultValue={f.mobile} placeholder="98xxxxxxxx" />
-          </Field>
+          {!(role === "customer" && mobileMode === "hidden") && (
+            <Field label={role === "customer" && mobileMode !== "required" ? "Mobile (optional)" : "Mobile"} htmlFor="su-mobile">
+              <Input id="su-mobile" name="mobile" type="tel" required={role !== "customer" || mobileMode === "required"} autoComplete="tel" defaultValue={f.mobile} placeholder="98xxxxxxxx" />
+            </Field>
+          )}
         </div>
 
         {role === "franchise" && (

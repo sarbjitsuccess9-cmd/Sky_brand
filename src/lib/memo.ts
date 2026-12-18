@@ -32,7 +32,7 @@ declare global {
 /** Tables whose writes must reach OTHER server processes. Add a table here when you tag a memo() with it. */
 export const MEMO_TABLES = [
   "settings", "sky_app_config", "sky_social_handles", "category_list", "banners", "homepage_features", "business_modules",
-  "sky_highlights", "sky_rank_settings", "sky_feature_flags", "subscription_plans", "sky_plan_details", "sky_market_settings", "sky_hiring_settings", "sky_opportunities", "sky_occasions", "sky_occasion_dates", "sky_occasion_settings", "sky_rush_windows", "sky_content_settings", "sky_testimonials", "sky_ideas", "sky_service_catalog", "consultants",
+  "sky_highlights", "sky_rank_settings", "sky_feature_flags", "subscription_plans", "sky_plan_details", "sky_market_settings", "sky_hiring_settings", "sky_opportunities", "sky_occasions", "sky_occasion_dates", "sky_occasion_settings", "sky_rush_windows", "sky_content_settings", "sky_testimonials", "sky_ideas", "sky_service_catalog", "consultants", "sky_design_assets",
 ] as const;
 export type MemoTable = (typeof MEMO_TABLES)[number];
 const TAGGED = new Set<string>(MEMO_TABLES);

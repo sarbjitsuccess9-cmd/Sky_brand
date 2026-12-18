@@ -1,5 +1,6 @@
 "use server";
 
+import { storefrontGate } from "@/features/devstudio/gate";
 import { z } from "zod";
 import { exec, one } from "@/lib/db";
 import { allowShared, clientIp } from "@/lib/rateLimit";
@@ -17,6 +18,8 @@ export async function changeDesignAction(slug: string, templateSlug: string): Pr
   const t = await one<{ id: number; name: string; slug: string }>("SELECT id, name, slug FROM website_templates WHERE slug = ? AND is_active = 1 LIMIT 1", [templateSlug]);
   if (!t) return { ok: false, error: "That design isn't available." };
   const settings = parseSettings(w.settings);
+  const gate = await storefrontGate(s.uid, { template: t.slug, currentTemplate: settings.template });
+  if (gate) return { ok: false, error: gate };
   settings.template = t.slug;
   delete settings.accent; // an accent picked for the old design rarely suits the new one
   await exec("UPDATE user_websites SET template_id = ?, settings = ?, updated_at = NOW() WHERE id = ?", [t.id, JSON.stringify(settings), w.id]);

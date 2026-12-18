@@ -1,5 +1,6 @@
 "use server";
 
+import { getAuthOptions } from "@/features/devstudio/queries";
 import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -125,6 +126,7 @@ export async function signupAction(_prev: AuthState, fd: FormData): Promise<Auth
 
   if (!await allowShared(`signup:${await clientIp()}`, 8, 60 * MINUTE)) return { error: "Too many sign-ups from this network. Please try again later.", fields };
 
+  if (role === "customer" && !(raw.mobile ?? "").trim() && (await getAuthOptions()).mobile === "required") return { error: "Enter your mobile number.", fields };
   const parsed = schemas[role].safeParse({ ...fields, password: field(fd, "password") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, fields };
   const d = parsed.data as z.infer<(typeof schemas)["franchise"]> & Record<string, unknown>;
