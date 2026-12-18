@@ -1,5 +1,6 @@
 "use server";
 
+import { storeHostLabel } from "@/lib/storeHost";
 import { z } from "zod";
 import type { PoolConnection } from "mysql2/promise";
 import { exec, one, query, transaction } from "@/lib/db";
@@ -352,7 +353,7 @@ export async function submitWizardAction(input: WizardDraft, password: string): 
           [
             uid,
             template?.id ?? 1,
-            `${slug}.sky.brand`,
+            storeHostLabel(slug),
             slug,
             brand,
             JSON.stringify([{ slug: "home", title: "Home" }, { slug: "shop", title: "Shop" }, { slug: "about", title: "About" }, { slug: "contact", title: "Contact" }]),

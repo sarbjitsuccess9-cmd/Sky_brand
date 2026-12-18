@@ -74,3 +74,9 @@ No text can guarantee a ranking; this round adds substance and correct markup.
 - **Content:** seed 171 adds 19 long-form posts (about 8,000 words) and 50 Q&As (new categories "Export and import basics" and "Marketing and getting found"); seed 172 fills the services catalogue descriptions. Sources: `scripts/content/data-posts-c.mjs`, `data-qa-b.mjs`, `data-services-desc.mjs`, built by `scripts/content/build-seeds-r9.mjs`.
 - **Sitemap / llms.txt:** `/pricing`, `/why-sky-brand`, `/insights` (+ topics), `/influencers`, `/advertise`, `/partner`, `/webinars`, every `/services/<slug>`; llms.txt lists plans (live prices), insights and the new pages. `publicCache.ts` revalidates the new pages when staff edit content or plans.
 - **Audit:** `BASE_URL=http://localhost:3000 node scripts/seo-audit.mjs [--all] [--limit=N] [--private] [--json] [--only=/compare,/pricing]` crawls the sitemap and checks title (<= 60), description (120-160), single absolute canonical, robots meta (index,follow for sitemap pages), one `<h1>`, Open Graph + Twitter tags, JSON-LD validity and required fields per type, duplicate titles/descriptions, cache headers. Exit code 1 on failures.
+
+## Round 10 · Shopping feed, state pages, store sub-domains
+- `/feeds/google-merchant.xml` (`src/features/seo/merchantFeed.ts`): RSS 2.0 + `g:` fields for Google Merchant Center. Only retail, one-time-price products with an image and a price above 0; `brand` is the seller; `mpn` from SKU, else `identifier_exists=no`. Cached 30 min. Add it in Merchant Center as a scheduled fetch. Free listings need no ad spend.
+- State pages `/in/<state>` also list business ideas matched on the state's strengths (`stateIdeas`) and nearby states.
+- Store sub-domains: see docs/modules/subdomains.md (wildcard DNS + `STORE_SUBDOMAINS=1`).
+- Admin → SEO overview shows these three submit-once steps.

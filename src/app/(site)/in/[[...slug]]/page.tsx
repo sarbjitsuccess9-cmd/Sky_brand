@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { MapPin, Store, Warehouse } from "lucide-react";
 import { Img } from "@/components/ui/Bits";
 import { ButtonLink } from "@/components/ui/Button";
-import { slugify } from "@/lib/format";
+import { formatINR, slugify } from "@/lib/format";
 import { buildMetadata } from "@/features/seo/metadata";
-import { getGuide, listGuides, localBundle, localGate, placesWithItems, resolveCategory, type Guide, type LocalItem } from "@/features/seo/local";
+import { getGuide, listGuides, localBundle, localGate, placesWithItems, resolveCategory, stateIdeas, type Guide, type LocalItem } from "@/features/seo/local";
 import { JsonLd, breadcrumbLd, faqLd, localServiceLd } from "@/features/seo/jsonld";
 import { FaqList, PageHero } from "@/features/seo/components/Parts";
 import { Md, mdPlain } from "@/features/seo/markdown";
@@ -94,7 +94,8 @@ export default async function LocalPage({ params }: P) {
   const { bundle: b, gate } = data;
   const placeName = ctx.level === "state" ? g.name : `${ctx.city}, ${g.name}`;
   const t = titles(ctx);
-  const [places] = await Promise.all([placesWithItems()]);
+  const [places, ideas, allGuides] = await Promise.all([placesWithItems(), ctx.level === "state" ? stateIdeas(g.strengths) : Promise.resolve([]), ctx.level === "state" ? listGuides() : Promise.resolve([])]);
+  const nearby = ctx.level === "state" ? allGuides.filter((x) => x.region && x.region === g.region && x.slug !== g.slug).slice(0, 8) : [];
   const cityLinks = ctx.level === "state" ? [...new Map(places.filter((p) => p.city && slugify(p.state) === g.slug).map((p) => [slugify(p.city!), p.city!])).entries()] : [];
   const faqs = [
     ...(ctx.level === "state" && g.gst_code ? [{ q: `What is the GST state code for ${g.name}?`, a: `${g.name} uses GST state code ${g.gst_code}. It forms the first two digits of every GSTIN registered in the state.` }] : []),
@@ -138,6 +139,21 @@ export default async function LocalPage({ params }: P) {
             </aside>
           </div>
         )}
+        {ctx.level === "state" && ideas.length > 0 && (
+          <section className="mt-10">
+            <h2 className="font-display text-2xl font-bold">Business ideas that fit {g.name}</h2>
+            {g.strengths && <p className="mt-1 max-w-3xl text-[14px] text-muted">{g.name} is known for {g.strengths}. These business types from our directory match that — each page lists investment, licences and launch steps.</p>}
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {ideas.map((i) => (
+                <Link key={i.slug} href={`/business/${i.slug}`} className="rounded-2xl border border-line bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-lift">
+                  <p className="font-display text-lg font-bold">{i.name}</p>
+                  {i.tagline && <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{i.tagline}</p>}
+                  {i.investment_min != null && i.investment_max != null && <p className="mt-2 text-[12.5px] font-semibold text-brand">Investment {formatINR(Number(i.investment_min))} – {formatINR(Number(i.investment_max))}{i.time_to_launch ? ` · launch in ${i.time_to_launch}` : ""}</p>}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
         <Items title={`Businesses in ${placeName}`} items={b.all.filter((i) => i.kind === "store")} icon={<Store className="size-6 text-brand" />} />
         <Items title="Products from local businesses" items={b.products} />
         <Items title="Events and webinars" items={b.webinars} />
@@ -145,6 +161,9 @@ export default async function LocalPage({ params }: P) {
         <Items title="Experts nearby" items={b.experts} />
         {cityLinks.length > 0 && (
           <section className="mt-10"><h2 className="font-display text-2xl font-bold">Cities in {g.name} on Sky Brand</h2><div className="mt-3 flex flex-wrap gap-2">{cityLinks.map(([s, n]) => <Link key={s} href={`/in/${g.slug}/${s}`} className="rounded-full border border-line px-3.5 py-1.5 text-sm hover:border-brand hover:text-brand">{n}</Link>)}</div></section>
+        )}
+        {nearby.length > 0 && (
+          <section className="mt-10"><h2 className="font-display text-2xl font-bold">Nearby states and union territories</h2><div className="mt-3 flex flex-wrap gap-2">{nearby.map((n) => <Link key={n.slug} href={`/in/${n.slug}`} className="rounded-full border border-line bg-white px-3 py-1.5 text-sm font-medium hover:border-brand">{n.name}</Link>)}</div></section>
         )}
         <FaqList heading={`Questions about ${placeName}`} items={faqs.map((f) => ({ q: f.q, a: <Md source={f.a} /> }))} />
         <section className="mt-10 grid gap-3 sm:grid-cols-3">

@@ -8,6 +8,7 @@ import { field } from "@/lib/utils";
 import { engineUid, fail, ok, type ActionResult } from "../shared/context";
 import { DEFAULT_SECTIONS, parseSettings, type SectionType, type StorefrontSettings } from "@/features/storefront/types";
 import { parseTokens } from "@/features/storefront/tokens";
+import { storeAddress, storeHostLabel } from "@/lib/storeHost";
 import { storefrontGate } from "@/features/devstudio/gate";
 
 const SECTION_TYPES: SectionType[] = ["hero", "products", "categories", "story", "gallery", "testimonials", "banner", "faq", "contact", "newsletter"];
@@ -45,7 +46,7 @@ export async function createStorefrontAction() {
   await exec(
     `INSERT INTO user_websites (user_id, template_id, domain, is_custom_domain, subdomain, title, pages, settings, is_published, published_at)
      VALUES (?, 1, ?, 0, ?, ?, '[]', ?, 1, NOW())`,
-    [uid, `${sub}.sky.brand`, sub, title, JSON.stringify(settings)],
+    [uid, storeHostLabel(sub), sub, title, JSON.stringify(settings)],
   );
   revalidatePath("/engine", "layout");
 }
@@ -85,7 +86,7 @@ export async function saveStorefrontAction(_prev: ActionResult, fd: FormData): P
   const sub = slugify(field(fd, "subdomain"));
   if (sub.length < 3) return fail("Your store address needs at least 3 letters or numbers.");
   if (sub !== site.subdomain && (await one("SELECT id FROM user_websites WHERE subdomain = ? AND id <> ?", [sub, site.id]))) {
-    return fail(`sky.brand/store/${sub} is taken. Try another address.`);
+    return fail(`${storeAddress(sub).replace(/^https?:\/\//, "")} is taken. Try another address.`);
   }
 
   const prev = parseSettings(site.settings);
@@ -120,7 +121,7 @@ export async function saveStorefrontAction(_prev: ActionResult, fd: FormData): P
     `UPDATE user_websites SET template_id = ?, subdomain = ?, domain = ?, title = ?, settings = ?, is_published = ?,
        published_at = IF(? = 1 AND published_at IS NULL, NOW(), published_at), updated_at = NOW()
      WHERE id = ? AND user_id = ?`,
-    [tpl.id, sub, `${sub}.sky.brand`, clip(fd.get("title"), 255) || settings.headline, JSON.stringify(settings), published, published, site.id, uid],
+    [tpl.id, sub, storeHostLabel(sub), clip(fd.get("title"), 255) || settings.headline, JSON.stringify(settings), published, published, site.id, uid],
   );
   if (Object.keys(tokens).length) {
     await exec(

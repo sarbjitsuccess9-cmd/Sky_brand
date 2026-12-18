@@ -19,7 +19,7 @@ const STEPS = [
     n: "02",
     title: "Your Domain",
     body: "Brand name, logo and your own web address, reserved in minutes. No logo yet? Don't worry — we've got it.",
-    chips: ["Brand name", "Free logo", "yourbrand.sky.brand"],
+    chips: ["Brand name", "Free logo", "yourbrand.skybrand.in"],
     img: media.wizard.brand,
   },
   {
@@ -62,7 +62,7 @@ function Overlay({ k }: { k: number }) {
           <span className="grid size-11 place-items-center rounded-xl bg-[#1b1712] font-serif text-2xl italic text-[#e8c48a]">H</span>
           <div>
             <p className="font-display text-lg font-bold">Halo Decor</p>
-            <p className="flex items-center gap-1 text-[12px] text-ok"><BadgeCheck className="size-3.5" /> halo-decor.sky.brand is available</p>
+            <p className="flex items-center gap-1 text-[12px] text-ok"><BadgeCheck className="size-3.5" /> halo-decor.skybrand.in is available</p>
           </div>
         </div>
       </div>

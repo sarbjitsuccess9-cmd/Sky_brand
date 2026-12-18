@@ -30,6 +30,13 @@ export default async function SeoOverview() {
         <p className="text-[13px] text-muted">{run ? <>Last run {formatDate(run.run_date)}{run.finished_at ? "" : " (unfinished)"}. {sum && Object.entries(sum).map(([k, v]) => `${k}: ${v}`).join(" · ")}</> : "Never run yet. Schedule scripts/seo-daily.mjs (see docs/modules/seo.md) or press Run now."}</p>
         <p className="mt-2 text-[12px] text-muted">Site URL <code>{siteUrl()}</code> · IndexNow {process.env.SEO_INDEXNOW_KEY ? (isPublicHttpsSite() ? "ready" : "key set, but the site is not a public https URL, so nothing is sent") : "off (set SEO_INDEXNOW_KEY)"}.</p>
       </Box>
+      <Box title="Submit to Google (do these once)">
+        <ul className="space-y-1.5 text-[13px]">
+          <li><b>Sitemap</b> — Search Console → Sitemaps → add <code>{siteUrl()}/sitemap.xml</code> (an index; it lists every chunk).</li>
+          <li><b>Google Shopping</b> — Merchant Center → Products → Feeds → add a scheduled fetch of <code>{siteUrl()}/feeds/google-merchant.xml</code> (refreshes every 30 minutes). Retail, one-time-price products with an image only.</li>
+          <li><b>Seller stores</b> — each store lives at <code>&lt;store&gt;.{new URL(siteUrl()).hostname}</code> once wildcard DNS and <code>STORE_SUBDOMAINS=1</code> are set; verify the domain as a Search Console “Domain” property so every store is covered.</li>
+        </ul>
+      </Box>
       <Box title="Search questions to answer today">
         {today.length === 0 ? <p className="text-[13px] text-muted">The daily job picks five open questions each day.</p> : (
           <ul className="divide-y divide-line">{today.map((q) => (

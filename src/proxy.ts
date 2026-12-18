@@ -1,3 +1,4 @@
+import { slugFromHost } from "@/lib/storeHost";
 import { NextResponse, type NextRequest } from "next/server";
 import { ipFromHeaders } from "@/lib/clientIp";
 import { ipAllowed, parseAllowList } from "@/lib/ipAllow";
@@ -32,7 +33,23 @@ function prefersMarkdown(accept: string | null): boolean {
   return md > 0 && (html < 0 || md >= html);
 }
 
+// Store sub-domains (<store>.skybrand.in): the store lives at /store/<slug> internally. Only active when STORE_SUBDOMAINS=1.
+const SHARED_PREFIX = /^\/(_next|api|media|fonts|icons|uploads|pdf-fonts|pdfjs|demo|offline|favicon\.ico|manifest\.webmanifest)(\/|$)/;
+function storeSubdomain(req: NextRequest): NextResponse | null {
+  const slug = slugFromHost(req.headers.get("host"));
+  if (!slug) return null;
+  const path = req.nextUrl.pathname;
+  if (SHARED_PREFIX.test(path)) return NextResponse.next();
+  if (path === "/robots.txt" || path === "/sitemap.xml") return NextResponse.rewrite(new URL(`/store-seo/${slug}${path}`, req.url));
+  if (path === "/" || path === "/p" || path.startsWith("/p/")) return NextResponse.rewrite(new URL(`/store/${slug}${path === "/" ? "" : path}`, req.url));
+  // Anything else (cart, login, shop…) belongs to the main site.
+  const apex = new URL(process.env.APP_URL || req.url);
+  return NextResponse.redirect(new URL(`${path}${req.nextUrl.search}`, apex.origin), 308);
+}
+
 export function proxy(req: NextRequest) {
+  const sub = storeSubdomain(req);
+  if (sub) return sub;
   const path = req.nextUrl.pathname;
   if (req.method === "GET" && !MD_BLOCK.test(path) && !/\.[a-z0-9]{2,5}$/i.test(path) && prefersMarkdown(req.headers.get("accept"))) {
     const headers = new Headers(req.headers);
@@ -70,6 +87,8 @@ export const config = {
     "/engine/:path*",
     "/admin/:path*",
     "/:slug([A-Za-z0-9_-]{6,60})",
+    // <store>.<domain> hosts (store sub-domains) — a no-op unless STORE_SUBDOMAINS=1.
+    { source: "/:path*", has: [{ type: "host", value: "[a-z0-9-]+\\.[a-z0-9-]+\\.[a-z]{2,}" }] },
     // Only requests that ask for Markdown reach the proxy through this entry.
     { source: "/:path*", has: [{ type: "header", key: "accept", value: ".*text/markdown.*" }] },
   ],

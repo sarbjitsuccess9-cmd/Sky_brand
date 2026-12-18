@@ -1,3 +1,4 @@
+import { storeAddress } from "@/lib/storeHost";
 import "server-only";
 import { one } from "@/lib/db";
 import { storeListedSql } from "@/features/privacy/prefs";
@@ -30,7 +31,7 @@ export async function storeMetadata(store: Store) {
   const title = seo?.meta_title || `${b.name} — ${store.settings.tagline || (where ? `Official store in ${where}` : "Official store")}`;
   const description = seo?.meta_description || truncate(store.settings.intro || b.description || `Shop ${b.name}${where ? ` from ${where}` : ""} on Sky Brand.`, 160);
   const noindex = !store.isPublished || !store.isActive || seo?.noindex === 1 || !(await isListedPublicly(store.ownerId));
-  return buildMetadata({ title, description, path: `/store/${store.slug}`, image: seo?.og_image || store.settings.heroImage, keywords: seo?.keywords, noindex, absoluteTitle: true, kicker: where || "Storefront" });
+  return buildMetadata({ title, description, path: storeAddress(store.slug), image: seo?.og_image || store.settings.heroImage, keywords: seo?.keywords, noindex, absoluteTitle: true, kicker: where || "Storefront" });
 }
 
 export async function storeProductMetadata(p: { id: number; name: string; headline: string | null; seller_name: string; image_path: string }) {
@@ -50,7 +51,7 @@ export async function StoreJsonLd({ store, products, rating }: { store: Store; p
   return (
     <JsonLd
       data={storeLd({
-        name: b.name, description: truncate(store.settings.intro || b.description || b.name, 300), path: `/store/${store.slug}`, image: store.settings.heroImage, city: b.city, state: b.state,
+        name: b.name, description: truncate(store.settings.intro || b.description || b.name, 300), path: storeAddress(store.slug), image: store.settings.heroImage, city: b.city, state: b.state,
         phone: pref?.public_contact ? store.settings.contact.phone ?? null : null, since: b.since, rating,
         products: products.slice(0, 24).map((p) => ({ name: p.name, path: `/shop/p/${idSlug(p.id, p.name)}`, price: toNumber(p.price), image: p.image_path })),
       })}

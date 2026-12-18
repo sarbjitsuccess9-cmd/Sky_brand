@@ -112,3 +112,25 @@ export async function resolveCategory(slug: string): Promise<{ slug: string; nam
   const s = await one<{ slug: string; name: string }>("SELECT slug, name FROM sky_business_sectors WHERE slug = ? LIMIT 1", [slug]);
   return s;
 }
+
+export type StateIdea = { slug: string; name: string; tagline: string | null; investment_min: number | null; investment_max: number | null; time_to_launch: string | null };
+
+/** Business types that fit what a state is known for (matched on its "strengths" words, from real directory data); falls back to the featured ones. */
+export async function stateIdeas(strengths: string | null, limit = 9): Promise<StateIdea[]> {
+  const words = [...new Set((strengths ?? "").toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 5 && !["and", "based", "led", "other", "production"].includes(w)))].slice(0, 8);
+  const cols = "slug, name, tagline, investment_min, investment_max, time_to_launch";
+  let rows: StateIdea[] = [];
+  if (words.length) {
+    const like = words.flatMap((w) => [`%${w}%`, `%${w}%`, `%${w}%`]);
+    rows = await query<StateIdea>(
+      `SELECT ${cols} FROM sky_business_types WHERE is_active = 1 AND (${words.map(() => "name LIKE ? OR sector LIKE ? OR description LIKE ?").join(" OR ")}) ORDER BY is_featured DESC, sort_order, id LIMIT ?`,
+      [...like, limit],
+    ).catch(() => []);
+  }
+  if (rows.length < 6) {
+    const more = await query<StateIdea>(`SELECT ${cols} FROM sky_business_types WHERE is_active = 1 ORDER BY is_featured DESC, sort_order, id LIMIT ?`, [limit]).catch(() => []);
+    const seen = new Set(rows.map((r) => r.slug));
+    for (const m of more) if (rows.length < limit && !seen.has(m.slug)) rows.push(m);
+  }
+  return rows.slice(0, limit);
+}

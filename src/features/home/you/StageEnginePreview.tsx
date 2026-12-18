@@ -67,7 +67,7 @@ export function StageEnginePreview({ products, stats, slug, hero }: { products: 
           <span className="size-3 rounded-full bg-[#febc2e]" />
           <span className="size-3 rounded-full bg-[#28c840]" />
           <span className="mx-auto rounded-full bg-white px-4 py-1 font-mono text-[11px] text-muted ring-1 ring-line">
-            {view === "stage" ? `${slug}.sky.brand` : "sky.brand/engine"}
+            {view === "stage" ? `${slug}.skybrand.in` : "skybrand.in/engine"}
           </span>
         </div>
         <AnimatePresence mode="wait">

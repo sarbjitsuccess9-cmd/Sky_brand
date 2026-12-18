@@ -1,5 +1,6 @@
 "use server";
 
+import { storeHostLabel } from "@/lib/storeHost";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -155,7 +156,7 @@ export async function finishSetupAction(): Promise<SetupResult> {
     await exec(
       `INSERT INTO user_websites (user_id, template_id, domain, is_custom_domain, subdomain, title, pages, settings, is_published, published_at)
        VALUES (?, ?, ?, 0, ?, ?, ?, ?, 1, NOW())`,
-      [uid, template?.id ?? 1, `${slug}.sky.brand`, slug, brand, JSON.stringify([{ slug: "home", title: "Home" }, { slug: "shop", title: "Shop" }, { slug: "about", title: "About" }, { slug: "contact", title: "Contact" }]), JSON.stringify(settings)],
+      [uid, template?.id ?? 1, storeHostLabel(slug), slug, brand, JSON.stringify([{ slug: "home", title: "Home" }, { slug: "shop", title: "Shop" }, { slug: "about", title: "About" }, { slug: "contact", title: "Contact" }]), JSON.stringify(settings)],
     );
   }
 
