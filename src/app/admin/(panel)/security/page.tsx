@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/Bits";
 import { env } from "@/lib/env";
 import { query, one } from "@/lib/db";
 import { formatDate } from "@/lib/format";
+import { uploadsWritable } from "@/lib/storage";
 import { unlockAction } from "@/features/admin/security/actions";
 
 export const metadata = { title: "Security centre" };
@@ -23,6 +24,7 @@ const mask = (k: string) => { // "acct:name@example.com" → "acct:na***@example
 export default async function SecurityCentre() {
   await requirePermission("security", "view");
   const edit = await can("security", "edit");
+  const uploads = await uploadsWritable();
   const [staff, totp, locks, fails, byIp, devices, rules] = await Promise.all([
     one<{ n: number }>("SELECT COUNT(*) AS n FROM users WHERE status = 1").catch(() => null),
     one<{ n: number }>("SELECT COUNT(*) AS n FROM sky_staff_totp t JOIN users u ON u.id = t.user_id WHERE t.enabled = 1 AND u.status = 1").catch(() => null),
@@ -40,6 +42,7 @@ export default async function SecurityCentre() {
     { label: "Real visitor address is trusted correctly", ok: Boolean(process.env.TRUSTED_IP_HEADER || process.env.TRUSTED_PROXY_HOPS), detail: process.env.TRUSTED_IP_HEADER ? `Using the ${process.env.TRUSTED_IP_HEADER} header.` : process.env.TRUSTED_PROXY_HOPS ? `Counting ${process.env.TRUSTED_PROXY_HOPS} proxy hop(s).` : "Not set: lock-outs and IP rules may see your host's address instead of the visitor's.", fix: "Set TRUSTED_IP_HEADER (e.g. cf-connecting-ip) or TRUSTED_PROXY_HOPS to match your host." },
     { label: "Site is served over HTTPS", ok: env.appUrl.startsWith("https://"), detail: env.appUrl, fix: "Set APP_URL to the https address at build and start." },
     { label: "Session secret is set", ok: (process.env.SESSION_SECRET ?? "").length >= 32, detail: (process.env.SESSION_SECRET ?? "").length >= 32 ? "A long secret is configured." : "Missing or shorter than 32 characters.", fix: "Set SESSION_SECRET to 48+ random characters." },
+    { label: "Photo and file uploads work", ok: uploads.ok, detail: uploads.detail, fix: "Set UPLOAD_DIR (or STORAGE_DIR) to a folder the app can write to and that survives redeploys, e.g. a folder outside the deployed code, then restart." },
     { label: "IP allow rules", ok: Number(rules?.n ?? 0) > 0, detail: Number(rules?.n ?? 0) > 0 ? `${rules?.n} rule(s) limit where staff can sign in from.` : "No sign-in address rules yet (optional, strongest for small offices).", fix: "Admin → Staff → Network rules." },
   ];
   const score = checks.filter((c) => c.ok).length;

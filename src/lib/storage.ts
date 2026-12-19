@@ -51,8 +51,34 @@ export async function saveUpload(file: File | null | undefined, folder: string):
   const safeFolder = folder.replace(/[^a-z0-9/_-]/gi, "").replace(/\.\.+/g, "").replace(/^\/+|\/+$/g, "") || "misc";
   const month = new Date().toISOString().slice(0, 7).replace("-", "");
   const dir = path.join(uploadRoot(), safeFolder, month);
-  await mkdir(dir, { recursive: true });
   const name = `${randomBytes(10).toString("hex")}.${kind.ext}`;
-  await writeFile(path.join(dir, name), buf);
+  try {
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, name), buf);
+  } catch (e) {
+    // The visitor gets a plain message (never a path); the real reason goes to the server log so it can be fixed.
+    const code = (e as NodeJS.ErrnoException)?.code ?? "unknown";
+    console.error(`[upload] could not write to ${dir}: ${code}`, e);
+    throw new UploadError(
+      code === "EACCES" || code === "EPERM" || code === "EROFS" || code === "ENOENT"
+        ? "Photos can't be stored on the server right now: the uploads folder isn't writable. Please tell support, it is a server setting, not your photo."
+        : code === "ENOSPC"
+          ? "The server is out of storage space, so the photo couldn't be saved. Please tell support."
+          : "The server couldn't save that photo. Please try again in a moment.",
+    );
+  }
   return `/uploads/${safeFolder}/${month}/${name}`;
+}
+
+/** For the Security centre / health checks: can the app really write into the uploads folder? Cleans up after itself. */
+export async function uploadsWritable(): Promise<{ ok: boolean; detail: string }> {
+  const probe = path.join(uploadRoot(), `.probe-${randomBytes(4).toString("hex")}`);
+  try {
+    await mkdir(uploadRoot(), { recursive: true });
+    await writeFile(probe, "ok");
+    await (await import("node:fs/promises")).unlink(probe);
+    return { ok: true, detail: "The uploads folder accepts new files." };
+  } catch (e) {
+    return { ok: false, detail: `Cannot write to the uploads folder (${(e as NodeJS.ErrnoException)?.code ?? "error"}).` };
+  }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { shrinkAll } from "@/lib/imageShrink";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Boxes, Clock3, ImagePlus, IndianRupee, Percent, Sparkles, X } from "lucide-react";
 import { LiquidToggle } from "@/components/ui/LiquidGlass";
@@ -146,7 +147,12 @@ export function ProductForm({
             multiple
             accept="image/png,image/jpeg,image/webp,image/heic"
             className="sr-only"
-            onChange={(e) => setPreviews(Array.from(e.target.files ?? []).slice(0, 8).map((f) => URL.createObjectURL(f)))}
+            onChange={async (e) => {
+              const input = e.target;
+              const shrunk = await shrinkAll(Array.from(input.files ?? []).slice(0, 8)); // phone photos are shrunk before they are sent
+              try { const dt = new DataTransfer(); shrunk.forEach((f) => dt.items.add(f)); input.files = dt.files; } catch { /* keep the originals */ }
+              setPreviews(Array.from(input.files ?? []).slice(0, 8).map((f) => URL.createObjectURL(f)));
+            }}
           />
         </Card>
 

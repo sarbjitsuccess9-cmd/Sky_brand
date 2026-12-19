@@ -1,5 +1,6 @@
 "use client";
 
+import { shrinkAll } from "@/lib/imageShrink";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ImagePlus, Sparkles, Trash2, X } from "lucide-react";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/Form";
@@ -271,8 +272,8 @@ function ImagesField({ existing }: { existing: { id: number; image_url: string }
         multiple
         accept="image/png,image/jpeg,image/webp,image/heic"
         className="sr-only"
-        onChange={(e) => {
-          const picked = Array.from(e.target.files ?? []).filter((f) => !files.some((x) => x.file === f));
+        onChange={async (e) => {
+          const picked = await shrinkAll(Array.from(e.target.files ?? []).filter((f) => !files.some((x) => x.file === f))); // phone photos are shrunk before they are sent
           const fresh = picked.map((file) => ({ file, url: URL.createObjectURL(file) }));
           sync([...files, ...fresh].slice(0, 8 - keep.length));
         }}
