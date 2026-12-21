@@ -10,7 +10,7 @@ import { saveUpload } from "@/lib/storage";
 import { engineUid } from "@/features/engine/shared/context";
 import { getEntrepreneur } from "@/features/accounts/entrepreneurs";
 import { businessTypeForWizard } from "@/features/business/queries";
-import { COUNTRIES, PLATFORMS, pickTemplate } from "@/features/onboarding/data";
+import { COUNTRIES, PLATFORMS, modelsFor, pickTemplate } from "@/features/onboarding/data";
 import { moduleImage } from "@/features/onboarding/images";
 import { buildLogoSvg, normaliseStyle } from "@/features/onboarding/logo";
 import { DEFAULT_SECTIONS, type StorefrontSettings } from "@/features/storefront/types";
@@ -106,6 +106,8 @@ export async function saveSetupStepAction(step: string, data: unknown): Promise<
       await exec("INSERT INTO user_modules (user_id, module_id, plan_type, is_active) VALUES (?, ?, 'free', 1) ON DUPLICATE KEY UPDATE is_active = 1", [uid, id]);
     }
     await mergePreference(uid, { platforms: keys });
+    const bm = modelsFor(keys); // cart, routes, rooms, slots, tickets, quotes, listings, portfolio
+    await exec("INSERT INTO sky_biz_models (eb_vendor_id, primary_model, models) VALUES (?,?,?) ON DUPLICATE KEY UPDATE primary_model = VALUES(primary_model), models = VALUES(models)", [uid, bm.primary, bm.models.join(",")]);
     return { ok: true };
   }
 

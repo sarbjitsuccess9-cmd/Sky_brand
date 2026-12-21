@@ -6,7 +6,7 @@ import { Input, Label, Select } from "@/components/ui/Form";
 import { Button } from "@/components/ui/Button";
 import { Img } from "@/components/ui/Bits";
 import { UploadDrop } from "@/features/onboarding/components/Pieces";
-import { COUNTRIES, PLATFORMS } from "@/features/onboarding/data";
+import { COUNTRIES, PLATFORMS, suggestPlatforms } from "@/features/onboarding/data";
 import { LOGO_PALETTES, logoDataUri } from "@/features/onboarding/logo";
 import { cn } from "@/lib/utils";
 import { finishSetupAction, saveSetupStepAction } from "../actions";
@@ -56,6 +56,8 @@ export function SetupFlow({ init, types }: { init: SetupInitial; types: TypeChoi
   const [city, setCity] = useState(init.city);
   const [platforms, setPlatforms] = useState<string[]>(init.platforms);
   const [phone, setPhone] = useState(init.phone);
+  // The business type decides which "how it works" cards come ticked (travel agency → routes and fares).
+  const pickType = (k: string) => { setTypeKey(k); if (!platforms.length) { const s = suggestPlatforms(k); if (s.length) setPlatforms(s); } };
   const [confirm, setConfirm] = useState(false);
 
   const key = SETUP_STEPS[i]!.key;
@@ -143,7 +145,7 @@ export function SetupFlow({ init, types }: { init: SetupInitial; types: TypeChoi
             {suggested.length > 0 && (
               <div>
                 <p className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold"><Sparkles className="size-4 text-brand" /> Best matches for “{idea}”</p>
-                <TypeGrid items={suggested} value={typeKey} onPick={setTypeKey} />
+                <TypeGrid items={suggested} value={typeKey} onPick={pickType} />
               </div>
             )}
             <div>
@@ -151,7 +153,7 @@ export function SetupFlow({ init, types }: { init: SetupInitial; types: TypeChoi
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-faint" />
                 <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search 300+ business types" className="pl-10" aria-label="Search business types" />
               </div>
-              <TypeGrid items={shownTypes} value={typeKey} onPick={setTypeKey} />
+              <TypeGrid items={shownTypes} value={typeKey} onPick={pickType} />
               <button type="button" onClick={() => setTypeKey("custom_idea")} className={cn("mt-3 w-full rounded-2xl border px-4 py-3 text-left text-[14px]", typeKey === "custom_idea" ? "border-brand bg-brand/5 font-semibold" : "border-dashed border-line hover:border-ink")}>
                 Mine is something new — none of these fit
               </button>

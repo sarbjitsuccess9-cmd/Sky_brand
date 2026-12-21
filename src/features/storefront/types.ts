@@ -11,7 +11,8 @@ export type SectionType =
   | "banner"
   | "faq"
   | "contact"
-  | "newsletter";
+  | "newsletter"
+  | "offers"; // routes / rooms / services / events (src/features/models). Injected at render time, never saved.
 
 export type StorefrontSection = {
   id: string; // stable id for drag & drop

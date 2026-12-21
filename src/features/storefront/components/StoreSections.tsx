@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { OffersSection } from "@/features/models/components/OffersSection";
+import type { OfferCard } from "@/features/models/server";
 import { ArrowRight, BadgeCheck, Boxes, ChevronDown, FileText, AtSign, Leaf, Mail, MapPin, MessageCircle, Package, Phone, RotateCcw, ShieldCheck, Star, Truck } from "lucide-react";
 import { media } from "@/lib/media";
 import { cn } from "@/lib/utils";
@@ -19,6 +21,8 @@ export type StoreData = {
   gallery: string[];
   stats: { products: number; orders: number; rating: number };
   isOwner: boolean;
+  /** Bookable offers (routes, rooms, services…). Present only for stores that sell this way. */
+  offers?: OfferCard[];
 };
 
 const FALLBACK_GALLERY: Record<string, string[]> = {
@@ -565,6 +569,8 @@ export function StoreSections({ d }: { d: StoreData }) {
               return t.contactStyle === "split" || t.contactStyle === "minimal" ? <ContactVariant key={s.id} d={d} section={s} /> : <Contact key={s.id} d={d} section={s} />;
             case "newsletter":
               return <Newsletter key={s.id} d={d} />;
+            case "offers":
+              return d.offers?.length ? <OffersSection key={s.id} d={d} section={s} /> : null;
             case "categories":
               return null;
             default:

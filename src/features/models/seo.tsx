@@ -1,0 +1,29 @@
+import "server-only";
+import { JsonLd } from "@/features/seo/jsonld";
+import { absUrl } from "@/features/seo/site";
+import type { Offer, Slot } from "./types";
+
+type LD = Record<string, unknown>;
+const strip = (o: LD): LD => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length)));
+
+/** schema.org markup for one bookable offer. Prices only appear when the owner set them (we never invent one). */
+export function offerLd(o: Offer, brand: string, url: string, slots: Slot[], price: number | null): LD {
+  const provider = { "@type": "Organization", name: brand };
+  const live = slots.filter((s) => s.status !== "cancelled" && s.capacity > s.booked);
+  const offers = price ? { "@type": "Offer", price, priceCurrency: "INR", url: absUrl(url), availability: o.kind === "route" || o.kind === "event" ? (live.length ? "https://schema.org/InStock" : "https://schema.org/SoldOut") : "https://schema.org/InStock" } : undefined;
+  const base = { "@context": "https://schema.org", name: o.title, description: o.summary || o.description?.slice(0, 300), image: o.image ? absUrl(o.image) : undefined, url: absUrl(url) };
+  if (o.kind === "route") {
+    return strip({ ...base, "@type": "Trip", provider, itinerary: { "@type": "ItemList", itemListElement: [o.from_place, o.to_place].filter(Boolean).map((n, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "Place", name: n } })) }, offers });
+  }
+  if (o.kind === "room") {
+    return strip({ ...base, "@type": "HotelRoom", occupancy: { "@type": "QuantitativeValue", maxValue: o.data.max_guests ?? 2 }, amenityFeature: (o.data.amenities ?? []).map((a) => ({ "@type": "LocationFeatureSpecification", name: a, value: true })), containedInPlace: o.city ? { "@type": "Place", name: o.city } : undefined, offers });
+  }
+  const upcoming = live[0] ?? slots.find((x) => x.status !== "cancelled");
+  if (o.kind === "event" && upcoming) {
+    const next = upcoming;
+    return strip({ ...base, "@type": "Event", startDate: next ? next.starts_at.replace(" ", "T") + "+05:30" : undefined, eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode", location: { "@type": "Place", name: o.city || brand, address: o.city }, organizer: provider, offers });
+  }
+  if (o.kind === "listing") return strip({ ...base, "@type": "Product", brand: provider, offers });
+  return strip({ ...base, "@type": "Service", provider, areaServed: o.city ?? "India", offers });
+}
+export const OfferJsonLd = ({ data }: { data: LD }) => <JsonLd data={data} />;

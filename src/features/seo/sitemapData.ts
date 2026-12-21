@@ -12,7 +12,7 @@ import { getGuide, listGuides, localBundle, localGate, localStores, placesWithIt
 // URL inventory behind /sitemap.xml (index), /sitemap/<kind>-<n>.xml chunks, the daily job and llms.txt.
 export const CHUNK = 5000;
 export type SitemapEntry = { loc: string; lastmod?: string; images?: string[]; video?: { title: string; description: string; thumbnail: string; content?: string; player?: string; duration?: number | null }; changefreq?: string; priority?: number };
-export const KINDS = ["pages", "posts", "products", "categories", "business", "stores", "courses", "webinars", "experts", "local", "videos"] as const;
+export const KINDS = ["pages", "posts", "products", "categories", "business", "stores", "courses", "webinars", "experts", "local", "videos", "offers", "portfolios"] as const;
 export type Kind = (typeof KINDS)[number];
 
 const PUB_STORE = storeListedSql("anon", "e.id");
@@ -98,6 +98,21 @@ async function storeEntries(): Promise<SitemapEntry[]> {
   return rows.map((r) => ({ loc: absUrl(`/store/${r.subdomain}`), lastmod: isoOf(r.d ?? undefined), priority: 0.7, images: r.image ? [absUrl(resolveImage(r.image))] : undefined }));
 }
 
+/** Bookable pages (routes, rooms, services, events, listings): live offers of published, publicly listed stores. */
+async function offerEntries(): Promise<SitemapEntry[]> {
+  const rows = await query<{ subdomain: string; slug: string; d: string | null; image: string | null }>(
+    `SELECT w.subdomain, o.slug, o.updated_at AS d, o.image FROM sky_offers o
+       JOIN user_websites w ON w.user_id = o.eb_vendor_id AND w.is_published = 1 AND COALESCE(w.is_sample, 0) = 0
+       JOIN eb_vendor_list e ON e.id = o.eb_vendor_id AND e.is_active = 1
+      WHERE o.status = 'live' AND ${PUB_STORE} ORDER BY o.id LIMIT 20000`).catch(() => []);
+  return rows.map((r) => ({ loc: absUrl(`/store/${r.subdomain}/o/${r.slug}`), lastmod: isoOf(r.d ?? undefined), priority: 0.6, images: r.image ? [absUrl(resolveImage(r.image))] : undefined }));
+}
+
+async function portfolioEntries(): Promise<SitemapEntry[]> {
+  const rows = await query<{ slug: string; kind: string; d: string | null }>("SELECT slug, kind, updated_at AS d FROM sky_portfolios WHERE is_published = 1 ORDER BY id LIMIT 20000").catch(() => []);
+  return rows.flatMap((r) => [{ loc: absUrl(`/p/${r.slug}`), lastmod: isoOf(r.d ?? undefined), priority: 0.5 }, ...(r.kind === "person" ? [{ loc: absUrl(`/p/${r.slug}/resume`), lastmod: isoOf(r.d ?? undefined), priority: 0.4 }] : [])]);
+}
+
 async function courseEntries(): Promise<SitemapEntry[]> {
   const rows = await query<{ slug: string; created_at: string; cover: string | null }>("SELECT slug, created_at, cover FROM tutorials WHERE status = 1 ORDER BY id");
   return rows.map((r) => ({ loc: absUrl(`/learn/${r.slug}`), lastmod: isoOf(r.created_at), priority: 0.6, images: r.cover ? [absUrl(resolveImage(r.cover))] : undefined }));
@@ -175,6 +190,8 @@ export async function sitemapEntries(kind: Kind, chunk: number): Promise<Sitemap
     case "experts": return slice(await expertEntries());
     case "local": return slice(await localEntries());
     case "videos": return slice(await videoEntries());
+    case "offers": return slice(await offerEntries());
+    case "portfolios": return slice(await portfolioEntries());
   }
 }
 

@@ -8,6 +8,7 @@ import { isSetupComplete } from "@/features/engine/setup/complete";
 import { loadSetupRows } from "@/features/engine/setup/queries";
 import { SetupScreen } from "@/features/engine/setup/components/SetupScreen";
 import { WelcomeToast } from "@/features/engine/setup/components/WelcomeToast";
+import { getModels } from "@/features/models/server";
 import { isOnTrial, planDaysLeft } from "@/features/accounts/entrepreneurs";
 import { PlanExpiryBanner } from "@/features/coupons/components/PlanExpiryBanner"; // PX
 
@@ -37,7 +38,7 @@ export default async function EngineLayout({ children }: { children: React.React
   }
   const justFinished = (await cookies()).has("sky_welcome");
   const unread = await unreadTeamMessages(me.id);
-  const networking = await wantsNetworking(me.id);
+  const [networking, bm] = await Promise.all([wantsNetworking(me.id), getModels(me.id)]);
   return (
     <EngineShell
       name={me.name}
@@ -50,6 +51,8 @@ export default async function EngineLayout({ children }: { children: React.React
       trial={isOnTrial(me)}
       unread={unread}
       networking={networking}
+      models={bm.models}
+      primaryModel={bm.primary}
     >
       {justFinished && <WelcomeToast name={me.name.split(" ")[0] || "friend"} />}
       {!path.startsWith("/engine/billing/renew") && <PlanExpiryBanner role="entrepreneur" id={me.id} />}

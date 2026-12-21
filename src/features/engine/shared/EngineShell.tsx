@@ -40,6 +40,8 @@ import {
   Inbox,
   Magnet,
   Network,
+  Plane,
+  UserSquare2,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Mark } from "@/components/layout/Logo";
@@ -57,6 +59,8 @@ export function EngineShell({
   storeUrl,
   planLabel,
   networking = false,
+  models = [],
+  primaryModel = "shop",
   daysLeft,
   trial,
   unread,
@@ -65,6 +69,9 @@ export function EngineShell({
   name: string;
   /** Show the MLM business entry (only for businesses that chose Networking). */
   networking?: boolean;
+  /** Business models the entrepreneur chose (src/features/models). */
+  models?: string[];
+  primaryModel?: string;
   email: string;
   businessName: string;
   logo: string | null;
@@ -79,12 +86,24 @@ export function EngineShell({
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [pathname]);
 
+  const offerLabel: Record<string, string> = { route: "Routes & fares", stay: "Rooms & rates", slots: "Services & slots", tickets: "Events & tickets", quotes: "Quote lines", listings: "Listings" };
+  const bookLabel: Record<string, string> = { route: "Bookings & manifest", stay: "Reservations", slots: "Appointments", tickets: "Tickets & entry", quotes: "Quote requests", listings: "Enquiries" };
+  const offerModels = models.filter((m) => m in offerLabel);
+  const lead = offerModels.includes(primaryModel) ? primaryModel : offerModels[0];
+  const modelItems: NavItem[] = lead
+    ? [
+        { href: "/engine/offers", label: offerModels.length > 1 ? "Offers & fares" : offerLabel[lead]!, icon: Plane },
+        { href: "/engine/bookings", label: offerModels.length > 1 ? "Bookings & requests" : bookLabel[lead]!, icon: Inbox },
+      ]
+    : [];
+  if (models.includes("portfolio")) modelItems.push({ href: "/engine/portfolio", label: "Portfolio & resume", icon: UserSquare2 });
   const groups: { title: string; items: NavItem[] }[] = [
     { title: "Overview", items: [{ href: "/engine", label: "Dashboard", icon: Home }] },
     {
       title: "Build",
       items: [
         { href: "/engine/brand", label: "Brand", icon: Building2 },
+        ...modelItems,
         { href: "/engine/products", label: "Products", icon: Package },
         { href: "/engine/pricing", label: "Pricing", icon: Tag },
         { href: "/engine/storefront", label: "Storefront", icon: Paintbrush },

@@ -44,6 +44,7 @@ const SECTION_LABEL: Record<StorefrontSection["type"], { label: string; hint: st
   faq: { label: "FAQ", hint: "Shipping, returns, care" },
   contact: { label: "Contact", hint: "Phone, WhatsApp, address" },
   newsletter: { label: "Newsletter", hint: "Collect emails" },
+  offers: { label: "Routes, rooms & services", hint: "Added automatically when you list bookable offers" },
 };
 
 const HERO_PRESETS = [

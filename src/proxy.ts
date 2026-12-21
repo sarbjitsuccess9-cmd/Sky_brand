@@ -41,7 +41,7 @@ function storeSubdomain(req: NextRequest): NextResponse | null {
   const path = req.nextUrl.pathname;
   if (SHARED_PREFIX.test(path)) return NextResponse.next();
   if (path === "/robots.txt" || path === "/sitemap.xml") return NextResponse.rewrite(new URL(`/store-seo/${slug}${path}`, req.url));
-  if (path === "/" || path === "/p" || path.startsWith("/p/")) return NextResponse.rewrite(new URL(`/store/${slug}${path === "/" ? "" : path}`, req.url));
+  if (path === "/" || path === "/p" || path.startsWith("/p/") || path.startsWith("/o/")) return NextResponse.rewrite(new URL(`/store/${slug}${path === "/" ? "" : path}`, req.url));
   // Anything else (cart, login, shop…) belongs to the main site.
   const apex = new URL(process.env.APP_URL || req.url);
   return NextResponse.redirect(new URL(`${path}${req.nextUrl.search}`, apex.origin), 308);

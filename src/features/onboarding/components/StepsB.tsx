@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, Building2, CheckCircle2, LifeBuoy, Lock, Pencil, Plus, ShieldCheck, Sparkles, X } from "lucide-react";
 import { media } from "@/lib/media";
@@ -11,7 +11,7 @@ import { ProgramNotice } from "@/features/programs/components/ProgramNotice";
 import { checkProgramAction, type ProgramCheck } from "@/features/programs/actions";
 import { useWizard } from "./WizardProvider";
 import { ChoiceCard, StepHeader, TextField, UploadDrop } from "./Pieces";
-import { COUNTRIES, DOCS, LEGAL_ENTITIES, PLATFORMS, suggestionChips } from "../data";
+import { COUNTRIES, DOCS, LEGAL_ENTITIES, PLATFORMS, suggestPlatforms, suggestionChips, type Platform } from "../data";
 import type { DocMode } from "../types";
 
 export type CategoryLite = { id: number; name: string; image: string | null };
@@ -19,15 +19,32 @@ export type CategoryLite = { id: number; name: string; image: string | null };
 /* ── 4 · Platform ──────────────────────────────────────────────────────────────────────── */
 export function StepPlatform() {
   const { draft, update } = useWizard();
+  const suggested = suggestPlatforms(draft.typeKey, draft.typeName);
+  const suggestedAllBooking = suggested.length > 0 && suggested.every((k) => PLATFORMS.find((x) => x.key === k)?.model);
+  // First visit with a business type chosen on step 1: tick the matching ways of working for them (they can change it).
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    if (!draft.platforms.length && suggested.length) update({ platforms: suggested, ...(suggestedAllBooking ? { skipProduct: true } : {}) }); // booking-style businesses open without a first product
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const toggle = (k: string) => update({ platforms: draft.platforms.includes(k) ? draft.platforms.filter((x) => x !== k) : [...draft.platforms, k] });
+  const classic = PLATFORMS.filter((p) => !p.model), booking = PLATFORMS.filter((p) => p.model);
   return (
     <div>
-      <StepHeader step={4} label="How it works" title="How will your business" accent="sell?" subtitle="Pick everything that applies. We switch on the right tools — storefront, wholesale price lists, bookings, subscriptions or trade documents." image={media.wizard.market} />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        {PLATFORMS.map((p) => (
-          <ChoiceCard key={p.key} selected={draft.platforms.includes(p.key)} onClick={() => toggle(p.key)} image={p.image} title={p.label} body={p.blurb} />
-        ))}
-      </div>
+      <StepHeader step={4} label="How it works" title="How will your business" accent="sell?" subtitle="Pick everything that applies. We switch on the right tools — a cart for products, or routes, rooms, slots, tickets and quotes when a cart doesn't fit." />
+      {suggested.length > 0 && <p className="mb-3 rounded-xl bg-brand-50 px-4 py-2.5 text-[13.5px]">For a <b>{draft.typeName}</b> we ticked <b>{suggested.map((k) => PLATFORMS.find((x) => x.key === k)?.label).join(" + ")}</b>. Change it if that's not how you work.</p>}
+      {((suggestedAllBooking ? [["Pick how people book", booking], ["Or sell products with a cart", classic]] : [["", classic], ["Or when people book, not buy", booking]]) as [string, Platform[]][]).map(([title, items], gi) => (
+        <div key={gi}>
+          {title && <h3 className="mb-3 mt-8 font-display text-lg font-bold tracking-tight">{title}</h3>}
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            {items.map((p) => (
+              <ChoiceCard key={p.key} selected={draft.platforms.includes(p.key)} onClick={() => toggle(p.key)} image={p.image} title={p.label} body={p.blurb} />
+            ))}
+          </div>
+        </div>
+      ))}
       <p className="mt-4 text-[13px] text-muted">
         {draft.platforms.length ? `${draft.platforms.length} selected` : "Nothing selected yet"} · you can change this later in your Engine.
       </p>

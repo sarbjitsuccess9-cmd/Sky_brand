@@ -13,7 +13,7 @@ import { createEntrepreneur, findEntrepreneurByEmail } from "@/features/accounts
 import { activeProgramFor } from "@/features/programs/lookup";
 import { alreadyRegistered } from "@/features/programs/programs";
 import { DEFAULT_SECTIONS, type StorefrontSettings } from "@/features/storefront/types";
-import { COUNTRIES, DOCS, PLATFORMS, pickTemplate } from "./data";
+import { COUNTRIES, DOCS, PLATFORMS, modelsFor, pickTemplate } from "./data";
 import { moduleImage } from "./images";
 import { businessTypeForWizard } from "@/features/business/queries";
 import { buildLogoSvg, normaliseStyle } from "./logo";
@@ -248,6 +248,10 @@ export async function submitWizardAction(input: WizardDraft, password: string): 
         ],
         conn,
       );
+
+      // 2b. Which way it sells: cart, routes, rooms, slots, tickets, quotes, listings, portfolio (src/features/models)
+      const bm = modelsFor(platforms);
+      await exec("INSERT INTO sky_biz_models (eb_vendor_id, primary_model, models) VALUES (?,?,?) ON DUPLICATE KEY UPDATE primary_model = VALUES(primary_model), models = VALUES(models)", [uid, bm.primary, bm.models.join(",")], conn);
 
       // 3. How the business works (user_modules)
       const moduleIds = new Set<number>(platforms.flatMap((p) => PLATFORMS.find((x) => x.key === p)?.moduleIds ?? []));

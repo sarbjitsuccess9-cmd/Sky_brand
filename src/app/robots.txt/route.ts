@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 // robots.txt as a route (not robots.ts) so it can carry the Content-Signal line, which the metadata API cannot express.
 // Private areas stay out of every crawler's reach; the AI-crawler policy per bot and the Content-Signal come from Admin → SEO → Settings.
-const PRIVATE = ["/engine", "/seller", "/admin", "/network", "/franchise", "/pro", "/api/", "/account", "/checkout", "/cart", "/login", "/signup", "/forgot", "/reset", "/i/", "/ads/go/", "/track", "/learn/my", "/uploads/private", "/c/", "/rate/", "/offline", "/webinars/host", "/opportunities/mine", "/opportunities/track", "/staff/"];
+const PRIVATE = ["/engine", "/seller", "/admin", "/network", "/franchise", "/pro", "/api/", "/account", "/checkout", "/cart", "/login", "/signup", "/forgot", "/reset", "/i/", "/ads/go/", "/track", "/booking/", "/learn/my", "/uploads/private", "/c/", "/rate/", "/offline", "/webinars/host", "/opportunities/mine", "/opportunities/track", "/staff/"];
 // /api/mcp and /api/md are for agents on purpose; every other /api/ path stays disallowed.
 const ALLOW_API = ["/api/mcp", "/api/md"];
 

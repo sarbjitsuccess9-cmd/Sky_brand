@@ -93,7 +93,7 @@ export const COUNTRIES: Country[] = [
   },
 ];
 
-export type Platform = { key: string; label: string; blurb: string; image: string; moduleIds: number[] };
+export type Platform = { key: string; label: string; blurb: string; image: string; moduleIds: number[]; /** business model this switches on (src/features/models) */ model?: string };
 
 // business_modules ids: b2b 1, b2c 2, manufacturing 3, import_export 6, consulting 8, ecommerce 10, saas 54
 export const PLATFORMS: Platform[] = [
@@ -105,7 +105,24 @@ export const PLATFORMS: Platform[] = [
   { key: "manufacturing", label: "Manufacturing", blurb: "Make products, manage suppliers, sell to brands and stores.", image: media.wizard.platManufacturing, moduleIds: [3] },
   { key: "network", label: "Networking (MLM)", blurb: "Grow through a referral team with your own commission plan — members, ranks and payouts.", image: media.banner.globalNetwork, moduleIds: [] },
   { key: "import_export", label: "Import / export", blurb: "Trade across borders with IEC, HSN codes and freight.", image: media.business.importExport, moduleIds: [6] },
+  // Models where "add to cart" doesn't fit: each swaps the cart for the flow that does (src/features/models).
+  { key: "travel", label: "Travel & transport", blurb: "Flights, buses, trains, charters, cabs: set routes, departure dates, seats and a fare per class. Passengers book seats.", image: media.business.importExport, moduleIds: [], model: "route" },
+  { key: "stay", label: "Hotels, rentals & venues", blurb: "Rooms, villas, halls and cars on a date calendar: check-in/out, minimum stay and seasonal prices.", image: media.wizard.platRetail, moduleIds: [], model: "stay" },
+  { key: "bookings", label: "Appointments & classes", blurb: "Clinics, salons, tutors, courts: weekly hours, session length and slots people pick.", image: media.wizard.platServices, moduleIds: [8], model: "slots" },
+  { key: "tickets", label: "Events & tickets", blurb: "Shows, workshops, tours and passes: ticket types, capacity caps and a code to scan at the gate.", image: media.wizard.platSubscription, moduleIds: [], model: "tickets" },
+  { key: "quotes", label: "Quotes & bulk orders", blurb: "Custom work, B2B and freight: customers send specs, you reply with a price they can accept.", image: media.wizard.platB2b, moduleIds: [], model: "quotes" },
+  { key: "listings", label: "Listings & enquiries", blurb: "Properties, courses, destinations, jobs or catalogues people browse and enquire about.", image: media.wizard.platManufacturing, moduleIds: [], model: "listings" },
+  { key: "portfolio", label: "Portfolio & resume", blurb: "A personal or studio page with your work, skills and a printable resume or CV.", image: media.wizard.platServices, moduleIds: [], model: "portfolio" },
 ];
+
+/** Which business models the chosen platforms switch on. The first non-shop one is the primary. */
+export function modelsFor(platforms: string[]): { primary: string; models: string[] } {
+  const chosen = platforms.map((k) => PLATFORMS.find((x) => x.key === k)).filter(Boolean) as Platform[];
+  const special = chosen.map((p) => p.model).filter(Boolean) as string[];
+  const shopLike = chosen.some((p) => !p.model);
+  const models = [...new Set([...(special.length ? special : []), ...(shopLike || !special.length ? ["shop"] : [])])];
+  return { primary: special[0] ?? "shop", models };
+}
 
 export type Legal = { value: string; label: string; blurb: string };
 export const LEGAL_ENTITIES: Legal[] = [
@@ -232,3 +249,25 @@ export function pickTemplate(typeKey: string | null, rawCategory: string | null,
 }
 
 export const STEP_NAMES = ["Start", "Idea", "Brand", "Where", "Platform", "Product", "About", "You", "Launch"] as const;
+
+/** What people pick on step 1 decides which "how it works" cards come pre-ticked (a travel agency gets routes and fares, not a cart). */
+const SUGGEST: [string, RegExp][] = [
+  ["travel", /travel|tour|airline|flight|bus\b|taxi|\bcab|ferry|charter|shuttle|transport|fleet|courier|logistic|moving|cargo|freight forward/],
+  ["stay", /hotel|resort|homestay|vacation|hostel|guest ?house|villa|banquet|venue|farm ?house|co-?working|car-rental|self-drive|rental|e-bike|dj-and-sound/],
+  ["bookings", /clinic|salon|\bspa\b|gym|coach|tutor|school|institute|physio|dental|veterinary|grooming|yoga|driving|consult|lawyer|repair|therapy|counsell|photography|studio|fitness|massage|daycare|preschool/],
+  ["tickets", /event|ticket|festival|concert|workshop|experience|theme-park|museum|cinema|show\b|amusement|adventure/],
+  ["quotes", /manufactur|wholesale|b2b|construction|contractor|printing|packaging|interior|fabricat|machinery|import|export|renovation|fit-?out/],
+  ["listings", /real-estate|brokerage|property|recruit|matrimon|classified|directory|study-abroad|admission|job-portal/],
+  ["portfolio", /freelanc|portfolio|resume|designer|influencer|creator|artist|photograph|content-writ|video-edit|developer-agency/],
+];
+export function suggestPlatforms(typeKey: string | null | undefined, typeName?: string | null): string[] {
+  const hay = `${typeKey ?? ""} ${typeName ?? ""}`.toLowerCase();
+  if (!hay.trim()) return [];
+  const hits = SUGGEST.filter(([, re]) => re.test(hay)).map(([k]) => k);
+  // A travel agency or tour operator sells the journey and the stay.
+  if (hits.includes("travel") && /agency|tour|holiday/.test(hay) && !hits.includes("stay")) hits.splice(1, 0, "stay");
+  // Keep to the best two so the picture stays simple.
+  const out = hits.slice(0, 2);
+  if (out.includes("bookings") && !hits.includes("portfolio") && /photograph|studio/.test(hay) && !out.includes("portfolio")) out.push("portfolio");
+  return out;
+}
