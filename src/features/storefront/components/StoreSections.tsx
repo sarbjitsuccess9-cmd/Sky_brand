@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { OffersSection } from "@/features/models/components/OffersSection";
+import { OffersSection, bookWord } from "@/features/models/components/OffersSection";
 import type { OfferCard } from "@/features/models/server";
 import { ArrowRight, BadgeCheck, Boxes, ChevronDown, FileText, AtSign, Leaf, Mail, MapPin, MessageCircle, Package, Phone, RotateCcw, ShieldCheck, Star, Truck } from "lucide-react";
 import { media } from "@/lib/media";
@@ -79,7 +79,7 @@ function Hero({ d }: { d: StoreData }) {
   const cta = (
     <div className="mt-8 flex flex-wrap gap-3">
       <a href="#shop" className={cn("s-btn group inline-flex h-12 items-center gap-2 bg-[var(--s-accent)] px-6 text-[15px] font-semibold text-[var(--s-on-accent)] transition hover:brightness-110", t.pill)}>
-        Shop the collection <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+        {bookWord(d, "Shop the collection")} <ArrowRight className="size-4 transition group-hover:translate-x-1" />
       </a>
       {s.contact.whatsapp && waLink(s.contact.whatsapp) && (
         <a href={waLink(s.contact.whatsapp)!} target="_blank" rel="noreferrer" className={cn("inline-flex h-12 items-center gap-2 border border-current/25 px-6 text-[15px] font-semibold transition hover:border-current", t.pill)}>
@@ -120,7 +120,7 @@ function Hero({ d }: { d: StoreData }) {
           <div className="order-2 md:order-1">
             <p className="max-w-xs font-serif text-2xl leading-tight">{s.headline}</p>
             <a href="#shop" className="mt-6 inline-flex items-center gap-3 border-b border-[var(--s-ink)] pb-1 text-[13px] font-semibold uppercase tracking-[0.2em]">
-              Shop now <ArrowRight className="size-4" />
+              {bookWord(d, "Shop now")} <ArrowRight className="size-4" />
             </a>
           </div>
           <div className="order-1 md:order-2">
@@ -190,7 +190,7 @@ function Hero({ d }: { d: StoreData }) {
               <p className="mt-4 text-[16px] text-white/80">{s.intro}</p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <a href="#shop" className={cn("inline-flex h-12 items-center gap-2 bg-[var(--s-accent)] px-6 font-semibold text-[var(--s-on-accent)]", t.pill)}>
-                  Browse catalogue <ArrowRight className="size-4" />
+                  {bookWord(d, "Browse catalogue")} <ArrowRight className="size-4" />
                 </a>
                 <a href="#contact" className={cn("inline-flex h-12 items-center gap-2 bg-white/10 px-6 font-semibold ring-1 ring-white/30 backdrop-blur", t.pill)}>
                   <FileText className="size-4" /> Request bulk quote
@@ -323,7 +323,7 @@ function Banner({ d }: { d: StoreData }) {
           <h2 className={cn("mt-3 text-4xl leading-[0.98] sm:text-6xl", t.headingClass, (t.slug === "volt" || t.slug === "bazaar") && "uppercase")}>{title}</h2>
           <p className="mt-4 max-w-md text-[16px] leading-relaxed opacity-75">{body}</p>
           <a href="#shop" className={cn("mt-7 inline-flex h-12 w-fit items-center gap-2 bg-[var(--s-accent)] px-6 font-semibold text-[var(--s-on-accent)]", t.pill)}>
-            Explore <ArrowRight className="size-4" />
+            {bookWord(d, "Explore")} <ArrowRight className="size-4" />
           </a>
         </div>
         <div className="relative min-h-72">

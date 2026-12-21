@@ -3,6 +3,7 @@ import { Activity, ArrowRight, BadgeCheck, Boxes, Check, Clock3, Cpu, Factory, F
 import { cn } from "@/lib/utils";
 import { discountPercent, formatINR, toNumber } from "@/lib/format";
 import { LAYOUT_COPY } from "../theme";
+import { bookWord } from "@/features/models/components/OffersSection";
 import { EnquiryForm } from "./EnquiryForm";
 import { StoreAddButton } from "./StoreAddButton";
 import { StoreChat } from "./StoreChat";
@@ -20,7 +21,7 @@ function Cta({ d, secondary }: { d: StoreData; secondary?: { href: string; label
   return (
     <div className="mt-8 flex flex-wrap gap-3">
       <a href="#shop" className={cn("group inline-flex h-12 items-center gap-2 bg-[var(--s-accent)] px-6 text-[15px] font-semibold text-[var(--s-on-accent)] transition hover:brightness-110", t.pill)}>
-        {LAYOUT_COPY[t.layout ?? "grid"].cta} <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+        {bookWord(d, LAYOUT_COPY[t.layout ?? "grid"].cta)} <ArrowRight className="size-4 transition group-hover:translate-x-1" />
       </a>
       {secondary && (
         <a href={secondary.href} className={cn("inline-flex h-12 items-center gap-2 border border-current/25 px-6 text-[15px] font-semibold transition hover:border-current", t.pill)}>

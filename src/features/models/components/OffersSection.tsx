@@ -7,6 +7,13 @@ import type { StorefrontSection } from "@/features/storefront/types";
 import { MODELS, type OfferKind } from "../models";
 
 const ICON: Record<OfferKind, typeof Plane> = { route: Bus, room: BedDouble, service: CalendarCheck, event: Ticket, quote: FileQuestion, listing: Home };
+/** Hero button wording for stores that sell by booking: "Book seats" instead of "Shop now". Keeps the template's own words when there are products. */
+export function bookWord(d: StoreData, fallback: string): string {
+  const offers = d.offers ?? [];
+  if (!offers.length || d.products.length) return fallback;
+  const kinds = new Set(offers.map((o) => o.kind));
+  return kinds.size === 1 ? MODELS.find((m) => m.kind === offers[0]!.kind)?.cta ?? fallback : "See what we offer";
+}
 export const kindIcon = (k: OfferKind, mode?: string | null) => (k === "route" ? (mode === "flight" ? Plane : mode === "train" ? Train : Bus) : ICON[k]);
 
 /** The storefront block for businesses that sell routes, rooms, services, events, quotes or listings instead of (or besides) products. */
@@ -16,7 +23,7 @@ export function OffersSection({ d, section }: { d: StoreData; section: Storefron
   const cta = (k: OfferKind) => MODELS.find((m) => m.kind === k)?.cta ?? "View";
   const title = section.title || (offers.every((o) => o.kind === "route") ? "Routes & fares" : offers.every((o) => o.kind === "room") ? "Rooms & stays" : offers.every((o) => o.kind === "service") ? "Book a service" : offers.every((o) => o.kind === "event") ? "Events & tickets" : "What we offer");
   return (
-    <section id="offers" className="mx-auto w-full max-w-[1560px] scroll-mt-24 px-4 py-16 sm:px-6 lg:px-8">
+    <section id={d.store.settings.sections.some((x) => x.type === "products" && x.enabled) ? "offers" : "shop"} className="mx-auto w-full max-w-[1560px] scroll-mt-24 px-4 py-16 sm:px-6 lg:px-8">
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--s-accent)]">{offers.length} {offers.length === 1 ? "option" : "options"}</p>
       <h2 className={cn("mb-8 text-3xl leading-[1.02] sm:text-5xl", t.headingClass)}>{title}</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

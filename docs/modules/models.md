@@ -36,5 +36,6 @@ Store sub-domains also rewrite `/o/*` (src/proxy.ts); `/booking/*` redirects to 
 - Gate/boarding codes work once. Cancelling a departure marks its open bookings cancelled and notifies nobody automatically except through the booking page and the owner's list.
 - Public booking: rate-limited per IP, honeypot field `website`, only published non-sample stores, owner id always taken from the offer row.
 - Portfolio contact details are hidden unless the owner ticks "Show"; otherwise visitors use a message form that lands in `sky_store_enquiries`.
+- Booking-style stores: the wizard preview and the store hero buttons use the model's words ("Book seats", "Get tickets"…) via `bookWord()` (OffersSection.tsx) when the store has offers and no products; every `#shop` link then lands on the offers block.
 - **Not built:** live vehicle tracking, GDS/airline reservation systems, seat maps, multi-leg (A→B→C) segment inventory, ride-hailing dispatch, auctions/tenders,
   metered subscriptions, regulated-commerce checks (age/prescription), per-booking online payment capture, calendar sync with other booking sites.

@@ -1,12 +1,13 @@
 "use client";
 
 import { motion } from "motion/react";
-import { MapPin, Menu, ShoppingBag, Star } from "lucide-react";
+import { CalendarCheck, MapPin, Menu, ShoppingBag, Star } from "lucide-react";
 import { formatINR, slugify } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { themeFor } from "@/features/storefront/theme";
 import { useWizard } from "./WizardProvider";
-import { COUNTRIES, PLATFORMS, pickTemplate } from "../data";
+import { COUNTRIES, PLATFORMS, modelsFor, pickTemplate } from "../data";
+import { MODEL_BY_KEY, type ModelKey } from "@/features/models/models";
 import { moduleImage } from "../images";
 import { logoDataUri } from "../logo";
 
@@ -29,6 +30,12 @@ export function LivePreview({ categoryName }: { categoryName?: string | null }) 
   const country = COUNTRIES.find((c) => c.code === draft.country);
   const place = [draft.city, draft.state || country?.name].filter(Boolean).join(", ");
   const slug = slugify(brand) || "your-brand";
+  // Booking-style businesses see routes / rooms / slots, not a cart.
+  const lead = draft.platforms.length ? (modelsFor(draft.platforms).primary as ModelKey) : "shop";
+  const booking = lead !== "shop" && lead !== "portfolio";
+  const first: Record<string, [string, string]> = { route: ["Your first route", "Next departure"], stay: ["Your first room", "Next room"], slots: ["Your first service", "Next service"], tickets: ["Your first event", "Next event"], quotes: ["Your first service line", "Next line"], listings: ["Your first listing", "Next listing"], portfolio: ["Your first project", "Next project"] };
+  const [slotA, slotB] = first[lead] ?? ["Your first product", "Coming soon"];
+  const heroCta = lead === "portfolio" ? "See my work" : booking ? MODEL_BY_KEY[lead].cta : "Shop now";
 
   return (
     <div className="overflow-hidden rounded-[26px] border border-line bg-white shadow-lift">
@@ -46,7 +53,7 @@ export function LivePreview({ categoryName }: { categoryName?: string | null }) 
       <div style={t.vars as React.CSSProperties} className={cn("bg-[var(--s-bg)] text-[var(--s-ink)]", t.fontClass)}>
         {draft.platforms.length > 0 && (
           <div className="bg-[var(--s-accent)] py-1 text-center text-[10px] font-semibold text-[var(--s-on-accent)]">
-            {draft.platforms.every((p) => ["b2b", "manufacturing", "import_export"].includes(p)) ? "Wholesale enquiries welcome · GST invoice" : "Free delivery over ₹999 · Easy returns"}
+            {booking ? "Book online · confirmed by the business" : lead === "portfolio" ? "Open to new work" : draft.platforms.every((p) => ["b2b", "manufacturing", "import_export"].includes(p)) ? "Wholesale enquiries welcome · GST invoice" : "Free delivery over ₹999 · Easy returns"}
           </div>
         )}
         <div className="flex items-center gap-2.5 px-4 py-3">
@@ -60,7 +67,7 @@ export function LivePreview({ categoryName }: { categoryName?: string | null }) 
             {brand}
           </motion.span>
           <span className="ml-auto flex items-center gap-3 text-[var(--s-muted)]">
-            <ShoppingBag className="size-4" />
+            {booking ? <CalendarCheck className="size-4" /> : <ShoppingBag className="size-4" />}
             <Menu className="size-4" />
           </span>
         </div>
@@ -76,7 +83,7 @@ export function LivePreview({ categoryName }: { categoryName?: string | null }) 
               </p>
             )}
             <p className={cn("text-[20px] leading-[1.05]", t.headingClass)}>{headline}</p>
-            <span className={cn("mt-2.5 inline-block bg-[var(--s-accent)] px-3 py-1.5 text-[11px] font-semibold text-[var(--s-on-accent)]", t.pill)}>Shop now</span>
+            <span className={cn("mt-2.5 inline-block bg-[var(--s-accent)] px-3 py-1.5 text-[11px] font-semibold text-[var(--s-on-accent)]", t.pill)}>{heroCta}</span>
           </div>
         </div>
 
@@ -87,12 +94,12 @@ export function LivePreview({ categoryName }: { categoryName?: string | null }) 
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={draft.productImage} alt="" className="aspect-square w-full object-cover" />
               ) : (
-                <div className="grid aspect-square place-items-center text-[10px] text-[var(--s-muted)]">{i === 0 ? "Your product photo" : "Next product"}</div>
+                <div className="grid aspect-square place-items-center text-[10px] text-[var(--s-muted)]">{i === 0 ? (booking || lead === "portfolio" ? "Your photo" : "Your product photo") : lead === "shop" ? "Next product" : slotB}</div>
               )}
               <div className="p-2">
-                <p className="truncate text-[11px] font-semibold">{i === 0 ? draft.productName || "Your first product" : "Coming soon"}</p>
+                <p className="truncate text-[11px] font-semibold">{i === 0 ? draft.productName || slotA : "Coming soon"}</p>
                 <div className="mt-0.5 flex items-center justify-between">
-                  <span className="text-[12px] font-bold">{i === 0 && draft.productPrice ? formatINR(draft.productPrice) : "₹ —"}</span>
+                  <span className="text-[12px] font-bold">{i === 0 && draft.productPrice ? formatINR(draft.productPrice) : booking ? "from ₹ —" : "₹ —"}</span>
                   <span className="flex items-center gap-0.5 text-[10px] text-[var(--s-muted)]"><Star className="size-2.5 fill-current" /> new</span>
                 </div>
               </div>
