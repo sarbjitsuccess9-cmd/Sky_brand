@@ -108,6 +108,8 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "12mb" },
     // P3 (memory): don't load every route's code into memory at boot; routes load on first visit (lower idle RSS per instance).
     preloadEntriesOnStart: false,
+    // Build only (scripts/build.mjs sets it): fewer static-generation workers, so a shared host's per-user DB connection cap isn't exceeded.
+    ...(Number(process.env.NEXT_BUILD_CPUS) > 0 ? { cpus: Number(process.env.NEXT_BUILD_CPUS) } : {}),
   },
 };
 
