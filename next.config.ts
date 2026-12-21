@@ -98,7 +98,7 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=60, stale-while-revalidate=600" }],
       })),
       { source: NEGOTIABLE, headers: [{ key: "Vary", value: "Accept" }] },
-      { source: "/", headers: [{ key: "Link", value: AGENT_LINKS }, { key: "Vary", value: "Accept" }] },
+      { source: "/", headers: [{ key: "Link", value: AGENT_LINKS }, { key: "Content-Signal", value: "search=yes, ai-input=yes, ai-train=yes" }, { key: "Vary", value: "Accept" }] },
       { source: "/index.md", headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=300, stale-while-revalidate=3600" }] },
       { source: "/manifest.webmanifest", headers: [{ key: "Cache-Control", value: "public, max-age=86400, s-maxage=86400" }] },
       { source: "/robots.txt", headers: [{ key: "Cache-Control", value: "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400" }] },

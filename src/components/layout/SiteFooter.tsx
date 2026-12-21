@@ -87,8 +87,8 @@ export async function SiteFooter() {
               A global platform for products, services, education and business solutions. Shop, learn, build and grow with Sky Brand.
             </p>
             <ul className="mt-5 space-y-2 text-sm text-white/70">
-              <li className="flex items-center gap-2"><Phone className="size-4 text-glow" /> {s.support_phone || "+91 80 4718 2026"}</li>
-              <li className="flex items-center gap-2"><Mail className="size-4 text-glow" /> {s.support_email || "support@skybrand.in"}</li>
+              <li><a href={`tel:${(s.support_phone || "+91 80 4718 2026").replace(/[^\d+]/g, "")}`} className="flex items-center gap-2 hover:text-white"><Phone className="size-4 text-glow" /> {s.support_phone || "+91 80 4718 2026"}</a></li>
+              <li><a href={`mailto:${s.support_email || "support@skybrand.in"}`} className="flex items-center gap-2 hover:text-white"><Mail className="size-4 text-glow" /> {s.support_email || "support@skybrand.in"}</a></li>
               <li className="flex items-center gap-2"><MapPin className="size-4 text-glow" /> Mumbai · Bengaluru · Dubai · London</li>
             </ul>
             <SocialLinks handles={handles} className="mt-5" />

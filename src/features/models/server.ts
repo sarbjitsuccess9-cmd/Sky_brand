@@ -148,9 +148,19 @@ export async function bookingByCode(code: string): Promise<(BookingWith & { bran
 export function seatList(held: number, qty: number): string { return Array.from({ length: qty }, (_, i) => String(held + i + 1)).join(", "); }
 
 /** Cards for the storefront: live offers with their "from" price. */
-export type OfferCard = { id: number; slug: string; kind: OfferKind; title: string; summary: string | null; image: string | null; from_place: string | null; to_place: string | null; city: string | null; price: number | null; unit: string | null; mode: string | null };
+export type OfferCard = { id: number; slug: string; kind: OfferKind; title: string; summary: string | null; image: string | null; from_place: string | null; to_place: string | null; city: string | null; price: number | null; unit: string | null; mode: string | null; tag: string | null };
 export async function offerCards(uid: number): Promise<OfferCard[]> {
   const offers = await listOffers(uid, { live: true });
   const prices = await Promise.all(offers.map((o) => fromPrice(o)));
-  return offers.map((o, i) => ({ id: o.id, slug: o.slug, kind: o.kind, title: o.title, summary: o.summary, image: o.image, from_place: o.from_place, to_place: o.to_place, city: o.city, price: prices[i] ?? null, unit: o.unit, mode: o.data.mode ?? null }));
+  return offers.map((o, i) => ({ id: o.id, slug: o.slug, kind: o.kind, title: o.title, summary: o.summary, image: o.image, from_place: o.from_place, to_place: o.to_place, city: o.city, price: prices[i] ?? null, unit: o.unit, mode: o.data.mode ?? null, tag: cardTag(o) }));
+}
+
+const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+/** A one-line status for cards of the models whose "price" isn't a plain price. */
+function cardTag(o: Offer): string | null {
+  const d = o.data;
+  if (o.kind === "campaign") return d.goal ? `Goal ${inr(d.goal)}${d.ends_on ? ` · ends ${d.ends_on}` : ""}` : "Support this cause";
+  if (o.kind === "auction") return d.closed || (d.ends_at && d.ends_at.replace("T", " ") <= istNow()) ? "Bidding closed" : d.tender ? "Sealed tender" : o.price_from ? `Starting bid ${inr(Number(o.price_from))}` : "Open for bids";
+  if (o.kind === "menu") return `${d.items?.length ?? 0} dishes${(d.serve ?? []).length ? ` · ${(d.serve ?? []).map((x) => (x === "dine" ? "dine in" : x)).join(", ")}` : ""}`;
+  return null;
 }

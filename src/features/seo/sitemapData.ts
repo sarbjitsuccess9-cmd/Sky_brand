@@ -171,12 +171,43 @@ export async function sitemapIndex(): Promise<{ name: string; lastmod?: string }
   const out: { name: string; lastmod?: string }[] = [];
   for (const k of KINDS) {
     const n = k === "products" ? Math.max(1, Math.ceil(prod / CHUNK)) : 1;
-    for (let i = 1; i <= n; i++) out.push({ name: `${k}-${i}` });
+    for (let i = 1; i <= n; i++) out.push({ name: `${k}-${i}`, lastmod: await chunkStamp(k, i) });
   }
   return out;
 }
 
+/** Process start = the last deploy; the honest "last changed" for pages whose content lives in code, not the database. */
+const DEPLOYED_AT = new Date().toISOString();
+const stamps = new Map<string, { at: number; v: string }>();
+
+/** Newest real change inside one chunk (cached 10 min). Falls back to the deploy time when the rows carry no date. */
+async function chunkStamp(kind: Kind, chunk: number): Promise<string> {
+  const key = `${kind}-${chunk}`;
+  const hit = stamps.get(key);
+  if (hit && Date.now() - hit.at < 600_000) return hit.v;
+  let v = DEPLOYED_AT;
+  try {
+    if (kind === "products") {
+      const r = await query<{ d: string | null }>("SELECT MAX(COALESCE(date_updated, date_created)) AS d FROM product_list WHERE status = 1 AND delete_flag = 0");
+      v = isoOf(r[0]?.d ?? undefined) ?? DEPLOYED_AT;
+    } else {
+      v = newest(await sitemapEntries(kind, chunk)) ?? DEPLOYED_AT;
+    }
+  } catch { /* keep the deploy time */ }
+  stamps.set(key, { at: Date.now(), v });
+  return v;
+}
+
+const newest = (xs: SitemapEntry[]): string | undefined => xs.reduce<string | undefined>((m, e) => (e.lastmod && (!m || e.lastmod > m) ? e.lastmod : m), undefined);
+
+/** Every URL carries a <lastmod>: its own date when the database has one, otherwise the newest date in its sitemap, otherwise the last deploy. */
 export async function sitemapEntries(kind: Kind, chunk: number): Promise<SitemapEntry[]> {
+  const xs = await rawEntries(kind, chunk);
+  const fill = newest(xs) ?? DEPLOYED_AT;
+  return xs.map((e) => (e.lastmod ? e : { ...e, lastmod: fill }));
+}
+
+async function rawEntries(kind: Kind, chunk: number): Promise<SitemapEntry[]> {
   const slice = (xs: SitemapEntry[]) => xs.slice((chunk - 1) * CHUNK, chunk * CHUNK);
   switch (kind) {
     case "pages": return slice(await pagesEntries());

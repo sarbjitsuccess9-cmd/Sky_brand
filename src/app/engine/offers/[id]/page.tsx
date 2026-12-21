@@ -7,6 +7,7 @@ import { getOffer, listSlots } from "@/features/models/server";
 import { KIND_MODEL, MODEL_BY_KEY, type OfferKind } from "@/features/models/models";
 import { OfferForm } from "@/features/models/components/OfferForm";
 import { AddSlots, SlotRows } from "@/features/models/components/SlotManager";
+import { AuctionPanel, CampaignPanel } from "@/features/models/components/ExtraPanels";
 import { DeleteOffer } from "@/features/models/components/BookingControls";
 
 export const metadata = { title: "Edit offer" };
@@ -20,7 +21,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
     const m = MODEL_BY_KEY[KIND_MODEL[k]];
     return (
       <>
-        <PageHeader eyebrow="Build" title={m.addLabel} description="Fill the basics. After saving you'll set dates, fares or hours." actions={<Link href="/engine/offers" className="text-[13px] font-semibold text-brand">← All offers</Link>} />
+        <PageHeader eyebrow="Build" title={m.addLabel} description="Fill the basics and save. Your store page picks it up straight away." actions={<Link href="/engine/offers" className="text-[13px] font-semibold text-brand">← All offers</Link>} />
         <Panel><OfferForm kind={k} /></Panel>
       </>
     );
@@ -40,6 +41,8 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
         </>} />
       <div className="space-y-6">
         <Panel title="Details"><OfferForm kind={offer.kind} offer={offer} /></Panel>
+        {offer.kind === "auction" && <Panel title="Bids" description="Bidders' phone numbers are visible only to you."><AuctionPanel offer={offer} uid={me.id} /></Panel>}
+        {offer.kind === "campaign" && <Panel title="Progress"><CampaignPanel offer={offer} /></Panel>}
         {m.hasSlots && (
           <>
             <Panel title={offer.kind === "route" ? "Add departures" : "Add sessions"} description="Pick a date range, the days it runs, the times and a price for each type. We create one per day and time."><AddSlots offer={offer} /></Panel>

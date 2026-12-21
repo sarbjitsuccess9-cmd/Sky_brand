@@ -8,8 +8,10 @@ import { StoreFrame } from "@/features/storefront/components/StoreFrame";
 import { buildMetadata } from "@/features/seo/metadata";
 import { storeAddress } from "@/lib/storeHost";
 import { daySlots, fromPrice, getOfferBySlug, listSlots, stayQuote } from "@/features/models/server";
-import { isDate, istToday, addDays, showDate, hhmm, minutes } from "@/features/models/calc";
-import { MODELS } from "@/features/models/models";
+import { isDate, istToday, addDays, showDate, showWhen, hhmm, minutes } from "@/features/models/calc";
+import { MODELS, PERIODS } from "@/features/models/models";
+import { auctionView, campaignStats } from "@/features/models/more";
+import { BidBox, Donate, MenuOrder, PlanJoin } from "@/features/models/components/OfferExtras";
 import { OfferBooking, type SlotLite } from "@/features/models/components/OfferBooking";
 import { kindIcon } from "@/features/models/components/OffersSection";
 import { JsonLd, breadcrumbLd } from "@/features/seo/jsonld";
@@ -49,6 +51,9 @@ export default async function OfferPage({ params, searchParams }: Params) {
   const slotsAll = offer.kind === "route" || offer.kind === "event" ? await listSlots(offer.id, { upcoming: true, limit: 60 }) : [];
   const slots: SlotLite[] = slotsAll.map((s) => ({ id: s.id, starts_at: s.starts_at, ref: s.ref, status: s.status, delay_min: s.delay_min, left: Math.max(0, s.capacity - s.booked), fares: s.fares, note: s.note }));
 
+  const camp = offer.kind === "campaign" ? await campaignStats(offer) : null;
+  const auc = offer.kind === "auction" ? await auctionView(offer) : null;
+  const per = PERIODS[d.period ?? "month"];
   // Stay: dates are chosen with a plain GET form so availability and price are checked on the server.
   const today = istToday();
   const from = isDate(sp.from) ? sp.from : "", to = isDate(sp.to) ? sp.to : "";
@@ -82,15 +87,32 @@ export default async function OfferPage({ params, searchParams }: Params) {
               {offer.kind === "service" && offer.duration_min && <span className="inline-flex items-center gap-1.5"><Clock className="size-4" />{offer.duration_min} min</span>}
               {offer.kind === "room" && <span className="inline-flex items-center gap-1.5"><Users className="size-4" />Up to {d.max_guests ?? 2} guests</span>}
               {offer.kind === "room" && <span className="inline-flex items-center gap-1.5"><BedDouble className="size-4" />Check-in {d.checkin ?? "14:00"} · check-out {d.checkout ?? "11:00"}</span>}
-              {price ? <span className="font-semibold text-[var(--s-ink)]">{offer.kind === "room" ? `${formatINR(price)} / night` : `From ${formatINR(price)}${offer.unit ? ` ${offer.unit}` : ""}`}</span> : null}
+              {price && offer.kind !== "auction" && offer.kind !== "campaign" ? <span className="font-semibold text-[var(--s-ink)]">{offer.kind === "room" ? `${formatINR(price)} / night` : offer.kind === "plan" ? `${formatINR(price)} ${per.per}` : `From ${formatINR(price)}${offer.unit ? ` ${offer.unit}` : ""}`}</span> : null}
             </div>
             {offer.description && <div className="mt-6 whitespace-pre-line text-[15.5px] leading-relaxed">{offer.description}</div>}
             {(d.amenities?.length ?? 0) > 0 && <ul className="mt-5 flex flex-wrap gap-2">{d.amenities!.map((a) => <li key={a} className={cn("border border-[var(--s-line)] px-3 py-1 text-[13px]", t.pill)}>{a}</li>)}</ul>}
+            {offer.kind === "plan" && (d.benefits?.length ?? 0) > 0 && <ul className="mt-5 grid gap-2 sm:grid-cols-2">{d.benefits!.map((b) => <li key={b} className="flex gap-2 text-[15px]"><span className="text-[var(--s-accent)]">✓</span>{b}</li>)}</ul>}
+            {camp && (
+              <div className={cn("mt-6 border border-[var(--s-line)] bg-[var(--s-soft)] p-5", t.card)}>
+                <p className="text-3xl font-bold">{formatINR(camp.pledged)} <span className="text-[15px] font-normal text-[var(--s-muted)]">pledged{camp.goal ? ` of ${formatINR(camp.goal)}` : ""}</span></p>
+                {camp.goal > 0 && <div className="mt-3 h-2.5 w-full overflow-hidden bg-[var(--s-line)]"><div className="h-full bg-[var(--s-accent)]" style={{ width: `${Math.min(100, Math.round((camp.pledged / camp.goal) * 100))}%` }} /></div>}
+                <p className="mt-2 text-[13px] text-[var(--s-muted)]">{camp.supporters} supporter{camp.supporters === 1 ? "" : "s"}{camp.received ? ` · ${formatINR(camp.received)} received by the organisers` : ""}{camp.daysLeft != null ? ` · ${camp.daysLeft} day${camp.daysLeft === 1 ? "" : "s"} left` : camp.ended ? " · ended" : ""}</p>
+                {camp.recent.length > 0 && <ul className="mt-4 space-y-2 border-t border-[var(--s-line)] pt-3 text-[14px]">{camp.recent.map((r, i) => <li key={i}><b>{r.name}</b> gave {formatINR(r.amount)}{r.message ? <span className="text-[var(--s-muted)]"> · “{r.message}”</span> : null}</li>)}</ul>}
+              </div>
+            )}
+            {auc && (
+              <div className={cn("mt-6 border border-[var(--s-line)] bg-[var(--s-soft)] p-5", t.card)}>
+                {auc.sealed || d.tender ? <p className="text-[17px] font-semibold">Sealed tender · {auc.count} bid{auc.count === 1 ? "" : "s"} so far</p> : <p className="text-3xl font-bold">{auc.top != null ? formatINR(auc.top) : price ? formatINR(price) : "-"} <span className="text-[15px] font-normal text-[var(--s-muted)]">{auc.top != null ? `top bid · ${auc.count} bid${auc.count === 1 ? "" : "s"}` : "starting bid"}</span></p>}
+                {auc.endsAt && <p className="mt-1 text-[14px] text-[var(--s-muted)]">{auc.ended ? "Closed" : "Closes"} {showWhen(auc.endsAt.replace("T", " "))} (India time)</p>}
+                {auc.recent.length > 0 && <ul className="mt-3 space-y-1 border-t border-[var(--s-line)] pt-3 text-[14px]">{auc.recent.map((r, i) => <li key={i} className="flex justify-between"><span className="text-[var(--s-muted)]">{r.who}</span><b>{formatINR(r.amount)}</b></li>)}</ul>}
+                {d.winner_code && <p className="mt-3 text-[14px] font-semibold text-emerald-700">Awarded.</p>}
+              </div>
+            )}
             {d.policies && <div className={cn("mt-6 border border-[var(--s-line)] bg-[var(--s-soft)] p-4 text-[14px]", t.card)}><p className="mb-1 flex items-center gap-2 font-semibold"><ShieldCheck className="size-4 text-[var(--s-accent)]" />Good to know</p><p className="whitespace-pre-line text-[var(--s-muted)]">{d.policies}</p></div>}
           </div>
 
           <div id="book" className="lg:sticky lg:top-24 lg:self-start">
-            <h2 className={cn("mb-3 text-2xl", t.headingClass)}>{offer.kind === "route" ? "Book your seats" : offer.kind === "quote" ? "Get a quote" : offer.kind === "listing" ? "Ask about this" : offer.kind === "room" ? "Check availability" : offer.kind === "service" ? "Pick a time" : "Get tickets"}</h2>
+            <h2 className={cn("mb-3 text-2xl", t.headingClass)}>{offer.kind === "route" ? "Book your seats" : offer.kind === "menu" ? "Build your order" : offer.kind === "plan" ? "Join this plan" : offer.kind === "auction" ? (d.tender ? "Submit your bid" : "Place a bid") : offer.kind === "campaign" ? "Make a pledge" : offer.kind === "quote" ? "Get a quote" : offer.kind === "listing" ? "Ask about this" : offer.kind === "room" ? "Check availability" : offer.kind === "service" ? "Pick a time" : "Get tickets"}</h2>
 
             {offer.kind === "room" && (
               <form method="get" action={`${base}#book`} className={cn("mb-4 grid gap-3 border border-[var(--s-line)] bg-[var(--s-soft)] p-5 sm:grid-cols-2", t.card)}>
@@ -121,12 +143,22 @@ export default async function OfferPage({ params, searchParams }: Params) {
               </div>
             )}
 
+            {offer.kind === "menu" ? (
+              <MenuOrder offerId={offer.id} items={d.items ?? []} serve={d.serve?.length ? d.serve : ["pickup"]} minOrder={d.min_order} prepMin={d.prep_min} note={d.delivery_note} cta={m.cta} card={t.card} pill={t.pill} />
+            ) : offer.kind === "plan" ? (
+              <PlanJoin offerId={offer.id} today={today} price={Number(offer.price_from ?? 0)} setup={d.setup_fee} per={per.per} trial={d.trial_days} cta={m.cta} card={t.card} pill={t.pill} />
+            ) : offer.kind === "campaign" ? (
+              <Donate offerId={offer.id} amounts={d.amounts ?? [500, 1000, 2500, 5000]} allowAny={!!d.allow_any} ended={!!camp?.ended} cta={m.cta} card={t.card} pill={t.pill} />
+            ) : offer.kind === "auction" ? (
+              <BidBox offerId={offer.id} minNext={auc?.minNext ?? 0} tender={!!d.tender} ended={!!auc?.ended} card={t.card} pill={t.pill} />
+            ) : (
             <OfferBooking
               key={`${from}${to}${date}${time}`}
               offerId={offer.id} kind={offer.kind} cta={m.cta} card={t.card} pill={t.pill} slots={slots}
               stay={stayQ?.ok ? { from, to, qty: sqty, guests, total: stayQ.total, nights: stayQ.nights } : undefined}
               service={time ? { date, time, qty: 1 } : undefined}
             />
+            )}
             <p className="mt-3 flex items-center gap-1.5 text-[12px] text-[var(--s-muted)]"><ArrowRight className="size-3" /> Booked through Sky Brand. Your details go only to {store.business.name}.</p>
           </div>
         </div>

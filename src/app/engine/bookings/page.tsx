@@ -4,9 +4,9 @@ import { getEngine } from "@/features/engine/shared/context";
 import { PageHeader, Panel } from "@/features/engine/shared/ui";
 import { Badge } from "@/components/ui/Bits";
 import { bookingCounts, getModels, listBookings } from "@/features/models/server";
-import { STATUS_LABEL, STATUS_TONE } from "@/features/models/models";
+import { STATUS_TONE, statusWord } from "@/features/models/models";
 import { showDate, showWhen } from "@/features/models/calc";
-import { GateCheck, QuoteForm, StatusButton } from "@/features/models/components/BookingControls";
+import { GateCheck, QuoteForm, RenewButton, StatusButton } from "@/features/models/components/BookingControls";
 import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -52,13 +52,13 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                 <div className="flex flex-wrap items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
-                      {b.name} <Badge tone={STATUS_TONE[b.status] ?? "muted"}>{STATUS_LABEL[b.status] ?? b.status}</Badge>
+                      {b.name} <Badge tone={STATUS_TONE[b.status] ?? "muted"}>{statusWord(b.kind, b.status)}</Badge>
                       <span className="rounded-md bg-mist px-1.5 py-0.5 font-mono text-[12px] font-medium">{b.code}</span>
                     </p>
                     <p className="mt-0.5 text-[13.5px]">{b.offer_title}{b.kind === "route" && b.from_place ? ` · ${b.from_place} → ${b.to_place}` : ""}</p>
                     <p className="mt-1 text-[13px] text-muted">
-                      {b.starts_at ? showWhen(b.starts_at) : b.date_from ? `${showDate(b.date_from)}${b.date_to ? ` → ${showDate(b.date_to)}` : ""}` : "Enquiry"}
-                      {b.kind !== "quote" && b.kind !== "listing" ? ` · ${b.qty} ${b.kind === "route" ? "seat" : b.kind === "room" ? "unit" : "ticket"}${b.qty > 1 ? "s" : ""}` : ""}
+                      {b.starts_at ? showWhen(b.starts_at) : b.date_from ? `${showDate(b.date_from)}${b.date_to ? ` → ${showDate(b.date_to)}` : ""}` : b.kind === "auction" ? "Auction result" : b.kind === "campaign" ? "Pledge" : b.kind === "menu" ? "Food order" : "Enquiry"}
+                      {!["quote", "listing", "plan", "campaign", "auction"].includes(b.kind) ? ` · ${b.qty} ${b.kind === "route" ? "seat" : b.kind === "room" ? "unit" : b.kind === "menu" ? "item" : "ticket"}${b.qty > 1 ? "s" : ""}` : ""}
                       {b.tier ? ` · ${b.tier}` : ""}{b.seats ? ` · seats ${b.seats}` : ""}{b.slot_ref ? ` · ${b.slot_ref}` : ""}
                     </p>
                     {b.slot_status && b.slot_status !== "open" && <p className="mt-1 text-[12.5px] font-semibold text-sale">Departure is {b.slot_status}</p>}
@@ -72,7 +72,12 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                   <table className="mt-3 w-full text-left text-[13px]"><thead><tr className="text-[11px] uppercase tracking-wider text-faint"><th className="py-1">Passenger</th><th>Age</th><th>Gender</th></tr></thead>
                     <tbody>{pax.map((p, i) => <tr key={i} className="border-t border-line"><td className="py-1.5 font-medium">{p.name}</td><td>{p.age ?? "-"}</td><td>{p.gender || "-"}</td></tr>)}</tbody></table>
                 )}
-                {Object.entries(b.details).filter(([k]) => k !== "passengers").map(([k, v]) => (
+                {b.kind === "menu" && Array.isArray(b.details.items) && (
+                  <ul className="mt-2 rounded-xl bg-mist px-3 py-2 text-[13px]">
+                    {(b.details.items as { name: string; qty: number; price: number }[]).map((it, i) => <li key={i} className="flex justify-between"><span>{it.qty} × {it.name}</span><span>{formatINR(it.price * it.qty)}</span></li>)}
+                  </ul>
+                )}
+                {Object.entries(b.details).filter(([k, v]) => !["passengers", "items", "bid_id"].includes(k) && v !== false && v !== "").map(([k, v]) => (
                   <p key={k} className="mt-1.5 text-[13px]"><span className="capitalize text-muted">{k.replace(/_/g, " ")}:</span> {String(v)}</p>
                 ))}
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
@@ -80,9 +85,12 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                   <a href={wa(b.phone)} target="_blank" rel="noreferrer" className="text-[13px] font-semibold text-ok">WhatsApp</a>
                   {b.email && <a href={`mailto:${b.email}`} className="text-[13px] font-semibold text-muted">{b.email}</a>}
                   <span className="ml-auto flex flex-wrap gap-1.5">
-                    {b.kind !== "quote" && b.status === "requested" && <StatusButton id={b.id} status="confirmed" label="Confirm" variant="primary" />}
+                    {b.kind !== "quote" && b.status === "requested" && <StatusButton id={b.id} status="confirmed" label={b.kind === "menu" ? "Accept order" : b.kind === "plan" ? "Activate" : b.kind === "campaign" ? "Mark received" : b.kind === "auction" ? "Confirm sale" : "Confirm"} variant="primary" />}
                     {b.kind === "listing" && b.status === "requested" && <StatusButton id={b.id} status="completed" label="Mark answered" />}
-                    {b.status === "confirmed" && <StatusButton id={b.id} status="checked_in" label={b.kind === "room" ? "Check in guest" : "Check in"} />}
+                    {b.status === "confirmed" && ["menu", "auction"].includes(b.kind) && <StatusButton id={b.id} status="completed" label={b.kind === "menu" ? "Served / delivered" : "Handed over"} variant="primary" />}
+                    {["plan"].includes(b.kind) && ["confirmed", "completed"].includes(b.status) && <RenewButton id={b.id} />}
+                    {b.status === "confirmed" && !["menu", "auction", "plan", "campaign"].includes(b.kind) && <StatusButton id={b.id} status="checked_in" label={b.kind === "room" ? "Check in guest" : "Check in"} />}
+                    {b.kind === "plan" && b.status === "confirmed" && <StatusButton id={b.id} status="completed" label="End membership" />}
                     {["checked_in", "accepted"].includes(b.status) && <StatusButton id={b.id} status="completed" label="Complete" />}
                     {(open || b.status === "quoted" || b.status === "accepted") && <StatusButton id={b.id} status="cancelled" label="Cancel" variant="danger" />}
                   </span>

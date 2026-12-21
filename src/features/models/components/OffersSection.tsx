@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, BedDouble, Bus, CalendarCheck, FileQuestion, Home, Plane, Ticket, Train } from "lucide-react";
+import { ArrowRight, BedDouble, Bus, CalendarCheck, FileQuestion, Gavel, HandHeart, Home, Plane, Repeat, Ticket, Train, UtensilsCrossed } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatINR } from "@/lib/format";
 import type { StoreData } from "@/features/storefront/components/StoreSections";
 import type { StorefrontSection } from "@/features/storefront/types";
 import { MODELS, type OfferKind } from "../models";
 
-const ICON: Record<OfferKind, typeof Plane> = { route: Bus, room: BedDouble, service: CalendarCheck, event: Ticket, quote: FileQuestion, listing: Home };
+const ICON: Record<OfferKind, typeof Plane> = { route: Bus, room: BedDouble, service: CalendarCheck, event: Ticket, quote: FileQuestion, listing: Home, menu: UtensilsCrossed, plan: Repeat, auction: Gavel, campaign: HandHeart };
 /** Hero button wording for stores that sell by booking: "Book seats" instead of "Shop now". Keeps the template's own words when there are products. */
 export function bookWord(d: StoreData, fallback: string): string {
   const offers = d.offers ?? [];
@@ -21,7 +21,7 @@ export function OffersSection({ d, section }: { d: StoreData; section: Storefron
   const t = d.store.theme;
   const offers = d.offers ?? [];
   const cta = (k: OfferKind) => MODELS.find((m) => m.kind === k)?.cta ?? "View";
-  const title = section.title || (offers.every((o) => o.kind === "route") ? "Routes & fares" : offers.every((o) => o.kind === "room") ? "Rooms & stays" : offers.every((o) => o.kind === "service") ? "Book a service" : offers.every((o) => o.kind === "event") ? "Events & tickets" : "What we offer");
+  const title = section.title || (offers.every((o) => o.kind === "route") ? "Routes & fares" : offers.every((o) => o.kind === "room") ? "Rooms & stays" : offers.every((o) => o.kind === "service") ? "Book a service" : offers.every((o) => o.kind === "event") ? "Events & tickets" : offers.every((o) => o.kind === "menu") ? "Our menu" : offers.every((o) => o.kind === "plan") ? "Plans & memberships" : offers.every((o) => o.kind === "auction") ? "Live auctions & tenders" : offers.every((o) => o.kind === "campaign") ? "Ways to support" : "What we offer");
   return (
     <section id={d.store.settings.sections.some((x) => x.type === "products" && x.enabled) ? "offers" : "shop"} className="mx-auto w-full max-w-[1560px] scroll-mt-24 px-4 py-16 sm:px-6 lg:px-8">
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--s-accent)]">{offers.length} {offers.length === 1 ? "option" : "options"}</p>
@@ -40,9 +40,10 @@ export function OffersSection({ d, section }: { d: StoreData; section: Storefron
                 ) : <p className="text-[17px] font-semibold">{o.title}</p>}
                 {o.kind === "route" && <p className="text-[13px] text-[var(--s-muted)]">{o.title}</p>}
                 {o.kind !== "route" && (o.city || o.summary) && <p className="line-clamp-2 text-[13.5px] text-[var(--s-muted)]">{o.city ? `${o.city}${o.summary ? " · " : ""}` : ""}{o.summary}</p>}
+                {o.kind === "menu" && o.tag && <p className="text-[12.5px] text-[var(--s-muted)]">{o.tag}</p>}
                 {o.kind === "route" && o.summary && <p className="line-clamp-2 text-[13.5px] text-[var(--s-muted)]">{o.summary}</p>}
                 <div className="mt-auto flex items-end justify-between gap-3 pt-3">
-                  <p className="text-[13px] text-[var(--s-muted)]">{o.price ? <><span>{o.kind === "quote" ? "From " : "From "}</span><b className="text-[18px] text-[var(--s-ink)]">{formatINR(o.price)}</b>{o.unit ? <span> {o.unit}</span> : null}</> : o.kind === "quote" ? "Price on request" : "Ask for price"}</p>
+                  <p className="text-[13px] text-[var(--s-muted)]">{o.tag && (o.kind === "campaign" || o.kind === "auction") ? <b className="text-[14px] text-[var(--s-ink)]">{o.tag}</b> : o.price ? <><span>From </span><b className="text-[18px] text-[var(--s-ink)]">{formatINR(o.price)}</b>{o.unit ? <span> {o.unit}</span> : null}</> : o.kind === "quote" ? "Price on request" : "Ask for price"}</p>
                   <span className={cn("inline-flex h-10 items-center gap-1.5 bg-[var(--s-accent)] px-4 text-[13px] font-semibold text-[var(--s-on-accent)]", t.pill)}>{cta(o.kind)} <ArrowRight className="size-3.5" /></span>
                 </div>
               </div>

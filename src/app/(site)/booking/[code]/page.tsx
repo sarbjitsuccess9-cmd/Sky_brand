@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { AlertTriangle, CheckCircle2, Clock, Printer } from "lucide-react";
 import { Badge } from "@/components/ui/Bits";
 import { bookingByCode, getOffer } from "@/features/models/server";
-import { STATUS_LABEL, STATUS_TONE } from "@/features/models/models";
+import { STATUS_TONE, statusWord } from "@/features/models/models";
 import { showDate, showWhen } from "@/features/models/calc";
 import { CustomerActions } from "@/features/models/components/BookingActions";
 import { formatINR } from "@/lib/format";
@@ -27,18 +27,21 @@ export default async function BookingPage({ params }: { params: Promise<{ code: 
     <div className="wrap max-w-3xl py-8 sm:py-12">
       <p className="eyebrow text-brand">{b.brand}</p>
       <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-        {b.status === "confirmed" || b.status === "checked_in" || b.status === "accepted" ? "You're booked." : b.status === "quoted" ? "Your quote is ready." : cancelled ? "This was cancelled." : b.kind === "quote" || b.kind === "listing" ? "We got your request." : "Booking received."}
+        {b.kind === "menu" && (b.status === "confirmed" || b.status === "completed") ? (b.status === "completed" ? "Enjoy your meal." : "Your order is accepted.") : b.kind === "menu" ? "Order received." : b.kind === "plan" && b.status === "confirmed" ? "You're a member." : b.kind === "plan" ? "Membership requested." : b.kind === "campaign" ? "Thank you for your pledge." : b.kind === "auction" ? "You won this lot." : b.status === "confirmed" || b.status === "checked_in" || b.status === "accepted" ? "You're booked." : b.status === "quoted" ? "Your quote is ready." : cancelled ? "This was cancelled." : b.kind === "quote" || b.kind === "listing" ? "We got your request." : "Booking received."}
       </h1>
       <div className="mt-6 grid gap-5 rounded-3xl border border-line bg-white p-5 sm:grid-cols-[1fr_auto] sm:p-7">
         <div className="min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center gap-2"><Badge tone={STATUS_TONE[b.status] ?? "muted"}>{STATUS_LABEL[b.status] ?? b.status}</Badge><span className="rounded-md bg-mist px-2 py-1 font-mono text-[13px] font-semibold tracking-wider">{b.code}</span></div>
+          <div className="flex flex-wrap items-center gap-2"><Badge tone={STATUS_TONE[b.status] ?? "muted"}>{statusWord(b.kind, b.status)}</Badge><span className="rounded-md bg-mist px-2 py-1 font-mono text-[13px] font-semibold tracking-wider">{b.code}</span></div>
           <p className="text-xl font-semibold">{b.kind === "route" && b.from_place ? `${b.from_place} → ${b.to_place}` : b.offer_title}</p>
           {b.kind === "route" && <p className="text-[14px] text-muted">{b.offer_title}{b.slot_ref ? ` · ${b.slot_ref}` : ""}</p>}
           {when && <p className="flex items-center gap-1.5 text-[15px]"><Clock className="size-4 text-brand" />{when}</p>}
           <p className="text-[14px] text-muted">
-            {b.name}{b.kind !== "quote" && b.kind !== "listing" ? ` · ${b.qty} ${b.kind === "route" ? "seat" : b.kind === "room" ? "unit" : "ticket"}${b.qty > 1 ? "s" : ""}` : ""}{b.tier ? ` · ${b.tier}` : ""}{b.seats ? ` · seat ${b.seats}` : ""}
+            {b.name}{!["quote", "listing", "plan", "campaign", "auction"].includes(b.kind) ? ` · ${b.qty} ${b.kind === "route" ? "seat" : b.kind === "room" ? "unit" : b.kind === "menu" ? "item" : "ticket"}${b.qty > 1 ? "s" : ""}` : ""}{b.tier ? ` · ${b.tier}` : ""}{b.seats ? ` · seat ${b.seats}` : ""}
           </p>
-          {b.amount ? <p className="text-[15px]">Total <b>{formatINR(b.amount)}</b> <span className="text-muted">(pay the business directly as they tell you)</span></p> : null}
+          {b.kind === "menu" && Array.isArray(b.details.items) && <ul className="rounded-xl bg-mist px-3 py-2 text-[14px]">{(b.details.items as { name: string; qty: number; price: number }[]).map((it, i) => <li key={i} className="flex justify-between gap-3"><span>{it.qty} × {it.name}</span><span>{formatINR(it.price * it.qty)}</span></li>)}</ul>}
+          {b.kind === "menu" && b.details.mode ? <p className="text-[14px] capitalize text-muted">{String(b.details.mode)}{b.details.address ? ` to ${String(b.details.address)}` : ""}</p> : null}
+          {b.kind === "plan" && b.date_to ? <p className="text-[14px] text-muted">{b.status === "confirmed" ? `Active until ${showDate(b.date_to)}` : "Starts once the business activates it"}</p> : null}
+          {b.amount ? <p className="text-[15px]">{b.kind === "campaign" ? "Pledge" : b.kind === "auction" ? "Winning bid" : "Total"} <b>{formatINR(b.amount)}</b> <span className="text-muted">({b.kind === "campaign" ? "give as the organisers tell you" : "pay the business directly as they tell you"})</span></p> : null}
         </div>
         {(b.kind === "route" || b.kind === "event" || b.kind === "service" || b.kind === "room") && active && (
           <div className="grid justify-items-center gap-1">
@@ -50,6 +53,7 @@ export default async function BookingPage({ params }: { params: Promise<{ code: 
 
       {b.slot_status === "cancelled" && <p role="alert" className="mt-4 flex gap-2 rounded-2xl border border-sale/30 bg-sale/5 p-4 text-[14px] text-sale"><AlertTriangle className="mt-0.5 size-4 shrink-0" />This departure or session was cancelled by the business. They will contact you about a refund or a new date.</p>}
       {b.slot_status === "delayed" && !cancelled && <p className="mt-4 flex gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-[14px] text-amber-800"><AlertTriangle className="mt-0.5 size-4 shrink-0" />Running late. Please check with {b.brand} for the new time.</p>}
+      {b.status === "requested" && b.kind === "menu" && <p className="mt-4 flex gap-2 rounded-2xl bg-brand-50 p-4 text-[14px]"><Clock className="mt-0.5 size-4 shrink-0 text-brand" />Waiting for {b.brand} to accept your order. Keep this page: it updates when they do.</p>}
       {b.status === "requested" && (b.kind === "route" || b.kind === "event" || b.kind === "service" || b.kind === "room") && <p className="mt-4 flex gap-2 rounded-2xl bg-brand-50 p-4 text-[14px]"><Clock className="mt-0.5 size-4 shrink-0 text-brand" />Waiting for {b.brand} to confirm. Keep this page. It updates when they do. Your {b.kind === "route" ? "seats are" : "place is"} held meanwhile.</p>}
       {b.owner_note && <p className="mt-4 rounded-2xl border border-line bg-white p-4 text-[14px]"><b>Note from {b.brand}:</b> {b.owner_note}</p>}
 
@@ -71,7 +75,7 @@ export default async function BookingPage({ params }: { params: Promise<{ code: 
 
       {offer?.data.policies && <section className="mt-6 rounded-2xl bg-mist p-4 text-[14px]"><p className="font-semibold">Policies</p><p className="mt-1 whitespace-pre-line text-muted">{offer.data.policies}</p></section>}
 
-      {["requested", "confirmed"].includes(b.status) && b.kind !== "quote" && b.kind !== "listing" && (
+      {["requested", "confirmed"].includes(b.status) && !["quote", "listing", "auction", "campaign"].includes(b.kind) && (
         <details className="mt-6 rounded-2xl border border-line bg-white p-4"><summary className="cursor-pointer text-[14px] font-semibold">Need to cancel?</summary><CustomerActions code={b.code} mode="cancel" /></details>
       )}
 

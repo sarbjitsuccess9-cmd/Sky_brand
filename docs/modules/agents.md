@@ -19,3 +19,10 @@ Makes skybrand.in usable by AI agents and crawlers. Everything here is **read-on
 - Negotiated Markdown (same URL as the HTML) is `Cache-Control: private` so a CDN that ignores `Vary` can never serve it to browsers. `/<page>.md` twins are publicly cacheable.
 - Next drops `Vary: Accept` from static pages; the private cache header above is the safety net.
 - `sameAs` in Organization comes from active rows of `sky_social_handles` (Admin → SEO → Social). Add only real profile URLs.
+
+## Round 12 scanner fixes
+- Sitemap index and every `<url>` now carry `<lastmod>` (own date when the row has one, else the newest in that sitemap, else the last deploy time: `sitemapData.ts`).
+- Contact: footer phone/email are real `tel:` / `mailto:` links, and the Organization JSON-LD has `email`, `telephone` and a `contactPoint` from Admin → Settings (`support_email`, `support_phone`).
+- `Content-Signal` is also sent as a response header on `/` (next.config.ts), besides the robots.txt line.
+- `sameAs` only lists real, active handles from Admin → SEO → Social. If it is empty the scanner will say so: add the real profile URLs there (never placeholders).
+- Not done: shrinking the homepage HTML (about 570 KB, most of it Next's component payload and inline icons) — measured, not fixed.

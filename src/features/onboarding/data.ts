@@ -113,6 +113,10 @@ export const PLATFORMS: Platform[] = [
   { key: "quotes", label: "Quotes & bulk orders", blurb: "Custom work, B2B and freight: customers send specs, you reply with a price they can accept.", image: media.wizard.platB2b, moduleIds: [], model: "quotes" },
   { key: "listings", label: "Listings & enquiries", blurb: "Properties, courses, destinations, jobs or catalogues people browse and enquire about.", image: media.wizard.platManufacturing, moduleIds: [], model: "listings" },
   { key: "portfolio", label: "Portfolio & resume", blurb: "A personal or studio page with your work, skills and a printable resume or CV.", image: media.wizard.platServices, moduleIds: [], model: "portfolio" },
+  { key: "menu", label: "Food & menu orders", blurb: "Restaurants, cloud kitchens, bakeries and caterers: a menu people order from for dine-in, pickup or delivery.", image: media.wizard.platRetail, moduleIds: [], model: "menu" },
+  { key: "plans", label: "Memberships & subscriptions", blurb: "Gyms, clubs, tiffin plans, software or content: weekly to yearly plans members join and renew.", image: media.wizard.platSubscription, moduleIds: [54], model: "plans" },
+  { key: "auctions", label: "Auctions & tenders", blurb: "Open bidding with a minimum raise and an end time, or sealed tender bids you compare and award.", image: media.wizard.platB2b, moduleIds: [], model: "auctions" },
+  { key: "donations", label: "Donations & crowdfunding", blurb: "Trusts, NGOs, schools and projects: a goal, a deadline and supporters who pledge.", image: media.wizard.platServices, moduleIds: [], model: "donations" },
 ];
 
 /** Which business models the chosen platforms switch on. The first non-shop one is the primary. */
@@ -259,6 +263,10 @@ const SUGGEST: [string, RegExp][] = [
   ["quotes", /manufactur|wholesale|b2b|construction|contractor|printing|packaging|interior|fabricat|machinery|import|export|renovation|fit-?out/],
   ["listings", /real-estate|brokerage|property|recruit|matrimon|classified|directory|study-abroad|admission|job-portal/],
   ["portfolio", /freelanc|portfolio|resume|designer|influencer|creator|artist|photograph|content-writ|video-edit|developer-agency/],
+  ["menu", /restaurant|cafe|caf\u00e9|cloud-?kitchen|\bkitchen|catering|caterer|tiffin|dhaba|food-truck|canteen|bakery|sweet-shop|juice|biryani|pizzeria/],
+  ["plans", /membership|subscription|saas|software-as|streaming|newsletter|\bamc\b|\bclub\b|meal-plan|magazine|daycare/],
+  ["auctions", /auction|tender|scrap|antique|liquidat|surplus|salvage/],
+  ["donations", /\bngo\b|charit|\btrust\b|temple|foundation|donat|crowdfund|non-?profit|fundrais|orphan|shelter/],
 ];
 export function suggestPlatforms(typeKey: string | null | undefined, typeName?: string | null): string[] {
   const hay = `${typeKey ?? ""} ${typeName ?? ""}`.toLowerCase();

@@ -2,6 +2,7 @@ import "server-only";
 import { absUrl } from "./site";
 import { getSeoSettings } from "./settings";
 import { getSocialHandles } from "./social";
+import { getSettings } from "@/lib/settings";
 
 // Structured data. Builders are pure (return plain objects) so they can be unit-checked by the daily health run.
 type LD = Record<string, unknown>;
@@ -15,7 +16,7 @@ export function JsonLd({ data }: { data: LD | LD[] | null | undefined }) {
 
 const strip = (o: LD): LD => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ""));
 
-export function organizationLd(o: { name: string; legalName?: string; description?: string; logo?: string; sameAs: string[]; email?: string; phone?: string }): LD {
+export function organizationLd(o: { name: string; legalName?: string; description?: string; logo?: string; sameAs: string[]; email?: string; phone?: string; foundingDate?: string; locality?: string; region?: string }): LD {
   return strip({
     "@context": CTX,
     "@type": "Organization",
@@ -26,9 +27,12 @@ export function organizationLd(o: { name: string; legalName?: string; descriptio
     logo: absUrl(o.logo || "/icons/icon-192.png"),
     description: o.description,
     sameAs: o.sameAs.length ? o.sameAs : undefined,
+    email: o.email,
+    telephone: o.phone,
+    foundingDate: o.foundingDate,
     contactPoint: o.email || o.phone ? strip({ "@type": "ContactPoint", contactType: "customer support", email: o.email, telephone: o.phone, areaServed: "IN", availableLanguage: ["English", "Hindi"] }) : undefined,
     areaServed: { "@type": "Country", name: "India" },
-    address: { "@type": "PostalAddress", addressCountry: "IN" },
+    address: strip({ "@type": "PostalAddress", addressLocality: o.locality, addressRegion: o.region, addressCountry: "IN" }),
     knowsAbout: ["online marketplace", "starting a business in India", "B2B sourcing", "ecommerce storefronts", "business loans and funding", "GST and invoicing for small business"],
   });
 }
@@ -179,11 +183,11 @@ export function itemListLd(name: string, items: { name: string; path: string }[]
 
 /** Organization + WebSite for every public page (placed once in the site layout). sameAs comes from sky_social_handles. */
 export async function SiteJsonLd() {
-  const [s, handles] = await Promise.all([getSeoSettings(), getSocialHandles()]);
+  const [s, handles, g] = await Promise.all([getSeoSettings(), getSocialHandles(), getSettings()]);
   return (
     <JsonLd
       data={[
-        organizationLd({ name: s.org_name, legalName: s.org_legal_name || undefined, description: s.org_description, sameAs: handles.map((h) => h.url), email: s.grievance_email || undefined }),
+        organizationLd({ name: s.org_name, legalName: s.org_legal_name || undefined, description: s.org_description, sameAs: handles.map((h) => h.url), email: g.support_email || s.grievance_email || "support@skybrand.in", phone: (g.support_phone || "+91 80 4718 2026").replace(/[^\d+]/g, "") }),
         websiteLd(s.org_name),
       ]}
     />

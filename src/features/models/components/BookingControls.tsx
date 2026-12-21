@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ScanLine } from "lucide-react";
 import { Field, Input, Textarea } from "@/components/ui/Form";
 import { SubmitButton, useActionToast } from "@/features/engine/shared/client";
-import { deleteOfferAction, saveModelsAction, sendQuoteAction, setBookingStatusAction, validateCodeAction } from "../actions";
+import { closeAuctionAction, deleteOfferAction, renewMembershipAction, saveModelsAction, sendQuoteAction, setBookingStatusAction, validateCodeAction } from "../actions";
 import { MODELS, type ModelKey } from "../models";
 
 /** Gate / boarding desk: type or scan a booking code. */
@@ -33,6 +33,26 @@ export function StatusButton({ id, status, label, variant = "outline" }: { id: n
       <SubmitButton size="sm" variant={variant}>{label}</SubmitButton>
     </form>
   );
+}
+
+/** Close bidding. With a bid id it awards that bid (tenders); without, the highest bid wins. */
+export function AwardButton({ offerId, bidId, label, variant = "outline" }: { offerId: number; bidId?: number; label: string; variant?: "primary" | "outline" | "danger" | "dark" }) {
+  const router = useRouter();
+  const [state, action] = useActionState(closeAuctionAction, undefined);
+  useActionToast(state, () => router.refresh());
+  return (
+    <form action={action} onSubmit={(e) => { if (!window.confirm(bidId ? "Award to this bidder and close bidding?" : "Close bidding now?")) e.preventDefault(); }} className="inline">
+      <input type="hidden" name="offer_id" value={offerId} />{bidId ? <input type="hidden" name="bid_id" value={bidId} /> : null}
+      <SubmitButton size="sm" variant={variant}>{label}</SubmitButton>
+    </form>
+  );
+}
+
+export function RenewButton({ id }: { id: number }) {
+  const router = useRouter();
+  const [state, action] = useActionState(renewMembershipAction, undefined);
+  useActionToast(state, () => router.refresh());
+  return (<form action={action} className="inline"><input type="hidden" name="id" value={id} /><SubmitButton size="sm" variant="outline">Renew one period</SubmitButton></form>);
 }
 
 export function QuoteForm({ id, current }: { id: number; current?: { amount: number | null; note: string | null; until: string | null } }) {

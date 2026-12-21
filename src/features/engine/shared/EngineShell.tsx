@@ -86,8 +86,8 @@ export function EngineShell({
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [pathname]);
 
-  const offerLabel: Record<string, string> = { route: "Routes & fares", stay: "Rooms & rates", slots: "Services & slots", tickets: "Events & tickets", quotes: "Quote lines", listings: "Listings" };
-  const bookLabel: Record<string, string> = { route: "Bookings & manifest", stay: "Reservations", slots: "Appointments", tickets: "Tickets & entry", quotes: "Quote requests", listings: "Enquiries" };
+  const offerLabel: Record<string, string> = { route: "Routes & fares", stay: "Rooms & rates", slots: "Services & slots", tickets: "Events & tickets", quotes: "Quote lines", listings: "Listings", menu: "Menus", plans: "Plans", auctions: "Auctions & tenders", donations: "Campaigns" };
+  const bookLabel: Record<string, string> = { route: "Bookings & manifest", stay: "Reservations", slots: "Appointments", tickets: "Tickets & entry", quotes: "Quote requests", listings: "Enquiries", menu: "Food orders", plans: "Members", auctions: "Bids & winners", donations: "Supporters" };
   const offerModels = models.filter((m) => m in offerLabel);
   const lead = offerModels.includes(primaryModel) ? primaryModel : offerModels[0];
   const modelItems: NavItem[] = lead

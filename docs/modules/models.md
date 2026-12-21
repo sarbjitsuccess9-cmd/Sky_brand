@@ -14,6 +14,19 @@ Launch (and `/engine/setup`) stores the result in `sky_biz_models` (`modelsFor(p
 | `quotes` | Quotes & bulk orders | `quote` | send specs | send price + note + valid until; customer accepts/declines |
 | `listings` | Listings & enquiries | `listing` | enquire, optional visit date | answer enquiries |
 | `portfolio` | Portfolio & resume | – | read page, print resume, message | `/engine/portfolio` |
+| `menu` | Food & menu orders | `menu` | tap dishes, choose dine-in / pickup / delivery, send order (prices recomputed on the server) | menu as text lines (`name \| price \| veg \| category \| note`), accept order, mark served |
+| `plans` | Memberships & subscriptions | `plan` | pick a start date and join | price, period (week–year), joining fee, trial days, benefits; activate, renew one period, end |
+| `auctions` | Auctions & tenders | `auction` | place a bid (min = start or top + raise); tender bids are sealed | closing time, reserve, show-bids; award the top bid or any bid; award creates a booking |
+| `donations` | Donations & crowdfunding | `campaign` | pledge an amount (preset or any), may hide name | goal, last day, amounts; "Mark received" moves a pledge into the received total |
+
+## Round 12 additions (migration 210, seed 211)
+Four more kinds on the same tables: `menu`, `plan`, `auction`, `campaign` (offer `kind` is VARCHAR(12)). Menu items live in `sky_offers.data.items`; plan period/benefits, auction
+`ends_at/step/reserve/tender/closed`, campaign `goal/ends_on/amounts` all live in `data` JSON. Menu orders, memberships, pledges and awarded lots are `sky_bookings` rows (`kind` menu/plan/campaign/auction).
+Only bids need a new table: `sky_bids` (offer, bidder name/phone, amount, status live|won|void). Reads for these are in `more.ts` (`campaignStats`, `auctionView`, `listBids`) and
+tolerate a missing table. Public forms: `components/OfferExtras.tsx` (`MenuOrder`, `PlanJoin`, `Donate`, `BidBox`); owner panels: `components/ExtraPanels.tsx` (`AuctionPanel`, `CampaignPanel`).
+Status words per kind come from `statusWord()` (a kitchen "accepts" an order; a pledge is "received"). Saving the first offer of a kind switches that model on for the owner.
+Limits: bids are a promise, not a binding contract, and bidders are not verified; no deposits, no last-minute extension; menu orders have no kitchen printer, rider tracking or table map;
+memberships do not auto-charge or meter usage (the owner presses Renew); donations record pledges only, no money moves on the site and no tax receipts are issued.
 
 ## Tables (migration 200)
 `sky_biz_models`, `sky_offers`, `sky_offer_slots` (departures/sessions, `fares` JSON per tier), `sky_bookings` (code `SB-XXXXXXX`, status machine
@@ -37,5 +50,5 @@ Store sub-domains also rewrite `/o/*` (src/proxy.ts); `/booking/*` redirects to 
 - Public booking: rate-limited per IP, honeypot field `website`, only published non-sample stores, owner id always taken from the offer row.
 - Portfolio contact details are hidden unless the owner ticks "Show"; otherwise visitors use a message form that lands in `sky_store_enquiries`.
 - Booking-style stores: the wizard preview and the store hero buttons use the model's words ("Book seats", "Get tickets"…) via `bookWord()` (OffersSection.tsx) when the store has offers and no products; every `#shop` link then lands on the offers block.
-- **Not built:** live vehicle tracking, GDS/airline reservation systems, seat maps, multi-leg (A→B→C) segment inventory, ride-hailing dispatch, auctions/tenders,
+- **Not built:** live vehicle tracking, GDS/airline reservation systems, seat maps, multi-leg (A→B→C) segment inventory, ride-hailing dispatch,
   metered subscriptions, regulated-commerce checks (age/prescription), per-booking online payment capture, calendar sync with other booking sites.
